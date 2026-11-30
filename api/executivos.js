@@ -56,21 +56,11 @@ const EXECUTIVOS_CATALOGO = [
     match: ['CRISTIANE']
   },
   {
-    cod: '000054',
-    crmId: '14149',
-    nome: 'Thiago do Nascimento',
-    unidadeRef: 'Spot / Pecém',
-    unidadesPermitidas: ['PECEM', 'SPOT'],
-    cor: '#6366F1',
-    emailPrefixes: ['thiago.nascimento'],
-    match: ['THIAGO']
-  },
-  {
     cod: '059',
     crmId: '15413',
     nome: 'Marcio Funghi',
     unidadeRef: 'Head Comercial',
-    unidadesPermitidas: [],
+    unidadesPermitidas: ['WIND', 'PECEM', 'NORTE'],
     cor: '#A855F7',
     emailPrefixes: ['marcio.funghi'],
     match: ['MARCIO', 'MÁRCIO']
@@ -877,7 +867,7 @@ export default async function handler(req, res) {
     }).filter(ex => {
       if (!isMaster) return true;
       // Na visão comparativa do Master, mantém os executivos com operação/meta/carteira no recorte
-      return ex.codVendedor !== '059' && (
+      return (
         ex.faturamento.ytd > 0 ||
         ex.meta.anual > 0 ||
         ex.meta.mes > 0 ||
