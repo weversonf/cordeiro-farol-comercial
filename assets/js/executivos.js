@@ -140,9 +140,10 @@
         <i class="ph ph-users-three"></i> Visão Geral (Todos)
       </button>`,
       ...execs.map(ex => `
-        <button type="button" class="exec-profile-pill ${active === ex.cod ? 'is-active' : ''}" data-exec-cod="${esc(ex.cod)}">
+        <button type="button" class="exec-profile-pill ${active === ex.cod ? 'is-active' : ''} ${ex.institucional ? 'is-institucional' : ''}" data-exec-cod="${esc(ex.cod)}" ${ex.institucional ? 'title="Faturamento institucional (Cordeiro Guindastes e sub-vendedores legados)"' : ''}>
           <span class="exec-profile-dot" style="background:${esc(ex.cor || '#2563eb')}"></span>
           <span>${esc(ex.nome)}</span>
+          ${ex.institucional ? '<span style="font-size:10px;opacity:0.8;margin-left:4px;">(Institucional)</span>' : ''}
         </button>
       `)
     ].join('');
@@ -230,23 +231,41 @@
     if (!tbody) return;
     tbody.innerHTML = lista.length
       ? lista.map(ex => {
+          const isInst = Boolean(ex.institucional);
           const cobCls = ex.coberturaPct >= 100 ? 'is-good' : (ex.coberturaPct >= 75 ? 'is-warn' : 'is-bad');
+          const titleAttr = isInst && ex.tooltipComposicao ? `title="${esc(ex.tooltipComposicao)}"` : '';
+          const infoBadge = isInst && ex.tooltipComposicao
+            ? `<span class="metric-pill is-neutral" style="font-size:10px;cursor:help;margin-left:6px;" title="${esc(ex.tooltipComposicao)}">ℹ️ Composição</span>`
+            : '';
+          const metaMesDisplay = isInst ? '—' : fmtMoedaExata(ex.metaMes);
+          const atingMesDisplay = isInst
+            ? `<span class="metric-pill is-neutral" title="Faturamento corporativo sem vínculo a metas individuais">Institucional</span>`
+            : badgePct(ex.atingimentoMesPct);
+          const atingYtdDisplay = isInst ? '<span class="metric-pill is-neutral">—</span>' : badgePct(ex.atingimentoYtdPct);
+          const cobDisplay = isInst
+            ? '—'
+            : `<span class="metric-pill ${cobCls}">${fmtInt(ex.coberturaCobertosAB)}/${fmtInt(ex.coberturaCarteiraAB)} (${fmtPct(ex.coberturaPct)})</span>`;
+          const medDisplay = isInst
+            ? '—'
+            : (ex.medicoesQtd > 0 ? `<strong>${fmtMoeda(ex.medicoesValor)}</strong> <small style="color:#64748b">(${ex.medicoesQtd})</small>` : '—');
+
           return `
-            <tr class="exec-comp-row" data-exec-cod="${esc(ex.codVendedor)}">
+            <tr class="exec-comp-row ${isInst ? 'is-institucional' : ''}" data-exec-cod="${esc(ex.codVendedor)}" ${titleAttr} style="${isInst ? 'background:rgba(241,245,249,0.7);' : ''}">
               <td>
                 <div style="display:flex;align-items:center;gap:8px;">
-                  <span class="exec-profile-dot" style="background:${esc(ex.cor || '#2563eb')}"></span>
-                  <strong>${esc(ex.executivo)}</strong>
+                  <span class="exec-profile-dot" style="background:${esc(ex.cor || '#64748b')}"></span>
+                  <strong ${titleAttr}>${esc(ex.executivo)}</strong>
+                  ${infoBadge}
                 </div>
               </td>
               <td>${esc(ex.unidadeRef)}</td>
-              <td class="num"><strong>${fmtMoedaExata(ex.faturamentoMes)}</strong></td>
-              <td class="num">${fmtMoedaExata(ex.metaMes)}</td>
-              <td class="num">${badgePct(ex.atingimentoMesPct)}</td>
+              <td class="num"><strong ${titleAttr}>${fmtMoedaExata(ex.faturamentoMes)}</strong></td>
+              <td class="num">${metaMesDisplay}</td>
+              <td class="num">${atingMesDisplay}</td>
               <td class="num">${fmtMoeda(ex.faturamentoYtd)}</td>
-              <td class="num">${badgePct(ex.atingimentoYtdPct)}</td>
-              <td class="num"><span class="metric-pill ${cobCls}">${fmtInt(ex.coberturaCobertosAB)}/${fmtInt(ex.coberturaCarteiraAB)} (${fmtPct(ex.coberturaPct)})</span></td>
-              <td class="num">${ex.medicoesQtd > 0 ? `<strong>${fmtMoeda(ex.medicoesValor)}</strong> <small style="color:#64748b">(${ex.medicoesQtd})</small>` : '—'}</td>
+              <td class="num">${atingYtdDisplay}</td>
+              <td class="num">${cobDisplay}</td>
+              <td class="num">${medDisplay}</td>
             </tr>
           `;
         }).join('')
@@ -270,7 +289,11 @@
     const filtered = clientesAll.filter(c => {
       if (state.cobStatusFilter === 'pendente' && c.coberto) return false;
       if (state.cobStatusFilter === 'coberto' && !c.coberto) return false;
-      if (state.cobRankFilter !== 'todos' && c.ranking !== state.cobRankFilter) return false;
+      if (state.cobRankFilter !== 'todos') {
+        const isA = c.ranking === 'A' || c.rankingRotulo === 'Cliente A' || String(c.ranking || '').toUpperCase().endsWith('A');
+        if (state.cobRankFilter === 'A' && !isA) return false;
+        if (state.cobRankFilter === 'B' && isA) return false;
+      }
       if (state.cobSearch) {
         const hay = `${c.cliente} ${c.segmento || ''} ${c.meioContato || ''}`.toLowerCase();
         if (!hay.includes(state.cobSearch)) return false;
@@ -284,9 +307,10 @@
 
     tbody.innerHTML = filtered.length
       ? filtered.map(c => {
-          const rankPill = c.ranking === 'A'
-            ? '<span class="metric-pill is-info">Margem A</span>'
-            : '<span class="metric-pill is-neutral">Margem B</span>';
+          const isA = c.ranking === 'A' || c.rankingRotulo === 'Cliente A' || String(c.ranking || '').toUpperCase().endsWith('A');
+          const rankPill = isA
+            ? '<span class="metric-pill is-info" title="Ranking Bitrix: Cliente A">Cliente A</span>'
+            : '<span class="metric-pill is-neutral" title="Ranking Bitrix: Cliente B">Cliente B</span>';
           const statusPill = c.coberto
             ? '<span class="metric-pill is-good">Cobertura Feita</span>'
             : '<span class="metric-pill is-bad">Pendente</span>';
@@ -318,45 +342,72 @@
     const meta = ex.meta || {};
     const cob = ex.coberturaCarteira || {};
     const med = ex.medicoesPendentes || {};
+    const isInst = Boolean(ex.institucional);
     const mesNome = MESES_CURTO[(data.parametros?.month || 1) - 1];
 
     // 1. KPI Faturamento
     document.getElementById('execKpiFatMes').textContent = fmtMoedaExata(fat.mes);
-    document.getElementById('execKpiFatSub').textContent =
-      `YTD ${data.parametros?.year}: ${fmtMoeda(fat.ytd)} · ${fmtInt(fat.qtdNfsMes)} NFs / ${fmtInt(fat.qtdClientesMes)} clientes no mês`;
+    document.getElementById('execKpiFatSub').textContent = isInst
+      ? `YTD ${data.parametros?.year}: ${fmtMoeda(fat.ytd)} · ${fmtInt(fat.qtdNfsMes)} NFs / ${fmtInt(fat.qtdClientesMes)} clientes (Balde Institucional)`
+      : `YTD ${data.parametros?.year}: ${fmtMoeda(fat.ytd)} · ${fmtInt(fat.qtdNfsMes)} NFs / ${fmtInt(fat.qtdClientesMes)} clientes no mês`;
 
     // 2. KPI Meta de Faturamento
     const atingMes = meta.atingimentoMesPct;
     const gapMes = meta.gapMes;
-    document.getElementById('execKpiMetaMes').textContent = meta.mes > 0 ? fmtMoedaExata(meta.mes) : 'Sem meta';
-    const gapTxt = gapMes === null || gapMes === undefined
-      ? ''
-      : (gapMes >= 0 ? `Superávit ${fmtMoeda(gapMes)}` : `Faltam ${fmtMoeda(Math.abs(gapMes))}`);
-    document.getElementById('execKpiMetaSub').textContent = meta.mes > 0
-      ? `Ating. ${mesNome}: ${fmtPct(atingMes)} (${gapTxt}) · YTD: ${fmtPct(meta.atingimentoYtdPct)} · Fonte: ${meta.fonte}`
-      : `Meta YTD: ${fmtMoeda(meta.ytd)} · Anual: ${fmtMoeda(meta.anual)}`;
-    const metaBar = document.getElementById('execKpiMetaBar');
-    if (metaBar) {
-      const pctClamp = Math.max(0, Math.min(100, Number(atingMes || 0)));
-      metaBar.style.width = `${pctClamp}%`;
-      metaBar.className = atingMes >= 100 ? 'is-good' : (atingMes >= 80 ? 'is-warn' : 'is-bad');
+    if (isInst) {
+      document.getElementById('execKpiMetaMes').textContent = 'Não se aplica';
+      document.getElementById('execKpiMetaSub').textContent = 'Faturamento corporativo institucional sem vínculo a metas individuais.';
+      const metaBar = document.getElementById('execKpiMetaBar');
+      if (metaBar) {
+        metaBar.style.width = '0%';
+        metaBar.className = '';
+      }
+    } else {
+      document.getElementById('execKpiMetaMes').textContent = meta.mes > 0 ? fmtMoedaExata(meta.mes) : 'Sem meta';
+      const gapTxt = gapMes === null || gapMes === undefined
+        ? ''
+        : (gapMes >= 0 ? `Superávit ${fmtMoeda(gapMes)}` : `Faltam ${fmtMoeda(Math.abs(gapMes))}`);
+      document.getElementById('execKpiMetaSub').textContent = meta.mes > 0
+        ? `Ating. ${mesNome}: ${fmtPct(atingMes)} (${gapTxt}) · YTD: ${fmtPct(meta.atingimentoYtdPct)} · Fonte: ${meta.fonte}`
+        : `Meta YTD: ${fmtMoeda(meta.ytd)} · Anual: ${fmtMoeda(meta.anual)}`;
+      const metaBar = document.getElementById('execKpiMetaBar');
+      if (metaBar) {
+        const pctClamp = Math.max(0, Math.min(100, Number(atingMes || 0)));
+        metaBar.style.width = `${pctClamp}%`;
+        metaBar.className = atingMes >= 100 ? 'is-good' : (atingMes >= 80 ? 'is-warn' : 'is-bad');
+      }
     }
 
     // 3. KPI Cobertura de Carteira
-    document.getElementById('execKpiCobPct').textContent = fmtPct(cob.percentual);
-    document.getElementById('execKpiCobSub').textContent =
-      `${fmtInt(cob.cobertosDistintosAB)} de ${fmtInt(cob.carteiraAB)} clientes A/B cobertos · Faltam ${fmtInt(cob.pendentesAB)}`;
-    const cobBar = document.getElementById('execKpiCobBar');
-    if (cobBar) {
-      const cobClamp = Math.max(0, Math.min(100, Number(cob.percentual || 0)));
-      cobBar.style.width = `${cobClamp}%`;
-      cobBar.className = cob.percentual >= 100 ? 'is-good' : (cob.percentual >= 75 ? 'is-warn' : 'is-bad');
+    if (isInst) {
+      document.getElementById('execKpiCobPct').textContent = '—';
+      document.getElementById('execKpiCobSub').textContent = 'Não se aplica a faturamento institucional.';
+      const cobBar = document.getElementById('execKpiCobBar');
+      if (cobBar) {
+        cobBar.style.width = '0%';
+        cobBar.className = '';
+      }
+    } else {
+      document.getElementById('execKpiCobPct').textContent = fmtPct(cob.percentual);
+      document.getElementById('execKpiCobSub').textContent =
+        `${fmtInt(cob.cobertosDistintosAB)} de ${fmtInt(cob.carteiraAB)} clientes A/B cobertos · Faltam ${fmtInt(cob.pendentesAB)}`;
+      const cobBar = document.getElementById('execKpiCobBar');
+      if (cobBar) {
+        const cobClamp = Math.max(0, Math.min(100, Number(cob.percentual || 0)));
+        cobBar.style.width = `${cobClamp}%`;
+        cobBar.className = cob.percentual >= 100 ? 'is-good' : (cob.percentual >= 75 ? 'is-warn' : 'is-bad');
+      }
     }
 
     // 4. KPI Medições Pendentes
-    document.getElementById('execKpiMedVal').textContent = fmtMoedaExata(med.valorTotal);
-    document.getElementById('execKpiMedSub').textContent =
-      `${fmtInt(med.qtdItens)} medições (${data.fontes?.medicoes?.competenciaExibida || '—'}) · Aguardando pedido: ${fmtMoeda(med.valorAguardandoPedido)} (${fmtInt(med.qtdAguardandoPedido)})`;
+    if (isInst) {
+      document.getElementById('execKpiMedVal').textContent = '—';
+      document.getElementById('execKpiMedSub').textContent = 'Sem medições pendentes vinculadas ao institucional.';
+    } else {
+      document.getElementById('execKpiMedVal').textContent = fmtMoedaExata(med.valorTotal);
+      document.getElementById('execKpiMedSub').textContent =
+        `${fmtInt(med.qtdItens)} medições (${data.fontes?.medicoes?.competenciaExibida || '—'}) · Aguardando pedido: ${fmtMoeda(med.valorAguardandoPedido)} (${fmtInt(med.qtdAguardandoPedido)})`;
+    }
 
     // Gráfico 1: Faturamento Mensal vs Meta (Jan-Dez)
     const serie = fat.serieMensal || [];
@@ -414,17 +465,17 @@
     const pctB = cob.carteiraB > 0 ? (cob.cobertosB / cob.carteiraB) * 100 : 0;
     document.getElementById('execCobBreakdown').innerHTML = `
       <div class="exec-cob-mini">
-        <span>Chave A</span>
+        <span>Cliente A</span>
         <strong>${fmtInt(cob.cobertosA)} / ${fmtInt(cob.carteiraA)}</strong>
         <small>${fmtPct(pctA)} coberto</small>
       </div>
       <div class="exec-cob-mini">
-        <span>Chave B</span>
+        <span>Cliente B</span>
         <strong>${fmtInt(cob.cobertosB)} / ${fmtInt(cob.carteiraB)}</strong>
         <small>${fmtPct(pctB)} coberto</small>
       </div>
       <div class="exec-cob-mini">
-        <span>Registros SPA</span>
+        <span>Registros SPA 1100</span>
         <strong>${fmtInt(cob.contatosValidosAB)}</strong>
         <small>Contatos válidos no mês</small>
       </div>
@@ -433,7 +484,7 @@
     renderChart('chartExecCobertura', {
       type: 'doughnut',
       data: {
-        labels: ['Cobertos Chave A', 'Cobertos Chave B', 'Pendentes'],
+        labels: ['Cobertos Cliente A', 'Cobertos Cliente B', 'Pendentes'],
         datasets: [{
           data: [cob.cobertosA || 0, cob.cobertosB || 0, cob.pendentesAB || 0],
           backgroundColor: ['#0f766e', '#2563eb', '#e2e8f0'],

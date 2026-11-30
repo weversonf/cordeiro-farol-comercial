@@ -64,6 +64,17 @@ const EXECUTIVOS_CATALOGO = [
     cor: '#A855F7',
     emailPrefixes: ['marcio.funghi'],
     match: ['MARCIO', 'MÁRCIO']
+  },
+  {
+    cod: '000016_GRUPO',
+    crmId: null,
+    nome: 'Grupo Cordeiro',
+    unidadeRef: 'Vendas Diretas & Institucional',
+    unidadesPermitidas: ['WIND', 'PECEM', 'NORTE', 'COMPLEXO', 'SPOT'],
+    cor: '#64748B',
+    emailPrefixes: [],
+    match: ['GRUPO CORDEIRO'],
+    institucional: true
   }
 ];
 
@@ -243,6 +254,7 @@ async function consultarCoberturaAoVivo(hook, year, month, targetExecs) {
       cliente: String(emp.TITLE || `Empresa ${emp.ID}`).trim(),
       segmento: String(emp.COMPANY_TYPE || '—').trim() || '—',
       ranking,
+      rankingRotulo: ranking === 'A' ? 'Cliente A' : 'Cliente B',
       coberto: false,
       status: 'Pendente',
       meioContato: null,
@@ -327,7 +339,7 @@ async function obterCoberturaCarteira(year, month, mesRefIso, targetExecs) {
         aoVivo: true,
         competencia: mesRefIso,
         fonte: 'Bitrix24 SPA 1100 + Empresas (Ao vivo)',
-        observacao: 'Clientes únicos A/B contatados no SPA 1100 no mês ÷ carteira A/B atribuída ao executivo.',
+        observacao: 'Clientes únicos Ranking Bitrix (Cliente A e Cliente B) contatados no SPA 1100 no mês ÷ carteira A/B atribuída ao executivo.',
         porExecutivo: execMap
       };
     } catch (err) {
@@ -549,7 +561,9 @@ export default async function handler(req, res) {
   const startDate = `${year}-01-01`;
   const endDate = month === 12 ? `${year + 1}-01-01` : `${year}-${String(month + 1).padStart(2, '0')}-01`;
 
-  const targetExecs = isMaster ? EXECUTIVOS_CATALOGO : [loggedExec];
+  const targetExecs = isMaster
+    ? EXECUTIVOS_CATALOGO
+    : EXECUTIVOS_CATALOGO.filter(e => e.cod === loggedExec?.cod && !e.institucional);
   const targetCodes = targetExecs.map(e => e.cod);
 
   const reqExec = String(req.query?.executivo || (isMaster ? 'ALL' : loggedExec.cod)).trim();
@@ -569,7 +583,8 @@ export default async function handler(req, res) {
       fatClientesRes,
       clientExecMapRes,
       freshnessRes,
-      coberturaData
+      coberturaData,
+      grupoCompRes
     ] = await Promise.all([
       pool.query(`
         SELECT
@@ -599,7 +614,8 @@ export default async function handler(req, res) {
           SELECT
             CASE
               WHEN COALESCE(NULLIF(TRIM(cod_vendedor), ''), '000016') IN ('000016', 'SEM_COD') AND unidade = 'Norte' THEN '000056'
-              ELSE COALESCE(NULLIF(TRIM(cod_vendedor), ''), 'SEM_COD')
+              WHEN COALESCE(NULLIF(TRIM(cod_vendedor), ''), 'SEM_COD') IN ('000056', '000036', '000057', '000058', '0050', '059') THEN TRIM(cod_vendedor)
+              ELSE '000016_GRUPO'
             END AS cod_vendedor,
             mes_iso,
             cod_filial,
@@ -628,7 +644,8 @@ export default async function handler(req, res) {
           SELECT
             CASE
               WHEN COALESCE(NULLIF(TRIM(cod_vendedor), ''), '000016') IN ('000016', 'SEM_COD') AND unidade = 'Norte' THEN '000056'
-              ELSE COALESCE(NULLIF(TRIM(cod_vendedor), ''), 'SEM_COD')
+              WHEN COALESCE(NULLIF(TRIM(cod_vendedor), ''), 'SEM_COD') IN ('000056', '000036', '000057', '000058', '0050', '059') THEN TRIM(cod_vendedor)
+              ELSE '000016_GRUPO'
             END AS cod_vendedor,
             mes_iso,
             cod_filial,
@@ -662,7 +679,8 @@ export default async function handler(req, res) {
           SELECT
             CASE
               WHEN COALESCE(NULLIF(TRIM(cod_vendedor), ''), '000016') IN ('000016', 'SEM_COD') AND unidade = 'Norte' THEN '000056'
-              ELSE COALESCE(NULLIF(TRIM(cod_vendedor), ''), 'SEM_COD')
+              WHEN COALESCE(NULLIF(TRIM(cod_vendedor), ''), 'SEM_COD') IN ('000056', '000036', '000057', '000058', '0050', '059') THEN TRIM(cod_vendedor)
+              ELSE '000016_GRUPO'
             END AS cod_vendedor,
             cliente,
             unidade,
@@ -687,7 +705,45 @@ export default async function handler(req, res) {
           (SELECT MAX("DATE_MODIFY") FROM stage_bitrix.b_crm_deal) AS max_modify_bitrix
       `),
 
-      obterCoberturaCarteira(year, month, mesRefIso, targetExecs)
+      obterCoberturaCarteira(year, month, mesRefIso, targetExecs),
+
+      pool.query(`
+        ${buildBillingBaseCte({ startParam: '$1', endParam: '$2', escopo: 'pbix' })},
+        fat_norm AS (
+          SELECT
+            CASE
+              WHEN COALESCE(NULLIF(TRIM(cod_vendedor), ''), '000016') IN ('000016', 'SEM_COD') AND unidade = 'Norte' THEN '000056'
+              WHEN COALESCE(NULLIF(TRIM(cod_vendedor), ''), 'SEM_COD') IN ('000056', '000036', '000057', '000058', '0050', '059') THEN TRIM(cod_vendedor)
+              ELSE '000016_GRUPO'
+            END AS cod_norm,
+            CASE TRIM(COALESCE(cod_vendedor, '000016'))
+              WHEN '000016' THEN 'Cordeiro Guindastes (Balcão)'
+              WHEN '000035' THEN 'Augusto Cesar'
+              WHEN '000026' THEN 'Rodrigo Müller'
+              WHEN '000054' THEN 'Thiago Nascimento'
+              WHEN '000053' THEN 'Rafael Rocha'
+              WHEN '000018' THEN 'Lauro Ricarte'
+              ELSE COALESCE(NULLIF(TRIM(cod_vendedor), ''), 'Outros / Não Identificado')
+            END AS rotulo,
+            TRIM(COALESCE(cod_vendedor, '000016')) AS cod_vendedor_orig,
+            cod_filial,
+            numero_documento,
+            serie,
+            valor_total
+          FROM faturamento_base
+          WHERE NOT is_expurgo
+            AND mes_iso = $3
+        )
+        SELECT
+          rotulo,
+          cod_vendedor_orig,
+          COUNT(DISTINCT (cod_filial || '-' || numero_documento || '-' || serie))::int AS qtd_nfs,
+          COALESCE(SUM(valor_total), 0)::numeric AS valor
+        FROM fat_norm
+        WHERE cod_norm = '000016_GRUPO'
+        GROUP BY 1, 2
+        ORDER BY valor DESC
+      `, [startDate, endDate, mesRefIso])
     ]);
 
     // 1. Metas por executivo (Planilha RMR + DW fallback + regra Norte 000056)
@@ -749,11 +805,19 @@ export default async function handler(req, res) {
     );
 
     // 4. Montagem consolidada por executivo
+    const grupoCompRows = grupoCompRes?.rows || [];
+    const tooltipLinhas = grupoCompRows.map(r =>
+      `• ${r.rotulo} (${r.cod_vendedor_orig}): R$ ${toNumber(r.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (${r.qtd_nfs} NF${r.qtd_nfs > 1 ? 's' : ''})`
+    );
+    const tooltipGrupoText = `Composição Faturamento Grupo Cordeiro (${mesRefIso}):\n` +
+      (tooltipLinhas.length ? tooltipLinhas.join('\n') : 'Sem faturamento no mês.');
+
     const executivosMontados = targetExecs.map(ex => {
       const cod = ex.cod;
-      const metaAnualAlvo = cod === '000056' && metaUnidadeAnualNorte > 0
+      const isInstitucional = Boolean(ex.institucional);
+      const metaAnualAlvo = isInstitucional ? 0 : (cod === '000056' && metaUnidadeAnualNorte > 0
         ? metaUnidadeAnualNorte
-        : (metasDwMap[cod] || 0);
+        : (metasDwMap[cod] || 0));
 
       const serieMensal = [];
       let faturamentoYtd = 0;
@@ -765,12 +829,14 @@ export default async function handler(req, res) {
         const fatVal = fatRow ? fatRow.valor : 0;
         const planMeta = planMesExecMap[cod]?.[m];
         let metaM = 0;
-        if (planMeta !== undefined) {
-          metaM = planMeta;
-        } else if (cod === '000056' && norteUnidMesMap[m] > 0) {
-          metaM = norteUnidMesMap[m];
-        } else if (metaAnualAlvo > 0) {
-          metaM = metaAnualAlvo / 12;
+        if (!isInstitucional) {
+          if (planMeta !== undefined) {
+            metaM = planMeta;
+          } else if (cod === '000056' && norteUnidMesMap[m] > 0) {
+            metaM = norteUnidMesMap[m];
+          } else if (metaAnualAlvo > 0) {
+            metaM = metaAnualAlvo / 12;
+          }
         }
         if (m <= month) {
           faturamentoYtd += fatVal;
@@ -812,9 +878,9 @@ export default async function handler(req, res) {
         clientes: []
       };
 
-      const atingimentoMesPct = mesAtual.meta > 0 ? (mesAtual.realizado / mesAtual.meta) * 100 : null;
-      const atingimentoYtdPct = metaYtd > 0 ? (faturamentoYtd / metaYtd) * 100 : null;
-      const atingimentoAnualPct = metaAnualAlvo > 0 ? (faturamentoYtd / metaAnualAlvo) * 100 : null;
+      const atingimentoMesPct = (!isInstitucional && mesAtual.meta > 0) ? (mesAtual.realizado / mesAtual.meta) * 100 : null;
+      const atingimentoYtdPct = (!isInstitucional && metaYtd > 0) ? (faturamentoYtd / metaYtd) * 100 : null;
+      const atingimentoAnualPct = (!isInstitucional && metaAnualAlvo > 0) ? (faturamentoYtd / metaAnualAlvo) * 100 : null;
 
       return {
         codVendedor: cod,
@@ -822,6 +888,9 @@ export default async function handler(req, res) {
         executivo: ex.nome,
         unidadeRef: ex.unidadeRef,
         cor: ex.cor,
+        institucional: isInstitucional,
+        composicao: isInstitucional ? grupoCompRows : null,
+        tooltipComposicao: isInstitucional ? tooltipGrupoText : null,
         faturamento: {
           mes: mesAtual.realizado,
           ytd: faturamentoYtd,
@@ -835,12 +904,12 @@ export default async function handler(req, res) {
           mes: mesAtual.meta,
           ytd: metaYtd,
           anual: metaAnualAlvo,
-          fonte: hasPlanMes ? 'Planilha RMR' : (cod === '000056' && norteUnidMesMap[month] > 0 ? 'DW Indicador Norte' : 'DW (Anual/12)'),
+          fonte: isInstitucional ? 'Não se aplica (Institucional)' : (hasPlanMes ? 'Planilha RMR' : (cod === '000056' && norteUnidMesMap[month] > 0 ? 'DW Indicador Norte' : 'DW (Anual/12)')),
           atingimentoMesPct,
           atingimentoYtdPct,
           atingimentoAnualPct,
-          gapMes: mesAtual.meta > 0 ? mesAtual.realizado - mesAtual.meta : null,
-          gapYtd: metaYtd > 0 ? faturamentoYtd - metaYtd : null
+          gapMes: (!isInstitucional && mesAtual.meta > 0) ? mesAtual.realizado - mesAtual.meta : null,
+          gapYtd: (!isInstitucional && metaYtd > 0) ? faturamentoYtd - metaYtd : null
         },
         medicoesPendentes: {
           valorTotal: medExec.valorTotal,
@@ -880,6 +949,9 @@ export default async function handler(req, res) {
       executivo: ex.executivo,
       unidadeRef: ex.unidadeRef,
       cor: ex.cor,
+      institucional: Boolean(ex.institucional),
+      tooltipComposicao: ex.tooltipComposicao || null,
+      composicao: ex.composicao || null,
       faturamentoMes: ex.faturamento.mes,
       faturamentoYtd: ex.faturamento.ytd,
       metaMes: ex.meta.mes,
@@ -892,7 +964,11 @@ export default async function handler(req, res) {
       coberturaCarteiraAB: ex.coberturaCarteira.carteiraAB,
       coberturaCobertosAB: ex.coberturaCarteira.cobertosDistintosAB,
       coberturaPct: ex.coberturaCarteira.percentual
-    })).sort((a, b) => b.faturamentoMes - a.faturamentoMes || b.faturamentoYtd - a.faturamentoYtd);
+    })).sort((a, b) => {
+      if (a.institucional && !b.institucional) return 1;
+      if (!a.institucional && b.institucional) return -1;
+      return b.faturamentoMes - a.faturamentoMes || b.faturamentoYtd - a.faturamentoYtd;
+    });
 
     const detalhe = selectedExec === 'ALL'
       ? null
@@ -901,12 +977,12 @@ export default async function handler(req, res) {
     const resumoGeral = {
       faturamentoMes: comparativo.reduce((s, e) => s + e.faturamentoMes, 0),
       faturamentoYtd: comparativo.reduce((s, e) => s + e.faturamentoYtd, 0),
-      metaMes: comparativo.reduce((s, e) => s + e.metaMes, 0),
-      metaYtd: comparativo.reduce((s, e) => s + e.metaYtd, 0),
+      metaMes: comparativo.filter(e => !e.institucional).reduce((s, e) => s + e.metaMes, 0),
+      metaYtd: comparativo.filter(e => !e.institucional).reduce((s, e) => s + e.metaYtd, 0),
       medicoesValor: medicoesAtribuidas.totalGeral,
       medicoesQtd: medicoesAtribuidas.qtdGeral,
-      coberturaCarteiraAB: comparativo.reduce((s, e) => s + e.coberturaCarteiraAB, 0),
-      coberturaCobertosAB: comparativo.reduce((s, e) => s + e.coberturaCobertosAB, 0)
+      coberturaCarteiraAB: comparativo.filter(e => !e.institucional).reduce((s, e) => s + e.coberturaCarteiraAB, 0),
+      coberturaCobertosAB: comparativo.filter(e => !e.institucional).reduce((s, e) => s + e.coberturaCobertosAB, 0)
     };
     resumoGeral.atingimentoMesPct = resumoGeral.metaMes > 0 ? (resumoGeral.faturamentoMes / resumoGeral.metaMes) * 100 : null;
     resumoGeral.atingimentoYtdPct = resumoGeral.metaYtd > 0 ? (resumoGeral.faturamentoYtd / resumoGeral.metaYtd) * 100 : null;
@@ -929,7 +1005,8 @@ export default async function handler(req, res) {
         cod: e.codVendedor,
         nome: e.executivo,
         unidadeRef: e.unidadeRef,
-        cor: e.cor
+        cor: e.cor,
+        institucional: Boolean(e.institucional)
       })),
       atualizacao: {
         protheusUltimaEmissao: fresh.max_emissao_protheus ? String(fresh.max_emissao_protheus).slice(0, 10) : null,

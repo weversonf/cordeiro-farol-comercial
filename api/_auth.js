@@ -2,7 +2,15 @@ const SUPABASE_URL = process.env.SUPABASE_URL || 'https://mufykevpimzgudsgzfpb.s
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || 'sb_publishable_KNpBaTlv2ZjAIhrJA3Ykbw_K-Lv-kNx';
 
 const ALLOWED_MASTER_EMAILS = new Set([
-  'weverson.feitosa@cordeiroguindastes.com.br'
+  'weverson.feitosa@cordeiroguindastes.com.br',
+  'weverson.feitosa@grupocordeiro.com',
+  'weverson.feitosa@grupocordeiro.srv.br',
+  'erika.santos@cordeiroguindastes.com.br',
+  'erika.santos@grupocordeiro.com',
+  'erika.santos@grupocordeiro.srv.br',
+  'marcio.funghi@cordeiroguindastes.com.br',
+  'marcio.funghi@grupocordeiro.com',
+  'marcio.funghi@grupocordeiro.srv.br'
 ]);
 
 export function isAdminMasterEmail(email) {

@@ -47,18 +47,25 @@ def match_exec(raw: object) -> tuple[str, str, str] | None:
 
 def norm_ranking(raw: object) -> str:
     n = norm(raw)
-    if n in {"10235", "11115", "A", "MARGEM A", "CLIENTE CHAVE A"} or n.endswith(" A"):
+    if n in {"10235", "11115", "A", "MARGEM A", "CLIENTE CHAVE A", "CLIENTE A"} or n.endswith(" A"):
         return "A"
-    if n in {"10233", "11117", "B", "MARGEM B", "CLIENTE CHAVE B"} or n.endswith(" B"):
+    if n in {"10233", "11117", "B", "MARGEM B", "CLIENTE CHAVE B", "CLIENTE B"} or n.endswith(" B"):
         return "B"
-    if n in {"10231", "11119", "C", "MARGEM C", "CLIENTE CHAVE C"} or n.endswith(" C"):
+    if n in {"10231", "11119", "C", "MARGEM C", "CLIENTE CHAVE C", "CLIENTE C"} or n.endswith(" C"):
         return "C"
     return str(raw or "").strip() or "—"
 
 
 def parse_sheet_novembro(xlsx_path: Path, competencia: str, label: str) -> dict:
     wb = openpyxl.load_workbook(xlsx_path, read_only=True, data_only=True)
-    ws = wb["Cobertura de Carteira - Nov"]
+    ws = None
+    for sname in wb.sheetnames:
+        if "COBERTURA" in norm(sname) and "NOV" in norm(sname):
+            ws = wb[sname]
+            break
+    if ws is None:
+        ws = wb.active
+
     audit_by_key: dict[tuple[str, str], list[dict]] = {}
     if "AUDITORIA BITRIX" in wb.sheetnames:
         ws_aud = wb["AUDITORIA BITRIX"]
@@ -125,6 +132,7 @@ def parse_sheet_novembro(xlsx_path: Path, competencia: str, label: str) -> dict:
             "cliente": cliente,
             "segmento": str(row[1] or "").strip() or "—",
             "ranking": ranking,
+            "rankingRotulo": "Cliente A" if ranking == "A" else "Cliente B",
             "coberto": coberto,
             "status": "Cobertura Feita" if coberto else "Pendente",
             "meioContato": meio or (aud[-1]["meio"] if aud else None),
@@ -191,6 +199,7 @@ def parse_sheet_outubro(xlsx_path: Path, competencia: str, label: str) -> dict:
             "cliente": cliente,
             "segmento": str(row[1] or "").strip() or "—",
             "ranking": ranking,
+            "rankingRotulo": "Cliente A" if ranking == "A" else "Cliente B",
             "coberto": coberto,
             "status": "Cobertura Feita" if coberto else "Pendente",
             "meioContato": meio,
@@ -214,20 +223,30 @@ def parse_sheet_outubro(xlsx_path: Path, competencia: str, label: str) -> dict:
 def main() -> None:
     competencias = {}
     out_xlsx = COMERCIAL_DIR / "02 - Premiacoes" / "2026" / "10 - Outubro 2026" / "Cobertura de Carteira - Outubro.26.xlsx"
-    nov_xlsx = COMERCIAL_DIR / "02 - Premiacoes" / "2026" / "11 - Novembro 2026" / "v01 - PRELIMINAR 2026-11-24" / "Bases" / "Cobertura de Carteira - Novembro.26 (PRELIMINAR 24-11).xlsx"
+    nov_candidates = [
+        COMERCIAL_DIR / "02 - Premiacoes" / "2026" / "11 - Novembro 2026" / "previa_07 - Cobertura de Carteira Novembro 2026.xlsx",
+        COMERCIAL_DIR / "02 - Premiacoes" / "2026" / "11 - Novembro 2026" / "v01 - PRELIMINAR 2026-11-24" / "Bases" / "Cobertura de Carteira - Novembro.26 (PRELIMINAR 24-11).xlsx",
+    ]
+    nov_xlsx = next((p for p in nov_candidates if p.exists()), None)
+    nov_label = "Fechamento Novembro/2026 (Planilha Premiação)" if nov_xlsx and "previa_07" in nov_xlsx.name else "Preliminar Novembro/2026 (corte 24/11)"
 
     if out_xlsx.exists():
         competencias["2026-10"] = parse_sheet_outubro(out_xlsx, "2026-10", "Fechamento Outubro/2026 (Planilha Premiação)")
-    if nov_xlsx.exists():
-        competencias["2026-11"] = parse_sheet_novembro(nov_xlsx, "2026-11", "Preliminar Novembro/2026 (corte 24/11)")
+    if nov_xlsx and nov_xlsx.exists():
+        competencias["2026-11"] = parse_sheet_novembro(nov_xlsx, "2026-11", nov_label)
 
     payload = {
         "atualizadoEm": datetime.now(timezone.utc).isoformat(),
-        "criterio": "Clientes únicos Ranking A/B cobertos no SPA 1100 ÷ carteira A/B atribuída ao executivo no Bitrix24.",
+        "criterio": "Clientes únicos Ranking Bitrix (Cliente A e Cliente B) cobertos no SPA 1100 ÷ carteira A/B atribuída ao executivo no Bitrix24.",
         "competencias": competencias,
     }
     OUT_JSON.parent.mkdir(parents=True, exist_ok=True)
     OUT_JSON.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"Snapshot gerado em {OUT_JSON}: {list(competencias.keys())}")
+    for comp, info in competencias.items():
+        print(f"  {comp} ({info['rotulo']}):")
+        for cod, ex in sorted(info["executivos"].items()):
+            print(f"    - {ex['executivo']} ({cod}): {ex['cobertosDistintosAB']}/{ex['carteiraAB']} ({ex['percentual']}%) | A: {ex['cobertosA']}/{ex['carteiraA']} | B: {ex['cobertosB']}/{ex['carteiraB']}")
     print(f"Snapshot gerado em {OUT_JSON}: {list(competencias.keys())}")
     for comp, info in competencias.items():
         print(f"  {comp} ({info['rotulo']}):")
