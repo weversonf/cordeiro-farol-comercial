@@ -193,6 +193,31 @@
     const html = [];
     const fCob = data.fontes?.cobertura || {};
     const fMed = data.fontes?.medicoes || {};
+    const now = new Date();
+    const curY = now.getFullYear();
+    const curM = now.getMonth() + 1;
+    const reqY = Number(data.parametros?.year);
+    const reqM = Number(data.parametros?.month);
+    const fatMesAtual = data.detalhe
+      ? Number(data.detalhe.faturamento?.mes || 0)
+      : Number(data.resumoGeral?.faturamentoMes || 0);
+
+    if (reqY === curY && reqM === curM && fatMesAtual === 0) {
+      const prevY = reqM === 1 ? reqY - 1 : reqY;
+      const prevM = reqM === 1 ? 12 : reqM - 1;
+      const prevLabel = `${MESES_PT[prevM - 1]}/${prevY}`;
+      html.push(`
+        <div class="report-status-banner is-info">
+          <i class="ph ph-calendar-check"></i>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;width:100%;">
+            <span><strong>Competência ${esc(MESES_PT[reqM - 1])}/${reqY} em abertura:</strong> ainda não há notas fiscais emitidas neste mês no Protheus SD2. Para consultar os números fechados, selecione o mês anterior.</span>
+            <button type="button" id="btnExecIrMesAnterior" data-prev-y="${prevY}" data-prev-m="${prevM}" style="padding:5px 12px;border-radius:999px;border:1px solid #0284c7;background:#ffffff;color:#0369a1;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;">
+              Ver ${esc(prevLabel)} →
+            </button>
+          </div>
+        </div>
+      `);
+    }
 
     if (!fCob.disponivel) {
       html.push(`
@@ -227,6 +252,16 @@
     }
 
     wrap.innerHTML = html.join('');
+    document.getElementById('btnExecIrMesAnterior')?.addEventListener('click', e => {
+      const y = Number(e.currentTarget.dataset.prevY);
+      const m = Number(e.currentTarget.dataset.prevM);
+      if (!y || !m) return;
+      state.year = y;
+      state.month = m;
+      const sel = document.getElementById('execPeriodoSelect');
+      if (sel) sel.value = `${y}-${String(m).padStart(2, '0')}`;
+      load(false);
+    });
   }
 
   function renderComparativo(data) {
@@ -789,8 +824,16 @@
     URL.revokeObjectURL(url);
   }
 
+  function reset() {
+    state.selectedExec = 'ALL';
+    state.payload = null;
+    state.loadedKey = '';
+    state.cache.clear();
+  }
+
   window.FarolExecutivos = {
     open: () => load(false),
-    refresh: () => load(true)
+    refresh: () => load(true),
+    reset
   };
 })();

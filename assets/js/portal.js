@@ -295,27 +295,45 @@ async function sincronizarSessaoSupabaseAuth(email, senha) {
   return '';
 }
 
-async function obterSupabaseAccessToken() {
+async function obterSupabaseAccessToken(forceReauth = false) {
   let token = '';
+  const targetEmail = String(currentUser?.email || '').trim().toLowerCase();
   if (sbClient && sbClient.auth) {
     try {
-      const { data } = await sbClient.auth.getSession();
-      token = data?.session?.access_token || '';
-      if (!token) {
-        const refreshed = await sbClient.auth.refreshSession();
-        token = refreshed?.data?.session?.access_token || '';
+      if (forceReauth) {
+        try { await sbClient.auth.signOut(); } catch (_) {}
+      } else {
+        const { data } = await sbClient.auth.getSession();
+        const sessEmail = String(data?.session?.user?.email || '').trim().toLowerCase();
+        if (targetEmail && sessEmail && sessEmail !== targetEmail) {
+          try { await sbClient.auth.signOut(); } catch (_) {}
+          token = '';
+        } else {
+          token = data?.session?.access_token || '';
+        }
+        if (!token) {
+          const refreshed = await sbClient.auth.refreshSession();
+          const refEmail = String(refreshed?.data?.session?.user?.email || '').trim().toLowerCase();
+          if (!targetEmail || !refEmail || refEmail === targetEmail) {
+            token = refreshed?.data?.session?.access_token || '';
+          } else {
+            try { await sbClient.auth.signOut(); } catch (_) {}
+          }
+        }
       }
       // Auto-recuperação: se a sessão local do Farol já tem o usuário e a senha da tabela, autentica silenciosamente no Supabase Auth
-      if (!token && currentUser?.email && currentUser?.senha) {
+      if (!token && targetEmail && currentUser?.senha) {
         if (!authAutoHealPromise) {
           authAutoHealPromise = (async () => {
-            const email = String(currentUser.email).trim().toLowerCase();
+            const email = targetEmail;
             const senhaAtual = String(currentUser.senha);
             let res = await sbClient.auth.signInWithPassword({ email, password: senhaAtual });
             if (res?.data?.session?.access_token) {
               lastSupabaseAuthError = '';
               return res.data.session.access_token;
             }
+            const syncedToken = await sincronizarSessaoSupabaseAuth(email, senhaAtual);
+            if (syncedToken) return syncedToken;
             if (senhaAtual !== 'Cordeiro@2026') {
               const fallbackRes = await sbClient.auth.signInWithPassword({ email, password: 'Cordeiro@2026' });
               if (fallbackRes?.data?.session?.access_token) {
@@ -326,8 +344,6 @@ async function obterSupabaseAccessToken() {
                 return fallbackRes.data.session.access_token;
               }
             }
-            const syncedToken = await sincronizarSessaoSupabaseAuth(email, senhaAtual);
-            if (syncedToken) return syncedToken;
             return '';
           })().finally(() => {
             authAutoHealPromise = null;
@@ -874,6 +890,7 @@ async function handleLogout() {
   contratosPayload = null;
   relatorioAtivo = 'catalogo';
   window.FarolReportsExtra?.reset?.();
+  window.FarolExecutivos?.reset?.();
   if (sbClient && sbClient.auth) {
     try { await sbClient.auth.signOut(); } catch (_) {}
   }
@@ -1367,18 +1384,33 @@ async function verificarBannerAuthRelatorios() {
 }
 
 async function fetchRelatorioAutenticado(url) {
-  const token = await obterSupabaseAccessToken();
+  let token = await obterSupabaseAccessToken();
+
+  if (!token) {
+    token = await obterSupabaseAccessToken(true);
+  }
 
   if (!token) {
     verificarBannerAuthRelatorios();
     const detalhe = lastSupabaseAuthError ? ` (${lastSupabaseAuthError})` : '';
-    throw new Error(`Sessão não autenticada no servidor${detalhe}. Clique em "Enviar link para sincronizar senha" no topo ou em "Sair" e entre novamente.`);
+    throw new Error(`Sessão não autenticada no servidor${detalhe}. Clique em "Sair" e entre novamente.`);
   }
 
-  const resposta = await fetch(url, {
+  let resposta = await fetch(url, {
     cache: 'no-store',
     headers: { Authorization: `Bearer ${token}` }
   });
+
+  if (resposta.status === 401) {
+    const freshToken = await obterSupabaseAccessToken(true);
+    if (freshToken) {
+      resposta = await fetch(url, {
+        cache: 'no-store',
+        headers: { Authorization: `Bearer ${freshToken}` }
+      });
+    }
+  }
+
   const dados = await resposta.json();
   if (!resposta.ok || !dados.ok) {
     throw new Error(dados.error || 'Falha ao consultar os dados.');
