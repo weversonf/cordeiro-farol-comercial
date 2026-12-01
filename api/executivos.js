@@ -577,7 +577,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ ok: false, error: 'Método não permitido.' });
   }
 
-  const user = await requireAdminMaster(req, res, { allowExecutivo: true });
+  const user = await requireAdminMaster(req, res, { allowExecutivo: true, reportKey: 'executivos' });
   if (!user) return;
 
   const userEmail = String(user.email || '').trim().toLowerCase();

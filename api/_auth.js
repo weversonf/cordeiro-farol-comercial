@@ -13,6 +13,30 @@ const ALLOWED_MASTER_EMAILS = new Set([
   'marcio.funghi@grupocordeiro.srv.br'
 ]);
 
+const RELATORIOS_CATALOGO_IDS = ['contratos', 'rmr', 'inadimplencia', 'faturamento', 'executivos'];
+
+export function parsePerfilRelatorios(raw) {
+  const txt = String(raw || '').trim();
+  if (!txt || txt.toLowerCase() === 'sem acesso') {
+    return { perfil: 'Sem Acesso', itens: [] };
+  }
+  const [perfilPart, itensPart] = txt.split('|');
+  const perfil = String(perfilPart || 'Visualizador').trim() || 'Visualizador';
+  if (itensPart !== undefined) {
+    const itens = Array.from(new Set(
+      itensPart
+        .split(',')
+        .map(s => s.trim().toLowerCase())
+        .filter(k => RELATORIOS_CATALOGO_IDS.includes(k))
+    ));
+    return { perfil, itens };
+  }
+  if (perfil.toLowerCase() === 'executivo') {
+    return { perfil, itens: ['executivos'] };
+  }
+  return { perfil, itens: [...RELATORIOS_CATALOGO_IDS] };
+}
+
 export function isAdminMasterEmail(email) {
   return ALLOWED_MASTER_EMAILS.has(String(email || '').trim().toLowerCase());
 }
@@ -34,20 +58,22 @@ async function hasDelegatedReportsPermission(email, bearerToken) {
       const rows = await res.json();
       if (!Array.isArray(rows) || !rows.length) continue;
       const row = rows[0];
+      const parsed = parsePerfilRelatorios(row?.perfil_relatorios || 'Visualizador');
       return {
         checked: true,
         allowed: Boolean(row && row.ativo !== false && row.permissao_relatorios === true),
         ativo: row?.ativo !== false,
-        perfil: String(row?.perfil_relatorios || 'Visualizador').trim()
+        perfil: parsed.perfil,
+        itens: parsed.itens
       };
     } catch {
       // Tenta próximo token de leitura autorizado
     }
   }
-  return { checked: false, allowed: false, ativo: false, perfil: '' };
+  return { checked: false, allowed: false, ativo: false, perfil: '', itens: [] };
 }
 
-export async function requireAdminMaster(req, res, { allowExecutivo = false } = {}) {
+export async function requireAdminMaster(req, res, { allowExecutivo = false, reportKey = null } = {}) {
   res.setHeader('Cache-Control', 'no-store');
 
   const authHeader = String(req.headers?.authorization || '');
@@ -98,7 +124,15 @@ export async function requireAdminMaster(req, res, { allowExecutivo = false } = 
       return null;
     }
 
-    if (!allowExecutivo && delegated.perfil.toLowerCase() === 'executivo') {
+    if (reportKey && !delegated.itens.includes(reportKey)) {
+      res.status(403).json({
+        ok: false,
+        error: 'Seu usuário não possui permissão para acessar este relatório específico.'
+      });
+      return null;
+    }
+
+    if (!allowExecutivo && delegated.perfil.toLowerCase() === 'executivo' && delegated.itens.every(k => k === 'executivos')) {
       res.status(403).json({
         ok: false,
         error: 'Seu perfil possui acesso exclusivo ao Painel Executivos.'

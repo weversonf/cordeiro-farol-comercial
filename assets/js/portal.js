@@ -23,6 +23,52 @@ const ADMIN_MASTER_EMAILS = new Set([
   'weverson.feitosa@cordeiroguindastes.com.br'
 ]);
 
+const RELATORIOS_CATALOGO_IDS = ['contratos', 'rmr', 'inadimplencia', 'faturamento', 'executivos'];
+const RELATORIOS_CENTRAIS_IDS = ['contratos', 'rmr', 'inadimplencia', 'faturamento'];
+const RELATORIOS_ROTULOS = {
+  contratos: 'Gestão de Contratos',
+  rmr: 'RMR Comercial',
+  inadimplencia: 'Inadimplência',
+  faturamento: 'Prévia Faturamento',
+  executivos: 'Painel Executivos'
+};
+
+function parsePerfilRelatorios(raw) {
+  const txt = String(raw || '').trim();
+  if (!txt || txt.toLowerCase() === 'sem acesso') {
+    return { perfil: 'Sem Acesso', itens: [] };
+  }
+  const [perfilPart, itensPart] = txt.split('|');
+  const perfil = String(perfilPart || 'Visualizador').trim() || 'Visualizador';
+  if (itensPart !== undefined) {
+    const itens = Array.from(new Set(
+      itensPart
+        .split(',')
+        .map(s => s.trim().toLowerCase())
+        .filter(k => RELATORIOS_CATALOGO_IDS.includes(k))
+    ));
+    return { perfil, itens };
+  }
+  if (perfil.toLowerCase() === 'executivo') {
+    return { perfil, itens: ['executivos'] };
+  }
+  return { perfil, itens: [...RELATORIOS_CATALOGO_IDS] };
+}
+
+function serializePerfilRelatorios(perfil, itens) {
+  const cleanPerfil = String(perfil || 'Visualizador').trim() || 'Visualizador';
+  const cleanItens = Array.from(new Set(
+    (itens || []).map(s => String(s).trim().toLowerCase()).filter(k => RELATORIOS_CATALOGO_IDS.includes(k))
+  ));
+  if (cleanPerfil.toLowerCase() === 'executivo' && cleanItens.length === 1 && cleanItens[0] === 'executivos') {
+    return 'Executivo';
+  }
+  if (cleanPerfil.toLowerCase() !== 'executivo' && cleanItens.length === RELATORIOS_CATALOGO_IDS.length) {
+    return cleanPerfil;
+  }
+  return `${cleanPerfil}|${cleanItens.join(',')}`;
+}
+
 function isAdminMaster(email) {
   return ADMIN_MASTER_EMAILS.has(String(email || '').trim().toLowerCase());
 }
@@ -32,17 +78,32 @@ function podeAcessarRelatorios(user) {
   return isAdminMaster(user.email) || Boolean(user.permissoes?.relatorios?.liberado);
 }
 
+function getRelatoriosPermitidos(user) {
+  if (!podeAcessarRelatorios(user)) return [];
+  if (isAdminMaster(user.email)) return [...RELATORIOS_CATALOGO_IDS];
+  if (Array.isArray(user.permissoes?.relatorios?.itens)) {
+    return user.permissoes.relatorios.itens;
+  }
+  return parsePerfilRelatorios(user.permissoes?.relatorios?.perfil).itens;
+}
+
+function podeAcessarRelatorio(user, reportKey) {
+  return getRelatoriosPermitidos(user).includes(reportKey);
+}
+
 function isRelatoriosPerfilExecutivo(user) {
   if (!user || isAdminMaster(user.email)) return false;
-  return String(user.permissoes?.relatorios?.perfil || '').trim().toLowerCase() === 'executivo';
+  return !podeAcessarCentralRelatorios(user) && podeAcessarRelatorio(user, 'executivos');
 }
 
 function podeAcessarCentralRelatorios(user) {
-  return podeAcessarRelatorios(user) && !isRelatoriosPerfilExecutivo(user);
+  if (!podeAcessarRelatorios(user)) return false;
+  const itens = getRelatoriosPermitidos(user);
+  return RELATORIOS_CENTRAIS_IDS.some(k => itens.includes(k));
 }
 
 function podeAcessarPainelExecutivos(user) {
-  return podeAcessarRelatorios(user);
+  return podeAcessarRelatorios(user) && podeAcessarRelatorio(user, 'executivos');
 }
 
 // Controle padrão de atualização das telas e auto-refresh leve (30 min apenas com aba ativa)
@@ -329,9 +390,9 @@ async function initStorage() {
 
             const isMasterRow = isAdminMaster(emailLow);
             const relatoriosLiberado = isMasterRow || row.permissao_relatorios === true;
-            const relatoriosPerfil = isMasterRow
-              ? 'Admin'
-              : (relatoriosLiberado ? (row.perfil_relatorios || 'Visualizador') : 'Sem Acesso');
+            const parsedRel = isMasterRow
+              ? { perfil: 'Admin', itens: [...RELATORIOS_CATALOGO_IDS] }
+              : (relatoriosLiberado ? parsePerfilRelatorios(row.perfil_relatorios || 'Visualizador') : { perfil: 'Sem Acesso', itens: [] });
 
             return {
               id: String(row.id),
@@ -355,7 +416,8 @@ async function initStorage() {
                 },
                 relatorios: {
                   liberado: relatoriosLiberado,
-                  perfil: relatoriosPerfil
+                  perfil: parsedRel.perfil,
+                  itens: parsedRel.itens
                 }
               }
             };
@@ -579,6 +641,9 @@ function setupEventListeners() {
     if (cardNovoRel) cardNovoRel.className = 'app-permission-card inativo';
     const selNovoRel = document.getElementById('novoPerfilRelatorios');
     if (selNovoRel) selNovoRel.disabled = true;
+    const chkNovoList = document.getElementById('novoRelatoriosChecklist');
+    if (chkNovoList) chkNovoList.style.display = 'none';
+    setChecklistRelatorios('novoRelatorioItem', ['executivos'], false);
     abrirModal('modalNovoUsuario');
   });
   document.getElementById('btnFecharNovo').addEventListener('click', () => fecharModal('modalNovoUsuario'));
@@ -604,8 +669,22 @@ function setupEventListeners() {
   });
 }
 
+function setChecklistRelatorios(inputName, selectedItems = [], enabled = true) {
+  const set = new Set((selectedItems || []).map(s => String(s).toLowerCase()));
+  document.querySelectorAll(`input[name="${inputName}"]`).forEach(chk => {
+    chk.checked = set.has(String(chk.value).toLowerCase());
+    chk.disabled = !enabled;
+  });
+}
+
+function getChecklistRelatorios(inputName) {
+  return Array.from(document.querySelectorAll(`input[name="${inputName}"]:checked`))
+    .map(chk => String(chk.value).trim().toLowerCase())
+    .filter(k => RELATORIOS_CATALOGO_IDS.includes(k));
+}
+
 function setupModalSwitches() {
-  const setupSwitch = (switchId, cardId, selectId) => {
+  const setupSwitch = (switchId, cardId, selectId, extraChecklistId = null, inputName = null) => {
     const el = document.getElementById(switchId);
     if (!el) return;
     el.addEventListener('change', () => {
@@ -613,14 +692,61 @@ function setupModalSwitches() {
       const sel = document.getElementById(selectId);
       if (card) card.className = el.checked ? 'app-permission-card ativo' : 'app-permission-card inativo';
       if (sel) sel.disabled = !el.checked;
+      if (extraChecklistId) {
+        const box = document.getElementById(extraChecklistId);
+        if (box) box.style.display = el.checked ? 'block' : 'none';
+        if (inputName) {
+          const current = getChecklistRelatorios(inputName);
+          if (el.checked && current.length === 0) {
+            const isExec = String(sel?.value || '').toLowerCase() === 'executivo';
+            setChecklistRelatorios(inputName, isExec ? ['executivos'] : [...RELATORIOS_CATALOGO_IDS], true);
+          } else {
+            document.querySelectorAll(`input[name="${inputName}"]`).forEach(chk => {
+              chk.disabled = !el.checked;
+            });
+          }
+        }
+      }
     });
   };
 
   setupSwitch('editPermMapa', 'cardEditMapa', 'editPerfilMapa');
   setupSwitch('editPermNps', 'cardEditNps', 'editPerfilNps');
   setupSwitch('editPermFunil', 'cardEditFunil', 'editPerfilFunil');
-  setupSwitch('editPermRelatorios', 'cardEditRelatorios', 'editPerfilRelatorios');
-  setupSwitch('novoPermRelatorios', 'cardNovoRelatorios', 'novoPerfilRelatorios');
+  setupSwitch('editPermRelatorios', 'cardEditRelatorios', 'editPerfilRelatorios', 'editRelatoriosChecklist', 'editRelatorioItem');
+  setupSwitch('novoPermRelatorios', 'cardNovoRelatorios', 'novoPerfilRelatorios', 'novoRelatoriosChecklist', 'novoRelatorioItem');
+
+  const bindPerfilPreset = (selectId, inputName, switchId) => {
+    const sel = document.getElementById(selectId);
+    if (!sel) return;
+    sel.addEventListener('change', () => {
+      const sw = document.getElementById(switchId);
+      if (sw && !sw.checked) return;
+      if (String(sel.value).toLowerCase() === 'executivo') {
+        setChecklistRelatorios(inputName, ['executivos'], true);
+      } else {
+        const atual = getChecklistRelatorios(inputName);
+        if (atual.length <= 1 && (atual.length === 0 || atual[0] === 'executivos')) {
+          setChecklistRelatorios(inputName, [...RELATORIOS_CATALOGO_IDS], true);
+        }
+      }
+    });
+  };
+
+  bindPerfilPreset('novoPerfilRelatorios', 'novoRelatorioItem', 'novoPermRelatorios');
+  bindPerfilPreset('editPerfilRelatorios', 'editRelatorioItem', 'editPermRelatorios');
+
+  document.querySelectorAll('.btn-toggle-all-reports').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.target;
+      const inputName = target === 'novo' ? 'novoRelatorioItem' : 'editRelatorioItem';
+      const checks = Array.from(document.querySelectorAll(`input[name="${inputName}"]`));
+      const allChecked = checks.length > 0 && checks.every(c => c.checked);
+      checks.forEach(c => {
+        if (!c.disabled) c.checked = !allChecked;
+      });
+    });
+  });
 }
 
 async function handleLogin(e) {
@@ -792,7 +918,9 @@ function aplicarRotaUrlAtual(options = {}) {
   }
   const relatorioDaRota = ROTA_PARA_RELATORIO[path];
   if (relatorioDaRota && podeAcessarCentralRelatorios(currentUser)) {
-    relatorioAtivo = relatorioDaRota;
+    relatorioAtivo = (relatorioDaRota === 'catalogo' || podeAcessarRelatorio(currentUser, relatorioDaRota))
+      ? relatorioDaRota
+      : 'catalogo';
     switchTab('relatorios', options);
     return;
   }
@@ -844,8 +972,30 @@ function switchTab(tab, options = {}) {
   }
 }
 
+function filtrarCatalogoRelatorios() {
+  const cards = document.querySelectorAll('#relatoriosCatalogo .report-option-card[data-report]');
+  let visiveis = 0;
+  cards.forEach(card => {
+    const key = String(card.dataset.report || '').trim().toLowerCase();
+    const permitido = podeAcessarRelatorio(currentUser, key);
+    card.style.display = permitido ? '' : 'none';
+    if (permitido) visiveis += 1;
+  });
+  const countEl = document.getElementById('relatoriosCatalogoCount');
+  if (countEl) {
+    countEl.textContent = visiveis === 1
+      ? '1 painel disponível'
+      : `${visiveis} painéis conectados ao vivo`;
+  }
+}
+
 function abrirRelatorio(tipo = 'catalogo', options = {}) {
   if (!RELATORIO_ROTAS[tipo]) tipo = 'catalogo';
+  if (tipo !== 'catalogo' && tipo !== 'visao-geral' && !podeAcessarRelatorio(currentUser, tipo)) {
+    showToast('Você não possui permissão para acessar este relatório.', 'warning');
+    tipo = 'catalogo';
+  }
+  filtrarCatalogoRelatorios();
   relatorioAtivo = tipo;
   telaAtualKey = `relatorios:${tipo}`;
   const catalogo = document.getElementById('relatoriosCatalogo');
@@ -1734,8 +1884,13 @@ function renderTabelaUsuarios(termoBusca = '') {
 
     const relLiberado = isMaster || Boolean(u.permissoes.relatorios && u.permissoes.relatorios.liberado);
     const relPerfil = isMaster ? 'Admin' : (u.permissoes.relatorios?.perfil || 'Visualizador');
+    const relItens = isMaster ? [...RELATORIOS_CATALOGO_IDS] : getRelatoriosPermitidos(u);
+    const relNomes = relItens.map(k => RELATORIOS_ROTULOS[k] || k).join(', ');
+    const relSufixo = (!isMaster && relLiberado && relItens.length < RELATORIOS_CATALOGO_IDS.length)
+      ? ` (${relItens.length}/${RELATORIOS_CATALOGO_IDS.length})`
+      : '';
     const permRelatorios = relLiberado
-      ? `<span class="badge-role-app ativo-relatorios"><i class="ph ph-check-circle"></i> ${relPerfil}</span>`
+      ? `<span class="badge-role-app ativo-relatorios" title="Relatórios liberados: ${relNomes || 'Nenhum'}"><i class="ph ph-check-circle"></i> ${relPerfil}${relSufixo}</span>`
       : `<span class="badge-role-app bloqueado"><i class="ph ph-x"></i> Bloqueado</span>`;
 
     const statusPill = u.status === 'ativo' 
@@ -1812,22 +1967,23 @@ async function handleSalvarNovoUsuario(e) {
   }
 
   const btnSubmit = document.getElementById('btnSalvarNovoUsuario');
+  const relatoriosLiberado = document.getElementById('novoPermRelatorios').checked;
+  const relatoriosPerfil = document.getElementById('novoPerfilRelatorios').value;
+  const relatoriosItens = relatoriosLiberado ? getChecklistRelatorios('novoRelatorioItem') : [];
+
+  if (relatoriosLiberado && relatoriosItens.length === 0) {
+    showToast('Selecione ao menos um relatório para liberar o acesso.', 'warning');
+    return;
+  }
+
   if (btnSubmit) {
     btnSubmit.disabled = true;
     btnSubmit.innerHTML = '<i class="ph ph-spinner-gap animate-spin"></i> <span>Cadastrando no Auth & Farol...</span>';
   }
 
-  const mapaLiberado = document.getElementById('novoPermMapa').checked;
-  const mapaPerfil = document.getElementById('novoPerfilMapa').value;
-
-  const npsLiberado = document.getElementById('novoPermNps').checked;
-  const npsPerfil = document.getElementById('novoPerfilNps').value;
-
-  const funilLiberado = document.getElementById('novoPermFunil').checked;
-  const funilPerfil = document.getElementById('novoPerfilFunil').value;
-
-  const relatoriosLiberado = document.getElementById('novoPermRelatorios').checked;
-  const relatoriosPerfil = document.getElementById('novoPerfilRelatorios').value;
+  const relatoriosPerfilDb = relatoriosLiberado
+    ? serializePerfilRelatorios(relatoriosPerfil, relatoriosItens)
+    : 'Sem Acesso';
 
   const novoUsuario = {
     id: 'usr_' + Date.now(),
@@ -1839,7 +1995,11 @@ async function handleSalvarNovoUsuario(e) {
       mapa: { liberado: mapaLiberado, perfil: mapaLiberado ? mapaPerfil : 'Sem Acesso' },
       nps: { liberado: npsLiberado, perfil: npsLiberado ? npsPerfil : 'Sem Acesso' },
       funil: { liberado: funilLiberado, perfil: funilLiberado ? funilPerfil : 'Sem Acesso' },
-      relatorios: { liberado: relatoriosLiberado, perfil: relatoriosLiberado ? relatoriosPerfil : 'Sem Acesso' }
+      relatorios: {
+        liberado: relatoriosLiberado,
+        perfil: relatoriosLiberado ? relatoriosPerfil : 'Sem Acesso',
+        itens: relatoriosItens
+      }
     }
   };
 
@@ -1894,7 +2054,7 @@ async function handleSalvarNovoUsuario(e) {
         };
         if (hasRelatoriosDbColumns) {
           payloadNovoUsuario.permissao_relatorios = relatoriosLiberado;
-          payloadNovoUsuario.perfil_relatorios = relatoriosLiberado ? relatoriosPerfil : 'Sem Acesso';
+          payloadNovoUsuario.perfil_relatorios = relatoriosPerfilDb;
         }
         const { data: insertedData, error: dbErr } = await sbClient
           .from('usuarios_nps')
@@ -1988,10 +2148,23 @@ window.abrirEdicaoUsuario = function(id) {
     const cardRel = document.getElementById('cardEditRelatorios');
     if (cardRel) cardRel.className = relEl.checked ? 'app-permission-card ativo' : 'app-permission-card inativo';
     const selRel = document.getElementById('editPerfilRelatorios');
+    const parsedRel = isMasterRow
+      ? { perfil: 'Admin', itens: [...RELATORIOS_CATALOGO_IDS] }
+      : (relEl.checked
+          ? {
+              perfil: parsePerfilRelatorios(u.permissoes.relatorios?.perfil).perfil,
+              itens: getRelatoriosPermitidos(u)
+            }
+          : { perfil: 'Visualizador', itens: [] });
     if (selRel) {
-      selRel.value = isMasterRow ? 'Admin' : (relEl.checked ? (u.permissoes.relatorios?.perfil || 'Visualizador') : 'Visualizador');
+      selRel.value = parsedRel.perfil;
       selRel.disabled = !relEl.checked || isMasterRow;
     }
+    const chkEditList = document.getElementById('editRelatoriosChecklist');
+    if (chkEditList) {
+      chkEditList.style.display = relEl.checked ? 'block' : 'none';
+    }
+    setChecklistRelatorios('editRelatorioItem', parsedRel.itens, relEl.checked && !isMasterRow);
   }
 
   abrirModal('modalEditarUsuario');
@@ -2028,12 +2201,28 @@ async function handleSalvarEdicaoUsuario(e) {
     const isMasterTarget = isAdminMaster(u.email);
     const relatoriosLiberado = isMasterTarget ? true : Boolean(document.getElementById('editPermRelatorios')?.checked);
     const relatoriosPerfil = isMasterTarget ? 'Admin' : (document.getElementById('editPerfilRelatorios')?.value || 'Visualizador');
+    const relatoriosItens = isMasterTarget
+      ? [...RELATORIOS_CATALOGO_IDS]
+      : (relatoriosLiberado ? getChecklistRelatorios('editRelatorioItem') : []);
+
+    if (!isMasterTarget && relatoriosLiberado && relatoriosItens.length === 0) {
+      showToast('Selecione ao menos um relatório para liberar o acesso.', 'warning');
+      return;
+    }
+
+    const relatoriosPerfilDb = isMasterTarget
+      ? 'Admin'
+      : (relatoriosLiberado ? serializePerfilRelatorios(relatoriosPerfil, relatoriosItens) : 'Sem Acesso');
 
     u.permissoes = {
       mapa: { liberado: mapaLiberado, perfil: mapaLiberado ? mapaPerfil : 'Sem Acesso' },
       nps: { liberado: npsLiberado, perfil: npsLiberado ? npsPerfil : 'Sem Acesso' },
       funil: { liberado: funilLiberado, perfil: funilLiberado ? funilPerfil : 'Sem Acesso' },
-      relatorios: { liberado: relatoriosLiberado, perfil: relatoriosLiberado ? relatoriosPerfil : 'Sem Acesso' }
+      relatorios: {
+        liberado: relatoriosLiberado,
+        perfil: relatoriosLiberado ? relatoriosPerfil : 'Sem Acesso',
+        itens: relatoriosItens
+      }
     };
 
     // Salva no Supabase se conectado (usando colunas válidas)
@@ -2049,7 +2238,7 @@ async function handleSalvarEdicaoUsuario(e) {
         };
         if (hasRelatoriosDbColumns) {
           updatePayload.permissao_relatorios = relatoriosLiberado;
-          updatePayload.perfil_relatorios = relatoriosLiberado ? relatoriosPerfil : 'Sem Acesso';
+          updatePayload.perfil_relatorios = relatoriosPerfilDb;
         }
         const { error: dbError } = await sbClient
           .from('usuarios_nps')

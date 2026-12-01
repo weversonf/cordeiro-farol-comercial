@@ -185,7 +185,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ ok: false, error: 'Método não permitido.' });
   }
 
-  const user = await requireAdminMaster(req, res);
+  const user = await requireAdminMaster(req, res, { reportKey: 'inadimplencia' });
   if (!user) return;
 
   const escopo = String(req.query?.escopo || 'all').toLowerCase() === 'pbix' ? 'pbix' : 'all';

@@ -20,7 +20,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ ok: false, error: 'Método não permitido.' });
   }
 
-  const user = await requireAdminMaster(req, res);
+  const user = await requireAdminMaster(req, res, { reportKey: 'faturamento' });
   if (!user) return;
 
   const hoje = hojeSaoPauloIso();

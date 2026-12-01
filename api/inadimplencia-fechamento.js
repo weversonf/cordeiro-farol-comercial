@@ -194,7 +194,7 @@ export default async function handler(req, res) {
 
   if (req.method === 'GET') {
     if (!modoCron) {
-      const user = await requireAdminMaster(req, res);
+      const user = await requireAdminMaster(req, res, { reportKey: 'inadimplencia' });
       if (!user) return;
     }
     try {
@@ -243,7 +243,7 @@ export default async function handler(req, res) {
 
   let usuario = 'cron';
   if (!modoCron) {
-    const user = await requireAdminMaster(req, res);
+    const user = await requireAdminMaster(req, res, { reportKey: 'inadimplencia' });
     if (!user) return;
     usuario = String(user.email || 'desconhecido');
   }
