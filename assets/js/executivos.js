@@ -325,17 +325,20 @@
       return true;
     });
 
-    // Ordenação obrigatória: Último contato (datas mais recentes primeiro; sem contato ao fim; desempate por ranking e nome)
+    // Ordenação: Pendentes primeiro (priorização por Ranking A -> B e nome); depois Cobertos (último contato mais recente primeiro)
     filtered.sort((a, c) => {
-      const dtA = a.dataContato || '';
-      const dtC = c.dataContato || '';
-      if (dtA && dtC) {
-        if (dtA !== dtC) return dtC.localeCompare(dtA);
-      } else if (dtA && !dtC) {
-        return -1;
-      } else if (!dtA && dtC) {
-        return 1;
+      const cobA = a.coberto ? 1 : 0;
+      const cobC = c.coberto ? 1 : 0;
+      if (cobA !== cobC) return cobA - cobC;
+
+      if (cobA === 1) {
+        const dtA = a.dataContato || '';
+        const dtC = c.dataContato || '';
+        if (dtA && dtC && dtA !== dtC) return dtC.localeCompare(dtA);
+        if (dtA && !dtC) return -1;
+        if (!dtA && dtC) return 1;
       }
+
       const rA = String(a.ranking || '');
       const rC = String(c.ranking || '');
       if (rA !== rC) return rA.localeCompare(rC);
