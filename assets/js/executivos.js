@@ -23,7 +23,8 @@
     payload: null,
     loadedKey: '',
     wired: false,
-    charts: {}
+    charts: {},
+    cache: new Map()
   };
 
   const esc = v => core().escaparHtml(v ?? '');
@@ -83,11 +84,14 @@
       if (y && m) {
         state.year = y;
         state.month = m;
-        load(true);
+        load(false);
       }
     });
 
-    document.getElementById('btnAtualizarExecutivos')?.addEventListener('click', () => load(true));
+    document.getElementById('btnAtualizarExecutivos')?.addEventListener('click', () => {
+      state.cache.clear();
+      load(true);
+    });
     document.getElementById('btnExportarExecutivosCsv')?.addEventListener('click', exportarCsv);
 
     document.querySelectorAll('#execCobStatusFilter .exec-pill-btn').forEach(btn => {
@@ -158,7 +162,7 @@
         const cod = btn.dataset.execCod || 'ALL';
         if (cod === state.selectedExec) return;
         state.selectedExec = cod;
-        load(true);
+        load(false);
       });
     });
   }
@@ -274,7 +278,7 @@
     tbody.querySelectorAll('.exec-comp-row[data-exec-cod]').forEach(row => {
       row.addEventListener('click', () => {
         state.selectedExec = row.dataset.execCod;
-        load(true);
+        load(false);
       });
     });
   }
@@ -299,6 +303,23 @@
         if (!hay.includes(state.cobSearch)) return false;
       }
       return true;
+    });
+
+    // Ordenação obrigatória: Último contato (datas mais recentes primeiro; sem contato ao fim; desempate por ranking e nome)
+    filtered.sort((a, c) => {
+      const dtA = a.dataContato || '';
+      const dtC = c.dataContato || '';
+      if (dtA && dtC) {
+        if (dtA !== dtC) return dtC.localeCompare(dtA);
+      } else if (dtA && !dtC) {
+        return -1;
+      } else if (!dtA && dtC) {
+        return 1;
+      }
+      const rA = String(a.ranking || '');
+      const rC = String(c.ranking || '');
+      if (rA !== rC) return rA.localeCompare(rC);
+      return (a.cliente || '').localeCompare(c.cliente || '', 'pt-BR');
     });
 
     if (tag) {
@@ -563,6 +584,10 @@
   async function load(force = false) {
     wireEvents();
     const key = `${state.year}-${state.month}-${state.selectedExec}`;
+    if (!force && state.cache.has(key)) {
+      renderAll(state.cache.get(key));
+      return;
+    }
     if (!force && state.payload && state.loadedKey === key) {
       renderAll(state.payload);
       return;
@@ -571,7 +596,7 @@
     const loading = document.getElementById('execLoading');
     const erro = document.getElementById('execErro');
     const conteudo = document.getElementById('execConteudo');
-    if (loading) loading.style.display = 'flex';
+    if (loading && !state.payload) loading.style.display = 'flex';
     if (erro) erro.style.display = 'none';
     if (conteudo && !state.payload) conteudo.style.display = 'none';
 
@@ -581,17 +606,20 @@
         month: String(state.month),
         executivo: state.selectedExec
       });
+      if (force) qs.set('fresh', '1');
       const data = await core().fetchRelatorioAutenticado(`/api/executivos?${qs.toString()}`);
       if (data.acesso && !data.acesso.isMaster && data.acesso.travadoParaExecutivo) {
         state.selectedExec = data.acesso.travadoParaExecutivo;
       } else if (data.parametros?.selectedExec) {
         state.selectedExec = data.parametros.selectedExec;
       }
-      state.loadedKey = `${state.year}-${state.month}-${state.selectedExec}`;
+      const finalKey = `${state.year}-${state.month}-${state.selectedExec}`;
+      state.loadedKey = finalKey;
+      state.cache.set(finalKey, data);
       if (conteudo) conteudo.style.display = 'block';
       renderAll(data);
     } catch (err) {
-      if (conteudo) conteudo.style.display = 'none';
+      if (conteudo && !state.payload) conteudo.style.display = 'none';
       if (erro) {
         erro.style.display = 'block';
         erro.innerHTML = `<strong>Não foi possível carregar o Painel Executivos:</strong> ${esc(err.message || 'Erro desconhecido.')}`;

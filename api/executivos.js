@@ -185,20 +185,37 @@ async function bitrixPaginar(hook, metodo, parametros, selecionar, maxPages = 80
   return registros;
 }
 
+let spaFieldsCache = null;
+const COBERTURA_CACHE = new Map();
+const COBERTURA_CACHE_TTL = 10 * 60 * 1000; // 10 minutos
+const DASHBOARD_MONTH_CACHE = new Map();
+const DASHBOARD_CACHE_TTL = 5 * 60 * 1000; // 5 minutos
+
 async function consultarCoberturaAoVivo(hook, year, month, targetExecs) {
   const inicio = `${year}-${String(month).padStart(2, '0')}-01`;
   const fim = month === 12 ? `${year + 1}-01-01` : `${year}-${String(month + 1).padStart(2, '0')}-01`;
   const crmIds = targetExecs.map(e => e.crmId).filter(Boolean);
 
-  const [fieldsRes, itens, empresas] = await Promise.all([
-    bitrixCall(hook, 'crm.item.fields', { entityTypeId: 1100 }),
+  if (!spaFieldsCache) {
+    try {
+      spaFieldsCache = await bitrixCall(hook, 'crm.item.fields', { entityTypeId: 1100 });
+    } catch {
+      // fallback abaixo
+    }
+  }
+
+  const [itens, empresas] = await Promise.all([
     bitrixPaginar(
       hook,
       'crm.item.list',
       {
         entityTypeId: 1100,
         order: { id: 'DESC' },
-        filter: crmIds.length === 1 ? { assignedById: crmIds[0] } : {}
+        filter: {
+          ...(crmIds.length === 1 ? { assignedById: crmIds[0] } : {}),
+          [`>=${UF_DATA_CONTATO}`]: `${inicio}T00:00:00`,
+          [`<${UF_DATA_CONTATO}`]: `${fim}T00:00:00`
+        }
       },
       r => r?.items || []
     ),
@@ -207,7 +224,10 @@ async function consultarCoberturaAoVivo(hook, year, month, targetExecs) {
       'crm.company.list',
       {
         order: { ID: 'ASC' },
-        filter: { ASSIGNED_BY_ID: crmIds },
+        filter: {
+          ASSIGNED_BY_ID: crmIds,
+          [`=${UF_RANKING_EMPRESA}`]: Array.from(RANKING_AB_EMPRESA)
+        },
         select: ['ID', 'TITLE', 'ASSIGNED_BY_ID', 'COMPANY_TYPE', UF_RANKING_EMPRESA]
       },
       r => (Array.isArray(r) ? r : [])
@@ -215,7 +235,7 @@ async function consultarCoberturaAoVivo(hook, year, month, targetExecs) {
   ]);
 
   const meioEnums = {};
-  const spaFields = fieldsRes?.fields || {};
+  const spaFields = spaFieldsCache?.fields || {};
   for (const item of spaFields[UF_MEIO_CONTATO]?.items || []) {
     meioEnums[String(item.ID)] = String(item.VALUE || '');
   }
@@ -303,9 +323,19 @@ async function consultarCoberturaAoVivo(hook, year, month, targetExecs) {
   const out = {};
   for (const b of porCrmId.values()) {
     const clientes = Array.from(b.empresasMap.values()).sort((a, c) => {
-      if (a.coberto !== c.coberto) return a.coberto ? 1 : -1;
-      if (a.ranking !== c.ranking) return a.ranking.localeCompare(c.ranking);
-      return a.cliente.localeCompare(c.cliente, 'pt-BR');
+      const dtA = a.dataContato || '';
+      const dtC = c.dataContato || '';
+      if (dtA && dtC) {
+        if (dtA !== dtC) return dtC.localeCompare(dtA); // Datas mais recentes primeiro
+      } else if (dtA && !dtC) {
+        return -1; // Com contato vem antes
+      } else if (!dtA && dtC) {
+        return 1;
+      }
+      const rA = String(a.ranking || '');
+      const rC = String(c.ranking || '');
+      if (rA !== rC) return rA.localeCompare(rC);
+      return (a.cliente || '').localeCompare(c.cliente || '', 'pt-BR');
     });
     out[b.codVendedor] = {
       codVendedor: b.codVendedor,
@@ -328,13 +358,20 @@ async function consultarCoberturaAoVivo(hook, year, month, targetExecs) {
 }
 
 async function obterCoberturaCarteira(year, month, mesRefIso, targetExecs) {
+  const cacheKey = mesRefIso;
+  const cached = COBERTURA_CACHE.get(cacheKey);
+  if (cached && Date.now() < cached.expiresAt) {
+    return cached.data;
+  }
+
   const hook = String(process.env.BITRIX_HOOK || '').replace(/\/+$/, '');
   const hookValido = /^https:\/\/grupocordeiro\.bitrix24\.com\.br\/rest\/\d+\/[A-Za-z0-9]+$/.test(hook);
 
+  let result = null;
   if (hookValido) {
     try {
       const execMap = await consultarCoberturaAoVivo(hook, year, month, targetExecs);
-      return {
+      result = {
         disponivel: true,
         aoVivo: true,
         competencia: mesRefIso,
@@ -347,29 +384,34 @@ async function obterCoberturaCarteira(year, month, mesRefIso, targetExecs) {
     }
   }
 
-  const snapshot = loadCoberturaSnapshot();
-  const compData = snapshot.competencias?.[mesRefIso];
-  if (compData && compData.executivos) {
-    return {
-      disponivel: true,
-      aoVivo: false,
-      competencia: mesRefIso,
-      fonte: `Snapshot (${compData.rotulo || compData.fonte || 'Planilha Premiação'})`,
-      observacao: hookValido
-        ? 'Consulta ao vivo Bitrix falhou temporariamente; exibindo snapshot salvo.'
-        : 'Para atualização em tempo real do SPA 1100, configure a variável BITRIX_HOOK na Vercel / .env.local.',
-      porExecutivo: compData.executivos
-    };
+  if (!result) {
+    const snapshot = loadCoberturaSnapshot();
+    const compData = snapshot.competencias?.[mesRefIso];
+    if (compData && compData.executivos) {
+      result = {
+        disponivel: true,
+        aoVivo: false,
+        competencia: mesRefIso,
+        fonte: `Snapshot (${compData.rotulo || compData.fonte || 'Planilha Premiação'})`,
+        observacao: hookValido
+          ? 'Consulta ao vivo Bitrix falhou temporariamente; exibindo snapshot salvo.'
+          : 'Para atualização em tempo real do SPA 1100, configure a variável BITRIX_HOOK na Vercel / .env.local.',
+        porExecutivo: compData.executivos
+      };
+    } else {
+      result = {
+        disponivel: false,
+        aoVivo: false,
+        competencia: mesRefIso,
+        fonte: 'Sem carga para a competência',
+        observacao: 'Sem snapshot salvo para esta competência e variável BITRIX_HOOK não configurada.',
+        porExecutivo: {}
+      };
+    }
   }
 
-  return {
-    disponivel: false,
-    aoVivo: false,
-    competencia: mesRefIso,
-    fonte: 'Sem carga para a competência',
-    observacao: 'Sem snapshot salvo para esta competência e variável BITRIX_HOOK não configurada.',
-    porExecutivo: {}
-  };
+  COBERTURA_CACHE.set(cacheKey, { data: result, expiresAt: Date.now() + COBERTURA_CACHE_TTL });
+  return result;
 }
 
 function normUnitKey(raw) {
@@ -561,151 +603,164 @@ export default async function handler(req, res) {
   const startDate = `${year}-01-01`;
   const endDate = month === 12 ? `${year + 1}-01-01` : `${year}-${String(month + 1).padStart(2, '0')}-01`;
 
-  const targetExecs = isMaster
-    ? EXECUTIVOS_CATALOGO
-    : EXECUTIVOS_CATALOGO.filter(e => e.cod === loggedExec?.cod && !e.institucional);
-  const targetCodes = targetExecs.map(e => e.cod);
-
   const reqExec = String(req.query?.executivo || (isMaster ? 'ALL' : loggedExec.cod)).trim();
   const selectedExec = isMaster
-    ? (reqExec === 'ALL' || targetCodes.includes(reqExec) ? reqExec : 'ALL')
+    ? (reqExec === 'ALL' || EXECUTIVOS_CATALOGO.some(e => e.cod === reqExec) ? reqExec : 'ALL')
     : loggedExec.cod;
 
   try {
-    const pool = getPool();
-    const baseOficial = loadRmrBaseOficial();
-    const contratosPlanilha = loadContratosPlanilha();
+    const forceFresh = req.query?.fresh === '1' || req.query?.force === '1' || req.query?.nocache === '1';
+    const monthCacheKey = `${year}-${month}`;
+    if (forceFresh) {
+      DASHBOARD_MONTH_CACHE.delete(monthCacheKey);
+      COBERTURA_CACHE.delete(mesRefIso);
+    }
 
-    const [
-      metasDwRes,
-      metasUnidRes,
-      fatMensalRes,
-      fatClientesRes,
-      clientExecMapRes,
-      freshnessRes,
-      coberturaData,
-      grupoCompRes
-    ] = await Promise.all([
-      pool.query(`
-        SELECT
-          TRIM(COALESCE(cod_vendedor::text, '')) AS cod_vendedor,
-          MAX(COALESCE(valor_alvo, 0))::numeric AS meta_ano
-        FROM comercial.dim_meta_vendedores
-        WHERE EXTRACT(YEAR FROM data_referencia)::int = $1
-          AND UPPER(COALESCE(descricao, '')) NOT LIKE '%NPS%'
-        GROUP BY 1
-      `, [year]),
+    let bundle = (!forceFresh && DASHBOARD_MONTH_CACHE.has(monthCacheKey))
+      ? DASHBOARD_MONTH_CACHE.get(monthCacheKey)
+      : null;
 
-      pool.query(`
-        SELECT
-          TRIM(zi0_unidad) AS zi0_unidad,
-          LPAD(TRIM(zi1_mes), 2, '0') AS mes_num,
-          COALESCE(MAX(zi1_vlmalv), 0)::numeric AS meta_alvo
-        FROM comercial.indicador_unidade
-        WHERE zi0_ano = $1
-          AND zi0_metric = '000001'
-          AND zi0_status = 'A'
-        GROUP BY 1, 2
-      `, [String(year)]),
+    if (bundle && Date.now() > bundle.expiresAt) {
+      bundle = null;
+      DASHBOARD_MONTH_CACHE.delete(monthCacheKey);
+    }
 
-      pool.query(`
-        ${buildBillingBaseCte({ startParam: '$1', endParam: '$2', escopo: 'pbix' })},
-        fat_norm AS (
+    if (!bundle) {
+      const pool = getPool();
+      const baseOficial = loadRmrBaseOficial();
+      const contratosPlanilha = loadContratosPlanilha();
+      const allCodes = EXECUTIVOS_CATALOGO.map(e => e.cod);
+
+      const [
+        metasDwRes,
+        metasUnidRes,
+        fatMensalRes,
+        fatClientesRes,
+        clientExecMapRes,
+        freshnessRes,
+        coberturaData,
+        grupoCompRes
+      ] = await Promise.all([
+        pool.query(`
           SELECT
-            CASE
-              WHEN COALESCE(NULLIF(TRIM(cod_vendedor), ''), '000016') IN ('000016', 'SEM_COD') AND unidade = 'Norte' THEN '000056'
-              WHEN COALESCE(NULLIF(TRIM(cod_vendedor), ''), 'SEM_COD') IN ('000056', '000036', '000057', '000058', '0050', '059') THEN TRIM(cod_vendedor)
-              ELSE '000016_GRUPO'
-            END AS cod_vendedor,
+            TRIM(COALESCE(cod_vendedor::text, '')) AS cod_vendedor,
+            MAX(COALESCE(valor_alvo, 0))::numeric AS meta_ano
+          FROM comercial.dim_meta_vendedores
+          WHERE EXTRACT(YEAR FROM data_referencia)::int = $1
+            AND UPPER(COALESCE(descricao, '')) NOT LIKE '%NPS%'
+          GROUP BY 1
+        `, [year]),
+
+        pool.query(`
+          SELECT
+            TRIM(zi0_unidad) AS zi0_unidad,
+            LPAD(TRIM(zi1_mes), 2, '0') AS mes_num,
+            COALESCE(MAX(zi1_vlmalv), 0)::numeric AS meta_alvo
+          FROM comercial.indicador_unidade
+          WHERE zi0_ano = $1
+            AND zi0_metric = '000001'
+            AND zi0_status = 'A'
+          GROUP BY 1, 2
+        `, [String(year)]),
+
+        pool.query(`
+          ${buildBillingBaseCte({ startParam: '$1', endParam: '$2', escopo: 'pbix' })},
+          fat_norm AS (
+            SELECT
+              CASE
+                WHEN COALESCE(NULLIF(TRIM(cod_vendedor), ''), '000016') IN ('000016', 'SEM_COD') AND unidade = 'Norte' THEN '000056'
+                WHEN COALESCE(NULLIF(TRIM(cod_vendedor), ''), 'SEM_COD') IN ('000056', '000036', '000057', '000058', '0050', '059') THEN TRIM(cod_vendedor)
+                ELSE '000016_GRUPO'
+              END AS cod_vendedor,
+              mes_iso,
+              cod_filial,
+              numero_documento,
+              serie,
+              cod_cliente,
+              valor_total
+            FROM faturamento_base
+            WHERE NOT is_expurgo
+          )
+          SELECT
+            cod_vendedor,
             mes_iso,
-            cod_filial,
-            numero_documento,
-            serie,
-            cod_cliente,
-            valor_total
-          FROM faturamento_base
-          WHERE NOT is_expurgo
-        )
-        SELECT
-          cod_vendedor,
-          mes_iso,
-          COUNT(DISTINCT (cod_filial || '-' || numero_documento || '-' || serie))::int AS qtd_nfs,
-          COUNT(DISTINCT cod_cliente)::int AS qtd_clientes,
-          COALESCE(SUM(valor_total), 0)::numeric AS valor
-        FROM fat_norm
-        WHERE cod_vendedor = ANY($3)
-        GROUP BY 1, 2
-        ORDER BY 1, 2
-      `, [startDate, endDate, targetCodes]),
+            COUNT(DISTINCT (cod_filial || '-' || numero_documento || '-' || serie))::int AS qtd_nfs,
+            COUNT(DISTINCT cod_cliente)::int AS qtd_clientes,
+            COALESCE(SUM(valor_total), 0)::numeric AS valor
+          FROM fat_norm
+          WHERE cod_vendedor = ANY($3)
+          GROUP BY 1, 2
+          ORDER BY 1, 2
+        `, [startDate, endDate, allCodes]),
 
-      pool.query(`
-        ${buildBillingBaseCte({ startParam: '$1', endParam: '$2', escopo: 'pbix' })},
-        fat_norm AS (
+        pool.query(`
+          ${buildBillingBaseCte({ startParam: '$1', endParam: '$2', escopo: 'pbix' })},
+          fat_norm AS (
+            SELECT
+              CASE
+                WHEN COALESCE(NULLIF(TRIM(cod_vendedor), ''), '000016') IN ('000016', 'SEM_COD') AND unidade = 'Norte' THEN '000056'
+                WHEN COALESCE(NULLIF(TRIM(cod_vendedor), ''), 'SEM_COD') IN ('000056', '000036', '000057', '000058', '0050', '059') THEN TRIM(cod_vendedor)
+                ELSE '000016_GRUPO'
+              END AS cod_vendedor,
+              mes_iso,
+              cod_filial,
+              numero_documento,
+              serie,
+              cliente,
+              COALESCE(NULLIF(TRIM(numero_contrato), ''), 'SEM_CONTRATO') AS numero_contrato,
+              unidade,
+              valor_total
+            FROM faturamento_base
+            WHERE NOT is_expurgo
+          )
           SELECT
-            CASE
-              WHEN COALESCE(NULLIF(TRIM(cod_vendedor), ''), '000016') IN ('000016', 'SEM_COD') AND unidade = 'Norte' THEN '000056'
-              WHEN COALESCE(NULLIF(TRIM(cod_vendedor), ''), 'SEM_COD') IN ('000056', '000036', '000057', '000058', '0050', '059') THEN TRIM(cod_vendedor)
-              ELSE '000016_GRUPO'
-            END AS cod_vendedor,
-            mes_iso,
-            cod_filial,
-            numero_documento,
-            serie,
+            cod_vendedor,
             cliente,
-            COALESCE(NULLIF(TRIM(numero_contrato), ''), 'SEM_CONTRATO') AS numero_contrato,
-            unidade,
-            valor_total
-          FROM faturamento_base
-          WHERE NOT is_expurgo
-        )
-        SELECT
-          cod_vendedor,
-          cliente,
-          numero_contrato,
-          MODE() WITHIN GROUP (ORDER BY unidade) AS unidade,
-          COUNT(DISTINCT CASE WHEN mes_iso = $3 THEN (cod_filial || '-' || numero_documento || '-' || serie) END)::int AS qtd_nfs_mes,
-          COUNT(DISTINCT (cod_filial || '-' || numero_documento || '-' || serie))::int AS qtd_nfs_ytd,
-          COALESCE(SUM(CASE WHEN mes_iso = $3 THEN valor_total ELSE 0 END), 0)::numeric AS valor_mes,
-          COALESCE(SUM(valor_total), 0)::numeric AS valor_ytd
-        FROM fat_norm
-        WHERE cod_vendedor = ANY($4)
-        GROUP BY 1, 2, 3
-        ORDER BY valor_ytd DESC, valor_mes DESC
-      `, [startDate, endDate, mesRefIso, targetCodes]),
+            numero_contrato,
+            MODE() WITHIN GROUP (ORDER BY unidade) AS unidade,
+            COUNT(DISTINCT CASE WHEN mes_iso = $3 THEN (cod_filial || '-' || numero_documento || '-' || serie) END)::int AS qtd_nfs_mes,
+            COUNT(DISTINCT (cod_filial || '-' || numero_documento || '-' || serie))::int AS qtd_nfs_ytd,
+            COALESCE(SUM(CASE WHEN mes_iso = $3 THEN valor_total ELSE 0 END), 0)::numeric AS valor_mes,
+            COALESCE(SUM(valor_total), 0)::numeric AS valor_ytd
+          FROM fat_norm
+          WHERE cod_vendedor = ANY($4)
+          GROUP BY 1, 2, 3
+          ORDER BY valor_ytd DESC, valor_mes DESC
+        `, [startDate, endDate, mesRefIso, allCodes]),
 
-      pool.query(`
-        ${buildBillingBaseCte({ startParam: '$1', endParam: '$2', escopo: 'pbix' })},
-        fat_norm AS (
+        pool.query(`
+          ${buildBillingBaseCte({ startParam: '$1', endParam: '$2', escopo: 'pbix' })},
+          fat_norm AS (
+            SELECT
+              CASE
+                WHEN COALESCE(NULLIF(TRIM(cod_vendedor), ''), '000016') IN ('000016', 'SEM_COD') AND unidade = 'Norte' THEN '000056'
+                WHEN COALESCE(NULLIF(TRIM(cod_vendedor), ''), 'SEM_COD') IN ('000056', '000036', '000057', '000058', '0050', '059') THEN TRIM(cod_vendedor)
+                ELSE '000016_GRUPO'
+              END AS cod_vendedor,
+              cliente,
+              unidade,
+              valor_total
+            FROM faturamento_base
+            WHERE NOT is_expurgo
+          )
           SELECT
-            CASE
-              WHEN COALESCE(NULLIF(TRIM(cod_vendedor), ''), '000016') IN ('000016', 'SEM_COD') AND unidade = 'Norte' THEN '000056'
-              WHEN COALESCE(NULLIF(TRIM(cod_vendedor), ''), 'SEM_COD') IN ('000056', '000036', '000057', '000058', '0050', '059') THEN TRIM(cod_vendedor)
-              ELSE '000016_GRUPO'
-            END AS cod_vendedor,
             cliente,
             unidade,
-            valor_total
-          FROM faturamento_base
-          WHERE NOT is_expurgo
-        )
-        SELECT
-          cliente,
-          unidade,
-          cod_vendedor,
-          COALESCE(SUM(valor_total), 0)::numeric AS total_ytd
-        FROM fat_norm
-        WHERE cod_vendedor = ANY($3)
-        GROUP BY 1, 2, 3
-        ORDER BY total_ytd DESC
-      `, [startDate, endDate, EXECUTIVOS_CATALOGO.map(e => e.cod)]),
+            cod_vendedor,
+            COALESCE(SUM(valor_total), 0)::numeric AS total_ytd
+          FROM fat_norm
+          WHERE cod_vendedor = ANY($3)
+          GROUP BY 1, 2, 3
+          ORDER BY total_ytd DESC
+        `, [startDate, endDate, allCodes]),
 
-      pool.query(`
-        SELECT
-          (SELECT MAX(TO_DATE(TRIM(d2_emissao::text), 'YYYYMMDD')) FROM stage_protheus.sd2010 WHERE COALESCE(TRIM(d_e_l_e_t_), '') <> '*' AND TRIM(COALESCE(d2_emissao::text, '')) ~ '^\\d{8}$') AS max_emissao_protheus,
-          (SELECT MAX("DATE_MODIFY") FROM stage_bitrix.b_crm_deal) AS max_modify_bitrix
-      `),
+        pool.query(`
+          SELECT
+            (SELECT MAX(TO_DATE(TRIM(d2_emissao::text), 'YYYYMMDD')) FROM stage_protheus.sd2010 WHERE COALESCE(TRIM(d_e_l_e_t_), '') <> '*' AND TRIM(COALESCE(d2_emissao::text, '')) ~ '^\\d{8}$') AS max_emissao_protheus,
+            (SELECT MAX("DATE_MODIFY") FROM stage_bitrix.b_crm_deal) AS max_modify_bitrix
+        `),
 
-      obterCoberturaCarteira(year, month, mesRefIso, targetExecs),
+        obterCoberturaCarteira(year, month, mesRefIso, EXECUTIVOS_CATALOGO),
 
       pool.query(`
         ${buildBillingBaseCte({ startParam: '$1', endParam: '$2', escopo: 'pbix' })},
@@ -812,7 +867,7 @@ export default async function handler(req, res) {
     const tooltipGrupoText = `Composição Faturamento Grupo Cordeiro (${mesRefIso}):\n` +
       (tooltipLinhas.length ? tooltipLinhas.join('\n') : 'Sem faturamento no mês.');
 
-    const executivosMontados = targetExecs.map(ex => {
+    const executivosMontadosCatalog = EXECUTIVOS_CATALOGO.map(ex => {
       const cod = ex.cod;
       const isInstitucional = Boolean(ex.institucional);
       const metaAnualAlvo = isInstitucional ? 0 : (cod === '000056' && metaUnidadeAnualNorte > 0
@@ -933,103 +988,119 @@ export default async function handler(req, res) {
           clientes: cobExec.clientes || []
         }
       };
-    }).filter(ex => {
-      if (!isMaster) return true;
-      // Na visão comparativa do Master, mantém os executivos com operação/meta/carteira no recorte
-      return (
-        ex.faturamento.ytd > 0 ||
-        ex.meta.anual > 0 ||
-        ex.meta.mes > 0 ||
-        ex.coberturaCarteira.carteiraAB > 0
-      );
     });
 
-    const comparativo = executivosMontados.map(ex => ({
-      codVendedor: ex.codVendedor,
-      executivo: ex.executivo,
-      unidadeRef: ex.unidadeRef,
-      cor: ex.cor,
-      institucional: Boolean(ex.institucional),
-      tooltipComposicao: ex.tooltipComposicao || null,
-      composicao: ex.composicao || null,
-      faturamentoMes: ex.faturamento.mes,
-      faturamentoYtd: ex.faturamento.ytd,
-      metaMes: ex.meta.mes,
-      metaYtd: ex.meta.ytd,
-      metaAnual: ex.meta.anual,
-      atingimentoMesPct: ex.meta.atingimentoMesPct,
-      atingimentoYtdPct: ex.meta.atingimentoYtdPct,
-      medicoesValor: ex.medicoesPendentes.valorTotal,
-      medicoesQtd: ex.medicoesPendentes.qtdItens,
-      coberturaCarteiraAB: ex.coberturaCarteira.carteiraAB,
-      coberturaCobertosAB: ex.coberturaCarteira.cobertosDistintosAB,
-      coberturaPct: ex.coberturaCarteira.percentual
-    })).sort((a, b) => {
-      if (a.institucional && !b.institucional) return 1;
-      if (!a.institucional && b.institucional) return -1;
-      return b.faturamentoMes - a.faturamentoMes || b.faturamentoYtd - a.faturamentoYtd;
-    });
-
-    const detalhe = selectedExec === 'ALL'
-      ? null
-      : (executivosMontados.find(e => e.codVendedor === selectedExec) || executivosMontados[0] || null);
-
-    const resumoGeral = {
-      faturamentoMes: comparativo.reduce((s, e) => s + e.faturamentoMes, 0),
-      faturamentoYtd: comparativo.reduce((s, e) => s + e.faturamentoYtd, 0),
-      metaMes: comparativo.filter(e => !e.institucional).reduce((s, e) => s + e.metaMes, 0),
-      metaYtd: comparativo.filter(e => !e.institucional).reduce((s, e) => s + e.metaYtd, 0),
-      medicoesValor: medicoesAtribuidas.totalGeral,
-      medicoesQtd: medicoesAtribuidas.qtdGeral,
-      coberturaCarteiraAB: comparativo.filter(e => !e.institucional).reduce((s, e) => s + e.coberturaCarteiraAB, 0),
-      coberturaCobertosAB: comparativo.filter(e => !e.institucional).reduce((s, e) => s + e.coberturaCobertosAB, 0)
+    bundle = {
+      executivosMontadosCatalog,
+      fresh: freshnessRes.rows[0] || {},
+      medicoesAtribuidas,
+      coberturaData,
+      expiresAt: Date.now() + DASHBOARD_CACHE_TTL
     };
+    DASHBOARD_MONTH_CACHE.set(monthCacheKey, bundle);
+  }
+
+  const executivosMontados = bundle.executivosMontadosCatalog.filter(ex => {
+    if (!isMaster) return ex.codVendedor === loggedExec?.cod;
+    return (
+      ex.faturamento.ytd > 0 ||
+      ex.meta.anual > 0 ||
+      ex.meta.mes > 0 ||
+      ex.coberturaCarteira.carteiraAB > 0
+    );
+  });
+
+  const comparativo = isMaster ? executivosMontados.map(ex => ({
+    codVendedor: ex.codVendedor,
+    executivo: ex.executivo,
+    unidadeRef: ex.unidadeRef,
+    cor: ex.cor,
+    institucional: Boolean(ex.institucional),
+    tooltipComposicao: ex.tooltipComposicao || null,
+    composicao: ex.composicao || null,
+    faturamentoMes: ex.faturamento.mes,
+    faturamentoYtd: ex.faturamento.ytd,
+    metaMes: ex.meta.mes,
+    metaYtd: ex.meta.ytd,
+    metaAnual: ex.meta.anual,
+    atingimentoMesPct: ex.meta.atingimentoMesPct,
+    atingimentoYtdPct: ex.meta.atingimentoYtdPct,
+    medicoesValor: ex.medicoesPendentes.valorTotal,
+    medicoesQtd: ex.medicoesPendentes.qtdItens,
+    coberturaCarteiraAB: ex.coberturaCarteira.carteiraAB,
+    coberturaCobertosAB: ex.coberturaCarteira.cobertosDistintosAB,
+    coberturaPct: ex.coberturaCarteira.percentual
+  })).sort((a, b) => {
+    if (a.institucional && !b.institucional) return 1;
+    if (!a.institucional && b.institucional) return -1;
+    return b.faturamentoMes - a.faturamentoMes || b.faturamentoYtd - a.faturamentoYtd;
+  }) : null;
+
+  const detalhe = selectedExec === 'ALL'
+    ? null
+    : (executivosMontados.find(e => e.codVendedor === selectedExec) || executivosMontados[0] || null);
+
+  const resumoGeral = isMaster && comparativo ? {
+    faturamentoMes: comparativo.reduce((s, e) => s + e.faturamentoMes, 0),
+    faturamentoYtd: comparativo.reduce((s, e) => s + e.faturamentoYtd, 0),
+    metaMes: comparativo.filter(e => !e.institucional).reduce((s, e) => s + e.metaMes, 0),
+    metaYtd: comparativo.filter(e => !e.institucional).reduce((s, e) => s + e.metaYtd, 0),
+    medicoesValor: bundle.medicoesAtribuidas.totalGeral,
+    medicoesQtd: bundle.medicoesAtribuidas.qtdGeral,
+    coberturaCarteiraAB: comparativo.filter(e => !e.institucional).reduce((s, e) => s + e.coberturaCarteiraAB, 0),
+    coberturaCobertosAB: comparativo.filter(e => !e.institucional).reduce((s, e) => s + e.coberturaCobertosAB, 0)
+  } : null;
+
+  if (resumoGeral) {
     resumoGeral.atingimentoMesPct = resumoGeral.metaMes > 0 ? (resumoGeral.faturamentoMes / resumoGeral.metaMes) * 100 : null;
     resumoGeral.atingimentoYtdPct = resumoGeral.metaYtd > 0 ? (resumoGeral.faturamentoYtd / resumoGeral.metaYtd) * 100 : null;
     resumoGeral.coberturaPct = resumoGeral.coberturaCarteiraAB > 0
       ? Number(((resumoGeral.coberturaCobertosAB / resumoGeral.coberturaCarteiraAB) * 100).toFixed(2))
       : 0;
+  }
 
-    const fresh = freshnessRes.rows[0] || {};
+  const fresh = bundle.fresh || {};
 
-    return res.status(200).json({
-      ok: true,
-      geradoEm: new Date().toISOString(),
-      parametros: { year, month, mesRefIso, selectedExec },
-      acesso: {
-        isMaster,
-        travadoParaExecutivo: isMaster ? null : loggedExec.cod,
-        executivoLogado: loggedExec ? { cod: loggedExec.cod, nome: loggedExec.nome, unidadeRef: loggedExec.unidadeRef } : null
+  res.setHeader('Cache-Control', 'private, max-age=60, stale-while-revalidate=300');
+
+  return res.status(200).json({
+    ok: true,
+    geradoEm: new Date().toISOString(),
+    parametros: { year, month, mesRefIso, selectedExec },
+    acesso: {
+      isMaster,
+      travadoParaExecutivo: isMaster ? null : loggedExec.cod,
+      executivoLogado: loggedExec ? { cod: loggedExec.cod, nome: loggedExec.nome, unidadeRef: loggedExec.unidadeRef } : null
+    },
+    executivosDisponiveis: executivosMontados.map(e => ({
+      cod: e.codVendedor,
+      nome: e.executivo,
+      unidadeRef: e.unidadeRef,
+      cor: e.cor,
+      institucional: Boolean(e.institucional)
+    })),
+    atualizacao: {
+      protheusUltimaEmissao: fresh.max_emissao_protheus ? String(fresh.max_emissao_protheus).slice(0, 10) : null,
+      bitrixUltimaModificacao: fresh.max_modify_bitrix || null
+    },
+    fontes: {
+      medicoes: {
+        competenciaExibida: bundle.medicoesAtribuidas.competenciaExibida,
+        mesSolicitado: bundle.medicoesAtribuidas.mesSolicitado,
+        divergente: bundle.medicoesAtribuidas.divergente
       },
-      executivosDisponiveis: executivosMontados.map(e => ({
-        cod: e.codVendedor,
-        nome: e.executivo,
-        unidadeRef: e.unidadeRef,
-        cor: e.cor,
-        institucional: Boolean(e.institucional)
-      })),
-      atualizacao: {
-        protheusUltimaEmissao: fresh.max_emissao_protheus ? String(fresh.max_emissao_protheus).slice(0, 10) : null,
-        bitrixUltimaModificacao: fresh.max_modify_bitrix || null
-      },
-      fontes: {
-        medicoes: {
-          competenciaExibida: medicoesAtribuidas.competenciaExibida,
-          mesSolicitado: medicoesAtribuidas.mesSolicitado,
-          divergente: medicoesAtribuidas.divergente
-        },
-        cobertura: {
-          disponivel: coberturaData.disponivel,
-          aoVivo: coberturaData.aoVivo,
-          competencia: coberturaData.competencia,
-          fonte: coberturaData.fonte,
-          observacao: coberturaData.observacao
-        }
-      },
-      resumoGeral: isMaster ? resumoGeral : null,
-      comparativo: isMaster ? comparativo : null,
-      detalhe
-    });
+      cobertura: {
+        disponivel: bundle.coberturaData.disponivel,
+        aoVivo: bundle.coberturaData.aoVivo,
+        competencia: bundle.coberturaData.competencia,
+        fonte: bundle.coberturaData.fonte,
+        observacao: bundle.coberturaData.observacao
+      }
+    },
+    resumoGeral,
+    comparativo,
+    detalhe
+  });
   } catch (error) {
     console.error('Falha ao consultar Painel Executivos:', error);
     return res.status(500).json({
