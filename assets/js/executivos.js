@@ -13,9 +13,18 @@
   ];
   const MESES_CURTO = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 
+  function getDefaultPrevPeriod() {
+    const now = new Date();
+    const curY = now.getFullYear();
+    const curM = now.getMonth() + 1;
+    return curM === 1 ? { year: curY - 1, month: 12 } : { year: curY, month: curM - 1 };
+  }
+
+  const initialPeriod = getDefaultPrevPeriod();
+
   const state = {
-    year: new Date().getFullYear(),
-    month: new Date().getMonth() + 1,
+    year: initialPeriod.year,
+    month: initialPeriod.month,
     selectedExec: 'ALL',
     cobStatusFilter: 'todos',
     cobRankFilter: 'todos',
@@ -825,10 +834,15 @@
   }
 
   function reset() {
+    const def = getDefaultPrevPeriod();
+    state.year = def.year;
+    state.month = def.month;
     state.selectedExec = 'ALL';
     state.payload = null;
     state.loadedKey = '';
     state.cache.clear();
+    const sel = document.getElementById('execPeriodoSelect');
+    if (sel) sel.value = `${def.year}-${String(def.month).padStart(2, '0')}`;
   }
 
   window.FarolExecutivos = {

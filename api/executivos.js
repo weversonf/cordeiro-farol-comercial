@@ -602,11 +602,13 @@ export default async function handler(req, res) {
   const nowBr = new Date(Date.now() - 3 * 60 * 60 * 1000);
   const curY = nowBr.getUTCFullYear();
   const curM = nowBr.getUTCMonth() + 1;
+  const defY = curM === 1 ? curY - 1 : curY;
+  const defM = curM === 1 ? 12 : curM - 1;
 
   const reqY = Number(req.query?.year);
   const reqM = Number(req.query?.month);
-  const year = Number.isInteger(reqY) && reqY >= 2024 && reqY <= curY + 1 ? reqY : curY;
-  const month = Number.isInteger(reqM) && reqM >= 1 && reqM <= 12 ? reqM : curM;
+  const year = Number.isInteger(reqY) && reqY >= 2024 && reqY <= curY + 1 ? reqY : defY;
+  const month = Number.isInteger(reqM) && reqM >= 1 && reqM <= 12 ? reqM : defM;
   const mesRefIso = `${year}-${String(month).padStart(2, '0')}`;
   const startDate = `${year}-01-01`;
   const endDate = month === 12 ? `${year + 1}-01-01` : `${year}-${String(month + 1).padStart(2, '0')}-01`;
