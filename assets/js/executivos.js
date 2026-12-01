@@ -30,7 +30,27 @@
   const esc = v => core().escaparHtml(v ?? '');
   const fmtMoeda = v => core().formatarMoeda(Number(v || 0));
   const fmtMoedaExata = v => core().formatarMoedaCompleta(Number(v || 0));
+  const fmtMoedaCentavos = v => new Intl.NumberFormat('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  }).format(Number(v || 0));
   const fmtInt = v => Number(v || 0).toLocaleString('pt-BR');
+
+  function fmtMoedaAbrevMI(v) {
+    if (v === null || v === undefined || Number.isNaN(Number(v))) return '';
+    const n = Number(v);
+    if (n === 0) return '0';
+    const abs = Math.abs(n);
+    if (abs >= 1_000_000) {
+      return `${(n / 1_000_000).toFixed(1).replace('.', ',')} MI`;
+    }
+    if (abs >= 1_000) {
+      return `${Math.round(n / 1_000).toLocaleString('pt-BR')} MIL`;
+    }
+    return Math.round(n).toLocaleString('pt-BR');
+  }
 
   function fmtPct(v) {
     if (v === null || v === undefined || Number.isNaN(Number(v))) return '—';
@@ -433,6 +453,52 @@
     // Gráfico 1: Faturamento Mensal vs Meta (Jan-Dez)
     const serie = fat.serieMensal || [];
     document.getElementById('execChartFatTag').textContent = `${ex.executivo} · ${data.parametros?.year}`;
+    const fatMetaDataLabelsPlugin = {
+      id: 'fatMetaDataLabels',
+      afterDatasetsDraw(chart) {
+        const { ctx } = chart;
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+
+        const metaBar = chart.getDatasetMeta(0);
+        const metaLine = chart.getDatasetMeta(1);
+        const barVisivel = chart.isDatasetVisible(0);
+        const lineVisivel = chart.isDatasetVisible(1);
+        const barLabelsY = {};
+
+        if (barVisivel && metaBar && metaBar.data) {
+          ctx.font = '700 10px Inter, system-ui, sans-serif';
+          ctx.fillStyle = '#0f2942';
+          metaBar.data.forEach((bar, i) => {
+            const val = chart.data.datasets[0].data[i];
+            if (val === null || val === undefined || Number(val) <= 0) return;
+            const label = fmtMoedaAbrevMI(val);
+            const yPos = bar.y - 5;
+            barLabelsY[i] = yPos;
+            ctx.fillText(label, bar.x, yPos);
+          });
+        }
+
+        if (lineVisivel && metaLine && metaLine.data) {
+          ctx.font = '600 9.5px Inter, system-ui, sans-serif';
+          metaLine.data.forEach((pt, i) => {
+            const val = chart.data.datasets[1].data[i];
+            if (val === null || val === undefined || Number(val) <= 0) return;
+            const label = fmtMoedaAbrevMI(val);
+            let yPos = pt.y - 7;
+            if (barLabelsY[i] !== undefined && Math.abs(yPos - barLabelsY[i]) < 14) {
+              yPos = pt.y + 15;
+            }
+            ctx.fillStyle = '#475569';
+            ctx.fillText(label, pt.x, yPos);
+          });
+        }
+
+        ctx.restore();
+      }
+    };
+
     renderChart('chartExecFatMeta', {
       type: 'bar',
       data: {
@@ -462,21 +528,33 @@
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        layout: {
+          padding: { top: 24 }
+        },
+        interaction: {
+          mode: 'index',
+          intersect: false
+        },
         plugins: {
           legend: { position: 'top' },
           tooltip: {
             callbacks: {
-              label: ctx => `${ctx.dataset.label}: ${fmtMoedaExata(ctx.parsed.y)}`
+              label: ctx => {
+                const val = ctx.parsed?.y;
+                if (val === null || val === undefined) return null;
+                return `${ctx.dataset.label}: ${fmtMoedaCentavos(val)}`;
+              }
             }
           }
         },
         scales: {
           y: {
             beginAtZero: true,
-            ticks: { callback: v => fmtMoeda(v) }
+            ticks: { callback: v => fmtMoedaAbrevMI(v) }
           }
         }
-      }
+      },
+      plugins: [fatMetaDataLabelsPlugin]
     });
 
     // Breakdown + Gráfico 2: Cobertura de Carteira
@@ -502,6 +580,31 @@
       </div>
     `;
 
+    const coberturaDataLabelsPlugin = {
+      id: 'coberturaDataLabels',
+      afterDatasetsDraw(chart) {
+        const { ctx } = chart;
+        const meta = chart.getDatasetMeta(0);
+        if (!meta || !meta.data) return;
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        meta.data.forEach((arc, i) => {
+          if (!chart.getDataVisibility(i)) return;
+          const val = Number(chart.data.datasets[0].data[i] || 0);
+          if (val <= 0) return;
+          const pos = arc.tooltipPosition();
+          const angle = (arc.endAngle || 0) - (arc.startAngle || 0);
+          ctx.font = angle < 0.25 ? '700 10px Inter, system-ui, sans-serif' : '700 12px Inter, system-ui, sans-serif';
+          ctx.fillStyle = i === 2 ? '#0f2942' : '#ffffff';
+          ctx.fillText(fmtInt(val), pos.x, pos.y);
+        });
+
+        ctx.restore();
+      }
+    };
+
     renderChart('chartExecCobertura', {
       type: 'doughnut',
       data: {
@@ -515,11 +618,17 @@
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        cutout: '64%',
+        cutout: '60%',
         plugins: {
-          legend: { position: 'right' }
+          legend: { position: 'right' },
+          tooltip: {
+            callbacks: {
+              label: ctx => `${ctx.label}: ${fmtInt(ctx.parsed)}`
+            }
+          }
         }
-      }
+      },
+      plugins: [coberturaDataLabelsPlugin]
     });
 
     // Tabela Cobertura Clientes
