@@ -276,6 +276,25 @@ const farolChildren = new Map();
 
 let authAutoHealPromise = null;
 
+async function sincronizarSessaoSupabaseAuth(email, senha) {
+  try {
+    const resp = await fetch('/api/relatorios?modo=sync-auth', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, senha })
+    });
+    if (!resp.ok) return '';
+    if (sbClient && sbClient.auth) {
+      const retry = await sbClient.auth.signInWithPassword({ email, password: senha });
+      if (retry?.data?.session?.access_token) {
+        lastSupabaseAuthError = '';
+        return retry.data.session.access_token;
+      }
+    }
+  } catch (_) {}
+  return '';
+}
+
 async function obterSupabaseAccessToken() {
   let token = '';
   if (sbClient && sbClient.auth) {
@@ -307,6 +326,8 @@ async function obterSupabaseAccessToken() {
                 return fallbackRes.data.session.access_token;
               }
             }
+            const syncedToken = await sincronizarSessaoSupabaseAuth(email, senhaAtual);
+            if (syncedToken) return syncedToken;
             return '';
           })().finally(() => {
             authAutoHealPromise = null;
@@ -813,24 +834,13 @@ async function handleLogin(e) {
     return;
   }
 
-  // Se o usuário existe na tabela usuarios_nps (legado), mas nunca foi criado no Supabase Auth, provisiona automaticamente
+  // Se o usuário existe na tabela usuarios_nps (legado ou senha resetada), sincroniza automaticamente no Supabase Auth
   if (senhaTabelaValida && !authSessaoValida && sbClient && sbClient.auth) {
-    try {
-      const { data: signUpData, error: signUpErr } = await sbClient.auth.signUp({
-        email,
-        password: senha,
-        options: {
-          emailRedirectTo: window.location.origin,
-          data: { nome: user.nome, cargo: user.cargo }
-        }
-      });
-      if (!signUpErr && signUpData?.session?.access_token) {
-        authSessaoValida = true;
-        lastSupabaseAuthError = '';
-      } else if (signUpErr && !String(signUpErr.message || '').toLowerCase().includes('already')) {
-        lastSupabaseAuthError = signUpErr.message || lastSupabaseAuthError;
-      }
-    } catch (_) {}
+    const syncedToken = await sincronizarSessaoSupabaseAuth(email, senha);
+    if (syncedToken) {
+      authSessaoValida = true;
+      lastSupabaseAuthError = '';
+    }
   }
 
   currentUser = user;
@@ -2525,7 +2535,7 @@ async function handleSalvarPrimeiroAcesso(e) {
       }
     }
 
-    // 2. Atualiza no Supabase Auth (garantindo sessão ativa com a senha provisória antes do updateUser)
+    // 2. Atualiza no Supabase Auth (garantindo sessão ativa e sincronizada com a nova senha)
     if (sbClient && sbClient.auth) {
       try {
         const { data: sessData } = await sbClient.auth.getSession();
@@ -2535,9 +2545,13 @@ async function handleSalvarPrimeiroAcesso(e) {
             password: currentUser.senha || 'Cordeiro@2026'
           });
         }
-        await sbClient.auth.updateUser({ password: novaSenha });
+        const { error: updErr } = await sbClient.auth.updateUser({ password: novaSenha });
+        if (updErr) {
+          await sincronizarSessaoSupabaseAuth(currentUser.email.toLowerCase(), novaSenha);
+        }
         lastSupabaseAuthError = '';
       } catch (authEx) {
+        await sincronizarSessaoSupabaseAuth(currentUser.email.toLowerCase(), novaSenha);
         console.warn('Aviso ao sincronizar Auth:', authEx);
       }
     }

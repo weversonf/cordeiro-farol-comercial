@@ -2,12 +2,110 @@ import { getPool, toNumber as number } from './_db.js';
 import { requireAdminMaster } from './_auth.js';
 import { buildBillingBaseCte, normalizeDealUnitSql, safeNumericDealSql } from './_dw.js';
 
+const SUPABASE_URL = process.env.SUPABASE_URL || 'https://mufykevpimzgudsgzfpb.supabase.co';
+const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || 'sb_publishable_KNpBaTlv2ZjAIhrJA3Ykbw_K-Lv-kNx';
+
 function cleanParam(val) {
   const s = String(val ?? '').trim();
   return s ? s : null;
 }
 
+async function handleSyncAuth(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!serviceKey) {
+    return res.status(503).json({ ok: false, error: 'Chave administrativa do Auth não configurada no servidor.' });
+  }
+
+  let body = req.body;
+  if (typeof body === 'string') {
+    try { body = JSON.parse(body); } catch { body = {}; }
+  }
+  const email = String(body?.email || '').trim().toLowerCase();
+  const senha = String(body?.senha || '');
+  if (!email || !senha) {
+    return res.status(400).json({ ok: false, error: 'E-mail e senha são obrigatórios.' });
+  }
+
+  try {
+    const dbRes = await fetch(
+      `${SUPABASE_URL}/rest/v1/usuarios_nps?email=ilike.${encodeURIComponent(email)}&select=id,nome,email,senha,ativo&limit=1`,
+      {
+        headers: {
+          apikey: serviceKey,
+          Authorization: `Bearer ${serviceKey}`
+        }
+      }
+    );
+    if (!dbRes.ok) {
+      return res.status(502).json({ ok: false, error: 'Falha ao validar cadastro no Supabase.' });
+    }
+    const rows = await dbRes.json();
+    const row = Array.isArray(rows) ? rows[0] : null;
+    if (!row || row.ativo === false || String(row.senha || '') !== senha) {
+      return res.status(401).json({ ok: false, error: 'Credenciais inválidas para sincronização.' });
+    }
+
+    const listRes = await fetch(`${SUPABASE_URL}/auth/v1/admin/users?page=1&per_page=1000`, {
+      headers: {
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`
+      }
+    });
+    if (!listRes.ok) {
+      return res.status(502).json({ ok: false, error: 'Falha ao consultar usuários no Supabase Auth.' });
+    }
+    const listData = await listRes.json();
+    const users = Array.isArray(listData?.users) ? listData.users : [];
+    const existing = users.find(u => String(u.email || '').trim().toLowerCase() === email);
+
+    if (existing) {
+      const updRes = await fetch(`${SUPABASE_URL}/auth/v1/admin/users/${existing.id}`, {
+        method: 'PUT',
+        headers: {
+          apikey: serviceKey,
+          Authorization: `Bearer ${serviceKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ password: senha, email_confirm: true })
+      });
+      if (!updRes.ok) {
+        const errTxt = await updRes.text();
+        return res.status(502).json({ ok: false, error: `Falha ao atualizar Auth: ${errTxt}` });
+      }
+    } else {
+      const createRes = await fetch(`${SUPABASE_URL}/auth/v1/admin/users`, {
+        method: 'POST',
+        headers: {
+          apikey: serviceKey,
+          Authorization: `Bearer ${serviceKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          email,
+          password: senha,
+          email_confirm: true,
+          user_metadata: { nome: row.nome || '' }
+        })
+      });
+      if (!createRes.ok) {
+        const errTxt = await createRes.text();
+        return res.status(502).json({ ok: false, error: `Falha ao criar usuário no Auth: ${errTxt}` });
+      }
+    }
+
+    return res.status(200).json({ ok: true });
+  } catch (err) {
+    console.error('Erro em sync-auth:', err);
+    return res.status(500).json({ ok: false, error: 'Erro interno ao sincronizar sessão.' });
+  }
+}
+
 export default async function handler(req, res) {
+  if (req.method === 'POST' && String(req.query?.modo || '').toLowerCase() === 'sync-auth') {
+    return handleSyncAuth(req, res);
+  }
+
   if (req.method !== 'GET') {
     return res.status(405).json({ ok: false, error: 'Método não permitido.' });
   }
