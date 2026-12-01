@@ -103,10 +103,18 @@ function normalizeClientKey(raw) {
     .trim();
 }
 
+const ALLOWED_EXEC_DOMAINS = [
+  'cordeiroguindastes.com',
+  'grupocordeiro.com',
+  'grupocordeiro.srv.br'
+];
+
 function findExecByEmail(email) {
   const clean = String(email || '').trim().toLowerCase();
   const [localPart, domain] = clean.split('@');
-  if (!localPart || !domain || !domain.startsWith('cordeiroguindastes.com')) return null;
+  if (!localPart || !domain) return null;
+  const dominioValido = ALLOWED_EXEC_DOMAINS.some(d => domain === d || domain.startsWith(`${d}.`));
+  if (!dominioValido) return null;
   return EXECUTIVOS_CATALOGO.find(e => e.emailPrefixes.includes(localPart)) || null;
 }
 
