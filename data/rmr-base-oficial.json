@@ -1,6 +1,6 @@
 {
   "fonte": "RMR_Base_Oficial_Editavel.xlsx",
-  "atualizadoEm": "2026-11-23T20:12:41.417576+00:00",
+  "atualizadoEm": "2026-12-02T12:33:33.325820+00:00",
   "metasExecutivos": [
     {
       "ano": 2026,
@@ -682,12 +682,12 @@
       "mesIso": "2026-11",
       "unidade": "Complexo",
       "metaMes": 3189458.0,
-      "realizadoOficial": null,
+      "realizadoOficial": 1003463.81,
       "backlogContratado": 1032024.0,
-      "realizadoYtdOficial": null,
-      "realizadoS2Oficial": null,
+      "realizadoYtdOficial": 10828309.81,
+      "realizadoS2Oficial": 6459728.81,
       "metaAnualOficial": 19166139.0,
-      "observacao": "Meta Folha 2º Sem + Backlog Contratado (PPTX Slide 4)"
+      "observacao": "Meta Folha 2º Sem + Fechamento Definitivo Nov/26 (Financeiro O5 = R$ 8.818.516,37)"
     },
     {
       "ano": 2026,
@@ -695,12 +695,12 @@
       "mesIso": "2026-11",
       "unidade": "Norte",
       "metaMes": 3559170.0,
-      "realizadoOficial": null,
+      "realizadoOficial": 150461.26,
       "backlogContratado": 808170.0,
-      "realizadoYtdOficial": null,
-      "realizadoS2Oficial": null,
+      "realizadoYtdOficial": 23579480.26,
+      "realizadoS2Oficial": 8041310.26,
       "metaAnualOficial": 31076976.0,
-      "observacao": "Meta Folha 2º Sem + Backlog Contratado (PPTX Slide 4)"
+      "observacao": "Meta Folha 2º Sem + Fechamento Definitivo Nov/26 (Financeiro O5 = R$ 8.818.516,37)"
     },
     {
       "ano": 2026,
@@ -708,12 +708,12 @@
       "mesIso": "2026-11",
       "unidade": "Pecém",
       "metaMes": 3476045.0,
-      "realizadoOficial": null,
+      "realizadoOficial": 1914967.46,
       "backlogContratado": 1267083.0,
-      "realizadoYtdOficial": null,
-      "realizadoS2Oficial": null,
+      "realizadoYtdOficial": 19352974.46,
+      "realizadoS2Oficial": 10154566.46,
       "metaAnualOficial": 26625813.0,
-      "observacao": "Meta Folha 2º Sem + Backlog Contratado (PPTX Slide 4)"
+      "observacao": "Meta Folha 2º Sem + Fechamento Definitivo Nov/26 (Financeiro O5 = R$ 8.818.516,37)"
     },
     {
       "ano": 2026,
@@ -721,12 +721,12 @@
       "mesIso": "2026-11",
       "unidade": "Transportes",
       "metaMes": 0.0,
-      "realizadoOficial": null,
+      "realizadoOficial": 0.0,
       "backlogContratado": 0.0,
-      "realizadoYtdOficial": null,
-      "realizadoS2Oficial": null,
+      "realizadoYtdOficial": 3280107.0,
+      "realizadoS2Oficial": 183128.0,
       "metaAnualOficial": 3992492.0,
-      "observacao": "Meta Folha 2º Sem + Backlog Contratado (PPTX Slide 4)"
+      "observacao": "Meta Folha 2º Sem + Fechamento Definitivo Nov/26 (Financeiro O5 = R$ 8.818.516,37)"
     },
     {
       "ano": 2026,
@@ -734,12 +734,12 @@
       "mesIso": "2026-11",
       "unidade": "Wind",
       "metaMes": 5826224.0,
-      "realizadoOficial": null,
+      "realizadoOficial": 4535875.97,
       "backlogContratado": 4326341.0,
-      "realizadoYtdOficial": null,
-      "realizadoS2Oficial": null,
+      "realizadoYtdOficial": 44363877.97,
+      "realizadoS2Oficial": 16001561.97,
       "metaAnualOficial": 60000000.0,
-      "observacao": "Meta Folha 2º Sem + Backlog Contratado (PPTX Slide 4)"
+      "observacao": "Meta Folha 2º Sem + Fechamento Definitivo Nov/26 (Financeiro O5 = R$ 8.818.516,37)"
     },
     {
       "ano": 2026,
@@ -747,12 +747,12 @@
       "mesIso": "2026-11",
       "unidade": "Engenharia",
       "metaMes": 5896148.0,
-      "realizadoOficial": null,
+      "realizadoOficial": 1213747.87,
       "backlogContratado": 1758518.0,
-      "realizadoYtdOficial": null,
-      "realizadoS2Oficial": null,
+      "realizadoYtdOficial": 22796681.87,
+      "realizadoS2Oficial": 11409944.87,
       "metaAnualOficial": 40000001.0,
-      "observacao": "Meta Folha 2º Sem + Backlog Contratado (PPTX Slide 4)"
+      "observacao": "Meta Folha 2º Sem + Fechamento Definitivo Nov/26 (Financeiro O5 = R$ 8.818.516,37)"
     },
     {
       "ano": 2026,
@@ -839,6 +839,8 @@
       "modalidade": "Spot",
       "cliente": "SIEMENS GAMESA",
       "unidade": "Wind",
+      "executivo": null,
+      "codVendedor": null,
       "valor": 226990.0,
       "aguardandoPedido": false,
       "observacao": "Fechamento Out/26 (Slide 3)"
@@ -848,6 +850,8 @@
       "modalidade": "Contrato",
       "cliente": "VLI (SBV9G48)",
       "unidade": "Pecém",
+      "executivo": null,
+      "codVendedor": null,
       "valor": 123475.0,
       "aguardandoPedido": true,
       "observacao": "Fechamento Out/26 (Slide 3)"
@@ -857,6 +861,8 @@
       "modalidade": "Contrato",
       "cliente": "VLI (OCZ2824)",
       "unidade": "Pecém",
+      "executivo": null,
+      "codVendedor": null,
       "valor": 115615.0,
       "aguardandoPedido": true,
       "observacao": "Fechamento Out/26 (Slide 3)"
@@ -866,6 +872,8 @@
       "modalidade": "Contrato",
       "cliente": "VALE - S11D",
       "unidade": "Norte",
+      "executivo": null,
+      "codVendedor": null,
       "valor": 112889.0,
       "aguardandoPedido": true,
       "observacao": "Fechamento Out/26 (Slide 3)"
@@ -875,6 +883,8 @@
       "modalidade": "Contrato",
       "cliente": "VLI (67679)",
       "unidade": "Pecém",
+      "executivo": null,
+      "codVendedor": null,
       "valor": 102450.0,
       "aguardandoPedido": false,
       "observacao": "Fechamento Out/26 (Slide 3)"
@@ -884,6 +894,8 @@
       "modalidade": "Contrato",
       "cliente": "VLI (RIL4I61)",
       "unidade": "Pecém",
+      "executivo": null,
+      "codVendedor": null,
       "valor": 85728.0,
       "aguardandoPedido": true,
       "observacao": "Fechamento Out/26 (Slide 3)"
@@ -893,6 +905,8 @@
       "modalidade": "Contrato",
       "cliente": "TRANSNORDESTINA",
       "unidade": "Complexo",
+      "executivo": null,
+      "codVendedor": null,
       "valor": 73540.0,
       "aguardandoPedido": false,
       "observacao": "Fechamento Out/26 (Slide 3)"
@@ -902,6 +916,8 @@
       "modalidade": "Spot",
       "cliente": "WHITE MARTINS (69323)",
       "unidade": "Pecém",
+      "executivo": null,
+      "codVendedor": null,
       "valor": 69428.0,
       "aguardandoPedido": false,
       "observacao": "Fechamento Out/26 (Slide 3)"
@@ -911,6 +927,8 @@
       "modalidade": "Contrato",
       "cliente": "HEATING E COOLING",
       "unidade": "Pecém",
+      "executivo": null,
+      "codVendedor": null,
       "valor": 65000.0,
       "aguardandoPedido": false,
       "observacao": "Fechamento Out/26 (Slide 3)"
@@ -920,6 +938,8 @@
       "modalidade": "Contrato",
       "cliente": "C B H (AFONSO)",
       "unidade": "Pecém",
+      "executivo": null,
+      "codVendedor": null,
       "valor": 49620.0,
       "aguardandoPedido": false,
       "observacao": "Fechamento Out/26 (Slide 3)"
@@ -929,6 +949,8 @@
       "modalidade": "Contrato",
       "cliente": "MILPLAN",
       "unidade": "Norte",
+      "executivo": null,
+      "codVendedor": null,
       "valor": 47925.0,
       "aguardandoPedido": false,
       "observacao": "Fechamento Out/26 (Slide 3)"
@@ -938,6 +960,8 @@
       "modalidade": "Contrato",
       "cliente": "VLI (RBH4A92)",
       "unidade": "Pecém",
+      "executivo": null,
+      "codVendedor": null,
       "valor": 43758.0,
       "aguardandoPedido": true,
       "observacao": "Fechamento Out/26 (Slide 3)"
@@ -947,6 +971,8 @@
       "modalidade": "Contrato",
       "cliente": "ELASTRI",
       "unidade": "Pecém",
+      "executivo": null,
+      "codVendedor": null,
       "valor": 38977.0,
       "aguardandoPedido": false,
       "observacao": "Fechamento Out/26 (Slide 3)"
@@ -956,6 +982,8 @@
       "modalidade": "Spot",
       "cliente": "WHITE MARTINS (69323)",
       "unidade": "Pecém",
+      "executivo": null,
+      "codVendedor": null,
       "valor": 37942.0,
       "aguardandoPedido": false,
       "observacao": "Fechamento Out/26 (Slide 3)"
@@ -965,6 +993,8 @@
       "modalidade": "Contrato",
       "cliente": "VLI (SBE0F35)",
       "unidade": "Pecém",
+      "executivo": null,
+      "codVendedor": null,
       "valor": 30426.0,
       "aguardandoPedido": true,
       "observacao": "Fechamento Out/26 (Slide 3)"
@@ -974,6 +1004,8 @@
       "modalidade": "Spot",
       "cliente": "WHITE MARTINS (69233)",
       "unidade": "Pecém",
+      "executivo": null,
+      "codVendedor": null,
       "valor": 20400.0,
       "aguardandoPedido": false,
       "observacao": "Fechamento Out/26 (Slide 3)"
@@ -983,6 +1015,8 @@
       "modalidade": "Spot",
       "cliente": "WHITE MARTINS (69323)",
       "unidade": "Pecém",
+      "executivo": null,
+      "codVendedor": null,
       "valor": 16174.0,
       "aguardandoPedido": false,
       "observacao": "Fechamento Out/26 (Slide 3)"
@@ -992,6 +1026,8 @@
       "modalidade": "Spot",
       "cliente": "WHITE MARTINS (69323)",
       "unidade": "Pecém",
+      "executivo": null,
+      "codVendedor": null,
       "valor": 16174.0,
       "aguardandoPedido": false,
       "observacao": "Fechamento Out/26 (Slide 3)"
@@ -1001,6 +1037,8 @@
       "modalidade": "Spot",
       "cliente": "WHITE MARTINS (69233)",
       "unidade": "Pecém",
+      "executivo": null,
+      "codVendedor": null,
       "valor": 15993.0,
       "aguardandoPedido": false,
       "observacao": "Fechamento Out/26 (Slide 3)"
@@ -1010,6 +1048,8 @@
       "modalidade": "Spot",
       "cliente": "CONSORCIO MARQUISE",
       "unidade": "Pecém",
+      "executivo": null,
+      "codVendedor": null,
       "valor": 11500.0,
       "aguardandoPedido": false,
       "observacao": "Fechamento Out/26 (Slide 3)"
@@ -1019,6 +1059,8 @@
       "modalidade": "Contrato",
       "cliente": "VLI (KOQ7F02)",
       "unidade": "Pecém",
+      "executivo": null,
+      "codVendedor": null,
       "valor": 8161.0,
       "aguardandoPedido": true,
       "observacao": "Fechamento Out/26 (Slide 3)"
@@ -1028,6 +1070,8 @@
       "modalidade": "Contrato",
       "cliente": "TEMON",
       "unidade": "Complexo",
+      "executivo": null,
+      "codVendedor": null,
       "valor": 7600.0,
       "aguardandoPedido": false,
       "observacao": "Fechamento Out/26 (Slide 3)"
@@ -1037,6 +1081,8 @@
       "modalidade": "Spot",
       "cliente": "WHITE MARTINS (69793)",
       "unidade": "Pecém",
+      "executivo": null,
+      "codVendedor": null,
       "valor": 7122.0,
       "aguardandoPedido": false,
       "observacao": "Fechamento Out/26 (Slide 3)"
@@ -1046,9 +1092,108 @@
       "modalidade": "Contrato",
       "cliente": "VLI",
       "unidade": "Complexo",
+      "executivo": null,
+      "codVendedor": null,
       "valor": 1580.0,
       "aguardandoPedido": false,
       "observacao": "Fechamento Out/26 (Slide 3)"
+    }
+  ],
+  "faturamentoInformakon": [
+    {
+      "competencia": "2026-10",
+      "numeroNf": "NFS-e 29",
+      "cliente": "CONSORCIO VLT AEROCASTELAO",
+      "unidade": "Engenharia",
+      "contrato": "102.01.2026",
+      "valor": 355588.74,
+      "observacao": "2026-10 Faturamento.xlsx (Aba ENG)"
+    },
+    {
+      "competencia": "2026-10",
+      "numeroNf": "NFS-e 28",
+      "cliente": "VLI MULTIMODAL S.A",
+      "unidade": "Engenharia",
+      "contrato": "2026.68791",
+      "valor": 100169.13,
+      "observacao": "2026-10 Faturamento.xlsx (Aba ENG)"
+    },
+    {
+      "competencia": "2026-10",
+      "numeroNf": "NFS-e 26",
+      "cliente": "VLI MULTIMODAL S.A",
+      "unidade": "Engenharia",
+      "contrato": "2026.68791",
+      "valor": 288185.1,
+      "observacao": "2026-10 Faturamento.xlsx (Aba ENG)"
+    },
+    {
+      "competencia": "2026-11",
+      "numeroNf": "NFS-e 35",
+      "cliente": "CONSORCIO VLT AEROCASTELAO",
+      "unidade": "Engenharia",
+      "contrato": "102.01.2026",
+      "valor": 140485.02,
+      "observacao": "2026-11 Faturamento.xlsx (Aba ENG)"
+    },
+    {
+      "competencia": "2026-11",
+      "numeroNf": "NFS-e 33",
+      "cliente": "CONSORCIO VLT AEROCASTELAO",
+      "unidade": "Engenharia",
+      "contrato": "102.01.2026",
+      "valor": 389016.43,
+      "observacao": "2026-11 Faturamento.xlsx (Aba ENG)"
+    },
+    {
+      "competencia": "2026-11",
+      "numeroNf": "NFS-e 30",
+      "cliente": "VLI MULTIMODAL S.A",
+      "unidade": "Engenharia",
+      "contrato": "2026.68791",
+      "valor": 307415.87,
+      "observacao": "2026-11 Faturamento.xlsx (Aba ENG)"
+    },
+    {
+      "competencia": "2026-11",
+      "numeroNf": "NFS-e 31",
+      "cliente": "VLI MULTIMODAL S.A",
+      "unidade": "Engenharia",
+      "contrato": "2026.68791",
+      "valor": 10422.26,
+      "observacao": "2026-11 Faturamento.xlsx (Aba ENG)"
+    },
+    {
+      "competencia": "2026-11",
+      "numeroNf": "NFS-e 34",
+      "cliente": "TECER - TERMINAIS PORTUARIOS CEARA LTDA",
+      "unidade": "Engenharia",
+      "contrato": "066952",
+      "valor": 65171.99,
+      "observacao": "2026-11 Faturamento.xlsx (Aba ENG)"
+    },
+    {
+      "competencia": "2026-11",
+      "numeroNf": "NFS-e 32",
+      "cliente": "TEMON TECNICA DE MONTAGENS E CONSTRUCOES LTDA",
+      "unidade": "Engenharia",
+      "contrato": "70013",
+      "valor": 20451.34,
+      "observacao": "2026-11 Faturamento.xlsx (Aba ENG)"
+    }
+  ],
+  "inadimplenciaFechamento": [
+    {
+      "competencia": "2026-11",
+      "dataCorte": "2026-11-30",
+      "comercialSe1": 1399154.63,
+      "informakonEngenharia": 17016.65,
+      "totalOficial": 1416171.28,
+      "ate30Dias": 1091013.04,
+      "de31a365Dias": 325158.24,
+      "qtdTitulosComercial": 33,
+      "qtdClientes": 22,
+      "observacao": "11 - Inadimplência Novembro 2026 + Enge.xlsx (INDICADOR!E6 = R$ 1.416.171,28)"
     }
   ]
 }

@@ -5,6 +5,7 @@ import { requireAdminMaster } from './_auth.js';
 import {
   buildBillingBaseCte,
   COMMERCIAL_TES,
+  EXPURGO_CONTRATO_SERIE,
   EXPURGO_FILIAIS,
   EXPURGO_VENDEDORES,
   mapIndicadorUnitName,
@@ -14,6 +15,8 @@ import {
   safeNumericDealSql,
   UNIT_FROM_CC3_SQL
 } from './_dw.js';
+import { queryInadimplencia } from './_inad_query.js';
+import { REGRAS_PADRAO } from './_inad_rules.js';
 
 function loadRmrBaseOficial() {
   try {
@@ -224,11 +227,13 @@ export default async function handler(req, res) {
         SELECT
           CASE
             WHEN COALESCE(NULLIF(TRIM(cod_vendedor), ''), '000016') IN ('000016', 'SEM_COD') AND unidade = 'Norte' THEN '000056'
-            ELSE COALESCE(NULLIF(TRIM(cod_vendedor), ''), 'SEM_COD')
+            WHEN COALESCE(NULLIF(TRIM(cod_vendedor), ''), 'SEM_COD') IN ('000056', '000036', '000057', '000058', '0050', '059') THEN TRIM(cod_vendedor)
+            ELSE '000016'
           END AS cod_vendedor,
           CASE
             WHEN COALESCE(NULLIF(TRIM(cod_vendedor), ''), '000016') IN ('000016', 'SEM_COD') AND unidade = 'Norte' THEN 'CRISTIANO ASSIS'
-            ELSE executivo
+            WHEN COALESCE(NULLIF(TRIM(cod_vendedor), ''), 'SEM_COD') IN ('000056', '000036', '000057', '000058', '0050', '059') THEN executivo
+            ELSE 'CORDEIRO GUINDASTES (Institucional)'
           END AS executivo,
           COALESCE(SUM(CASE WHEN mes_iso = $3 THEN ${valorExpr} ELSE 0 END), 0) AS realizado_mes,
           COALESCE(SUM(CASE WHEN mes_iso <= $3 THEN ${valorExpr} ELSE 0 END), 0) AS realizado_ytd,
@@ -357,7 +362,8 @@ export default async function handler(req, res) {
         SELECT
           CASE
             WHEN COALESCE(NULLIF(TRIM(fb.cod_vendedor), ''), '000016') IN ('000016', 'SEM_COD') AND fb.unidade = 'Norte' THEN '000056'
-            ELSE COALESCE(NULLIF(TRIM(fb.cod_vendedor), ''), 'SEM_COD')
+            WHEN COALESCE(NULLIF(TRIM(fb.cod_vendedor), ''), 'SEM_COD') IN ('000056', '000036', '000057', '000058', '0050', '059') THEN TRIM(fb.cod_vendedor)
+            ELSE '000016'
           END AS cod_vendedor,
           fb.cliente,
           COALESCE(SUM(CASE WHEN fb.mes_iso = $3 THEN ${valorExpr} ELSE 0 END), 0) AS valor_mes,
@@ -373,7 +379,8 @@ export default async function handler(req, res) {
         SELECT
           CASE
             WHEN COALESCE(NULLIF(TRIM(fb.cod_vendedor), ''), '000016') IN ('000016', 'SEM_COD') AND fb.unidade = 'Norte' THEN '000056'
-            ELSE COALESCE(NULLIF(TRIM(fb.cod_vendedor), ''), 'SEM_COD')
+            WHEN COALESCE(NULLIF(TRIM(fb.cod_vendedor), ''), 'SEM_COD') IN ('000056', '000036', '000057', '000058', '0050', '059') THEN TRIM(fb.cod_vendedor)
+            ELSE '000016'
           END AS cod_vendedor,
           fb.cliente,
           COALESCE(NULLIF(TRIM(fb.numero_contrato), ''), 'SEM_CONTRATO') AS numero_contrato,
@@ -391,11 +398,13 @@ export default async function handler(req, res) {
         SELECT
           CASE
             WHEN COALESCE(NULLIF(TRIM(fb.cod_vendedor), ''), '000016') IN ('000016', 'SEM_COD') AND fb.unidade = 'Norte' THEN '000056'
-            ELSE COALESCE(NULLIF(TRIM(fb.cod_vendedor), ''), 'SEM_COD')
+            WHEN COALESCE(NULLIF(TRIM(fb.cod_vendedor), ''), 'SEM_COD') IN ('000056', '000036', '000057', '000058', '0050', '059') THEN TRIM(fb.cod_vendedor)
+            ELSE '000016'
           END AS cod_vendedor,
           CASE
             WHEN COALESCE(NULLIF(TRIM(fb.cod_vendedor), ''), '000016') IN ('000016', 'SEM_COD') AND fb.unidade = 'Norte' THEN 'CRISTIANO ASSIS'
-            ELSE fb.executivo
+            WHEN COALESCE(NULLIF(TRIM(fb.cod_vendedor), ''), 'SEM_COD') IN ('000056', '000036', '000057', '000058', '0050', '059') THEN fb.executivo
+            ELSE 'CORDEIRO GUINDASTES (Institucional)'
           END AS executivo,
           COALESCE(NULLIF(TRIM(fb.produto), ''), 'Produto não identificado') AS produto,
           COALESCE(SUM(CASE WHEN fb.mes_iso <= $3 THEN ${valorExpr} ELSE 0 END), 0) AS valor_ytd
@@ -702,79 +711,11 @@ export default async function handler(req, res) {
           `).catch(() => null)
         : Promise.resolve(null),
       permSe1010.canSelect
-        ? pool.query(`
-            WITH titulos AS (
-              SELECT
-                TRIM(e1_filial) AS filial,
-                TRIM(e1_prefixo) AS prefixo,
-                TRIM(e1_num) AS titulo,
-                TRIM(COALESCE(NULLIF(TRIM(e1_nomcli), ''), 'Cliente N/I')) AS cliente,
-                TO_DATE(TRIM(e1_vencto), 'YYYYMMDD') AS vencto,
-                (CURRENT_DATE - TO_DATE(TRIM(e1_vencto), 'YYYYMMDD'))::int AS dias_atraso,
-                COALESCE(e1_saldo, 0)::numeric AS saldo
-              FROM stage_protheus.se1010
-              WHERE COALESCE(TRIM(d_e_l_e_t_), '') <> '*'
-                AND COALESCE(e1_saldo, 0) > 0
-                AND TRIM(COALESCE(e1_vencto, '')) ~ '^\\d{8}$'
-                AND TO_DATE(TRIM(e1_vencto), 'YYYYMMDD') < CURRENT_DATE
-                AND TRIM(COALESCE(e1_tipo, '')) = 'NF'
-                AND TRIM(COALESCE(e1_naturez, '')) IN ('11101', '11201', '11202', '11203', '11301')
-                AND TRIM(COALESCE(e1_prefixo, '')) <> '1'
-                AND TRIM(COALESCE(e1_filial, '')) NOT IN (${expurgoFilialSql})
-                AND UPPER(COALESCE(e1_nomcli, '')) NOT LIKE '%CORDEIRO%'
-            ),
-            resumo AS (
-              SELECT
-                COUNT(*) FILTER (WHERE dias_atraso <= 30)::int AS qtd_ate_30,
-                COALESCE(SUM(saldo) FILTER (WHERE dias_atraso <= 30), 0)::numeric AS val_ate_30,
-                COUNT(*) FILTER (WHERE dias_atraso > 30 AND dias_atraso <= 365)::int AS qtd_31_365,
-                COALESCE(SUM(saldo) FILTER (WHERE dias_atraso > 30 AND dias_atraso <= 365), 0)::numeric AS val_31_365,
-                COUNT(*) FILTER (WHERE dias_atraso <= 365)::int AS qtd_total_365,
-                COALESCE(SUM(saldo) FILTER (WHERE dias_atraso <= 365), 0)::numeric AS val_total_365,
-                COUNT(DISTINCT cliente) FILTER (WHERE dias_atraso <= 365)::int AS clientes_365,
-                COUNT(*) FILTER (WHERE dias_atraso > 365)::int AS qtd_perda_365,
-                COALESCE(SUM(saldo) FILTER (WHERE dias_atraso > 365), 0)::numeric AS val_perda_365
-              FROM titulos
-            ),
-            faixas AS (
-              SELECT
-                CASE
-                  WHEN dias_atraso <= 30 THEN '1 a 30 dias (Atraso)'
-                  WHEN dias_atraso <= 90 THEN '31 a 90 dias'
-                  WHEN dias_atraso <= 180 THEN '91 a 180 dias'
-                  WHEN dias_atraso <= 365 THEN '181 a 365 dias'
-                  ELSE 'Acima de 365 dias (Perda)'
-                END AS faixa,
-                CASE
-                  WHEN dias_atraso <= 30 THEN 1
-                  WHEN dias_atraso <= 90 THEN 2
-                  WHEN dias_atraso <= 180 THEN 3
-                  WHEN dias_atraso <= 365 THEN 4
-                  ELSE 5
-                END AS ordem,
-                COUNT(*)::int AS qtd,
-                COALESCE(SUM(saldo), 0)::numeric AS valor
-              FROM titulos
-              GROUP BY 1, 2
-              ORDER BY 2
-            ),
-            clientes AS (
-              SELECT
-                cliente,
-                COUNT(*)::int AS qtd_titulos,
-                MAX(dias_atraso)::int AS max_dias_atraso,
-                COALESCE(SUM(saldo), 0)::numeric AS valor
-              FROM titulos
-              WHERE dias_atraso <= 365
-              GROUP BY 1
-              ORDER BY valor DESC
-              LIMIT 15
-            )
-            SELECT
-              (SELECT ROW_TO_JSON(resumo) FROM resumo) AS resumo,
-              COALESCE((SELECT JSON_AGG(faixas) FROM faixas), '[]'::json) AS faixas,
-              COALESCE((SELECT JSON_AGG(clientes) FROM clientes), '[]'::json) AS clientes
-          `).catch(() => null)
+        ? queryInadimplencia(pool, {
+            filiais: escopo === 'pbix' ? PBIX_FILIAIS : null,
+            corte: new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10),
+            regras: REGRAS_PADRAO
+          }).catch(() => null)
         : Promise.resolve(null)
     ]);
 
@@ -919,34 +860,65 @@ export default async function handler(req, res) {
       };
     }
 
-    if (inadResult && inadResult.rows && inadResult.rows[0]) {
-      const ir = inadResult.rows[0];
-      const resRow = ir.resumo || {};
+    const baseOficial = loadRmrBaseOficial();
+    const inadFechOficial = !incluirExpurgos
+      ? (baseOficial.inadimplenciaFechamento || []).find(x => x.competencia === mesRefIso)
+      : null;
+
+    if (inadResult && Array.isArray(inadResult.titulos)) {
+      const corteIso = new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
+      const corteMs = Date.parse(`${corteIso}T00:00:00Z`);
+      let ate30Qtd = 0; let ate30Val = 0;
+      let de31a365Qtd = 0; let de31a365Val = 0;
+      const cliInadMap = {};
+      const faixasDef = [
+        { ordem: 1, faixa: '1 a 30 dias (Atraso)', qtd: 0, valor: 0 },
+        { ordem: 2, faixa: '31 a 90 dias', qtd: 0, valor: 0 },
+        { ordem: 3, faixa: '91 a 180 dias', qtd: 0, valor: 0 },
+        { ordem: 4, faixa: '181 a 365 dias', qtd: 0, valor: 0 }
+      ];
+      for (const t of inadResult.titulos) {
+        const saldo = toNumber(t.saldo_inadimplente);
+        const vencMs = t.vencimento_real ? Date.parse(`${String(t.vencimento_real).slice(0, 10)}T00:00:00Z`) : corteMs;
+        const dias = Math.max(0, Math.round((corteMs - vencMs) / 86400000));
+        if (dias <= 30) {
+          ate30Qtd += 1; ate30Val += saldo;
+          faixasDef[0].qtd += 1; faixasDef[0].valor += saldo;
+        } else {
+          de31a365Qtd += 1; de31a365Val += saldo;
+          const idx = dias <= 90 ? 1 : (dias <= 180 ? 2 : 3);
+          faixasDef[idx].qtd += 1; faixasDef[idx].valor += saldo;
+        }
+        const cli = String(t.cliente || 'Cliente N/I').trim();
+        if (!cliInadMap[cli]) cliInadMap[cli] = { cliente: cli, qtdTitulos: 0, maxDiasAtraso: 0, valor: 0 };
+        cliInadMap[cli].qtdTitulos += 1;
+        cliInadMap[cli].valor += saldo;
+        if (dias > cliInadMap[cli].maxDiasAtraso) cliInadMap[cli].maxDiasAtraso = dias;
+      }
+
+      const impactoPerda = (inadResult.impacto || []).find(i => i.motivo === 'janela_365');
+      const totalDw365 = ate30Val + de31a365Val;
       inadimplencia = {
         disponivel: true,
-        fonte: 'stage_protheus.se1010 (NF · Naturezas 11101/11201/11202/11203/11301 · Sem expurgos/intercompany/ativo)',
+        fonte: inadFechOficial
+          ? `Fechamento Oficial Financeiro (${mesRefIso}) · SE1 R$ ${toNumber(inadFechOficial.comercialSe1).toLocaleString('pt-BR', { minimumFractionDigits: 2 })} + Informakon R$ ${toNumber(inadFechOficial.informakonEngenharia).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`
+          : 'stage_protheus.se1010 (Query unificada _inad_query · Vencrea <= corte · Sem CM/Intercompany/RA/Ativos/Petrobras)',
         resumo: {
-          ate30DiasQtd: Number(resRow.qtd_ate_30 || 0),
-          ate30DiasValor: toNumber(resRow.val_ate_30),
-          de31a365DiasQtd: Number(resRow.qtd_31_365 || 0),
-          de31a365DiasValor: toNumber(resRow.val_31_365),
-          total365DiasQtd: Number(resRow.qtd_total_365 || 0),
-          total365DiasValor: toNumber(resRow.val_total_365),
-          clientes365: Number(resRow.clientes_365 || 0),
-          perdaAcima365Qtd: Number(resRow.qtd_perda_365 || 0),
-          perdaAcima365Valor: toNumber(resRow.val_perda_365)
+          ate30DiasQtd: ate30Qtd,
+          ate30DiasValor: inadFechOficial ? toNumber(inadFechOficial.ate30Dias) : ate30Val,
+          de31a365DiasQtd: de31a365Qtd,
+          de31a365DiasValor: inadFechOficial ? toNumber(inadFechOficial.de31a365Dias) : de31a365Val,
+          total365DiasQtd: inadFechOficial ? Number(inadFechOficial.qtdTitulosComercial || 0) : inadResult.titulos.length,
+          total365DiasValor: inadFechOficial ? toNumber(inadFechOficial.totalOficial) : totalDw365,
+          clientes365: inadFechOficial ? Number(inadFechOficial.qtdClientes || 0) : Object.keys(cliInadMap).length,
+          perdaAcima365Qtd: Number(impactoPerda?.qtd || 0),
+          perdaAcima365Valor: toNumber(impactoPerda?.saldo)
         },
-        porFaixa: (ir.faixas || []).map(f => ({
-          faixa: f.faixa,
-          qtd: Number(f.qtd || 0),
-          valor: toNumber(f.valor)
-        })),
-        topClientes: (ir.clientes || []).map(c => ({
-          cliente: c.cliente,
-          qtdTitulos: Number(c.qtd_titulos || 0),
-          maxDiasAtraso: Number(c.max_dias_atraso || 0),
-          valor: toNumber(c.valor)
-        }))
+        porFaixa: faixasDef.filter(f => f.qtd > 0 || f.valor !== 0),
+        topClientes: Object.values(cliInadMap)
+          .filter(c => c.valor > 0)
+          .sort((a, b) => b.valor - a.valor)
+          .slice(0, 15)
       };
     }
 
@@ -1089,7 +1061,6 @@ export default async function handler(req, res) {
     }
 
     // --- Montagem 1: Metas de Unidades & Série Mensal Consolidada ---
-    const baseOficial = loadRmrBaseOficial();
     const unidPlanilhaMesMap = {};
     const unidPlanilhaAnualMap = {};
     const unidPlanilhaMesTotalRealizado = {};
@@ -1331,6 +1302,86 @@ function isExecutivoComercialOficial(nome) {
       });
     }
 
+    // Suplemento Informakon Engenharia (ERP externo ao Protheus) nos drill-downs de Unidade, Executivo Institucional e Clientes
+    const infYearItems = !incluirExpurgos
+      ? (baseOficial.faturamentoInformakon || []).filter(it => {
+          const comp = String(it.competencia || '').trim();
+          if (!comp.startsWith(`${year}-`)) return false;
+          const mNum = Number(comp.slice(5, 7));
+          return Number.isInteger(mNum) && mNum >= 1 && mNum <= month;
+        })
+      : [];
+
+    const infByMesTotal = {};
+    const infCliMap = {};
+    for (const it of infYearItems) {
+      const comp = String(it.competencia).trim();
+      const val = toNumber(it.valor);
+      const cli = String(it.cliente || 'Cliente Informakon').trim();
+      const ctr = String(it.contrato || 'INFORMAKON').trim();
+      const nf = String(it.numeroNf || 'NFS-e').trim();
+
+      infByMesTotal[comp] = (infByMesTotal[comp] || 0) + val;
+
+      if (!infCliMap[cli]) {
+        infCliMap[cli] = {
+          cliente: cli,
+          unidade: it.unidade || 'Engenharia',
+          valorMes: 0,
+          valorYtd: 0,
+          qtdNfsYtd: 0,
+          contratos: {}
+        };
+      }
+      infCliMap[cli].valorYtd += val;
+      infCliMap[cli].qtdNfsYtd += 1;
+      if (comp === mesRefIso) infCliMap[cli].valorMes += val;
+
+      if (!infCliMap[cli].contratos[ctr]) {
+        infCliMap[cli].contratos[ctr] = {
+          numeroContrato: `${ctr} (Informakon)`,
+          unidade: it.unidade || 'Engenharia',
+          valorMes: 0,
+          valorYtd: 0,
+          qtdNfsYtd: 0,
+          itens: []
+        };
+      }
+      infCliMap[cli].contratos[ctr].valorYtd += val;
+      infCliMap[cli].contratos[ctr].qtdNfsYtd += 1;
+      if (comp === mesRefIso) infCliMap[cli].contratos[ctr].valorMes += val;
+      infCliMap[cli].contratos[ctr].itens.push({
+        codProduto: nf,
+        produto: `${nf} · Engenharia Informakon (${comp})`,
+        quantidade: 1,
+        valorYtd: val,
+        qtdNfsYtd: 1
+      });
+    }
+
+    if (infYearItems.length > 0) {
+      if (!unidClientesMap.Engenharia) unidClientesMap.Engenharia = [];
+      for (const ic of Object.values(infCliMap)) {
+        const ctrsList = Object.values(ic.contratos).sort((a, b) => b.valorYtd - a.valorYtd);
+        const existingCli = unidClientesMap.Engenharia.find(x => x.cliente === ic.cliente);
+        if (existingCli) {
+          existingCli.valorMes += ic.valorMes;
+          existingCli.valorYtd += ic.valorYtd;
+          existingCli.qtdNfsYtd += ic.qtdNfsYtd;
+          existingCli.contratos.push(...ctrsList);
+        } else {
+          unidClientesMap.Engenharia.push({
+            cliente: ic.cliente,
+            valorMes: ic.valorMes,
+            valorYtd: ic.valorYtd,
+            qtdNfsYtd: ic.qtdNfsYtd,
+            contratos: ctrsList
+          });
+        }
+      }
+      unidClientesMap.Engenharia.sort((a, b) => b.valorYtd - a.valorYtd);
+    }
+
     const unidadesComparativo = Array.from(allUnits)
       .filter(unidade => UNIDADES_COMERCIAIS_OFICIAIS.has(unidade))
       .map(unidade => {
@@ -1397,11 +1448,6 @@ function isExecutivoComercialOficial(nome) {
 
     const metaExecMap = Object.fromEntries(metasExecRes.rows.map(r => [r.cod_vendedor, r]));
     const execRealMap = Object.fromEntries(executivosAtualRes.rows.map(r => [r.cod_vendedor, r]));
-    const allExecCod = new Set([
-      ...Object.keys(metaExecMap),
-      ...Object.keys(execRealMap),
-      ...Object.keys(planExecMetaInfoMap)
-    ]);
 
     const execContratosMap = {};
     for (const cc of rmrAgg.exec_contratos || []) {
@@ -1427,6 +1473,50 @@ function isExecutivoComercialOficial(nome) {
         contratos: execContratosMap[k] || []
       });
     }
+
+    if (infYearItems.length > 0) {
+      const infMesVal = infByMesTotal[mesRefIso] || 0;
+      const infYtdVal = Object.values(infByMesTotal).reduce((s, v) => s + v, 0);
+      if (!execRealMap['000016']) {
+        execRealMap['000016'] = {
+          cod_vendedor: '000016',
+          executivo: 'CORDEIRO GUINDASTES (Institucional)',
+          realizado_mes: 0,
+          realizado_ytd: 0,
+          qtd_nfs_ytd: 0,
+          qtd_clientes_ytd: 0
+        };
+      }
+      execRealMap['000016'].realizado_mes = toNumber(execRealMap['000016'].realizado_mes) + infMesVal;
+      execRealMap['000016'].realizado_ytd = toNumber(execRealMap['000016'].realizado_ytd) + infYtdVal;
+      execRealMap['000016'].qtd_nfs_ytd = Number(execRealMap['000016'].qtd_nfs_ytd || 0) + infYearItems.length;
+      if (!execClientesMap['000016']) execClientesMap['000016'] = [];
+      for (const ic of Object.values(infCliMap)) {
+        const ctrsList = Object.values(ic.contratos);
+        const existingExCli = execClientesMap['000016'].find(x => x.cliente === ic.cliente);
+        if (existingExCli) {
+          existingExCli.valorMes += ic.valorMes;
+          existingExCli.valorYtd += ic.valorYtd;
+          existingExCli.qtdNfsYtd += ic.qtdNfsYtd;
+          existingExCli.contratos.push(...ctrsList);
+        } else {
+          execClientesMap['000016'].push({
+            cliente: ic.cliente,
+            valorMes: ic.valorMes,
+            valorYtd: ic.valorYtd,
+            qtdNfsYtd: ic.qtdNfsYtd,
+            contratos: ctrsList
+          });
+        }
+      }
+      execClientesMap['000016'].sort((a, b) => b.valorYtd - a.valorYtd);
+    }
+
+    const allExecCod = new Set([
+      ...Object.keys(metaExecMap),
+      ...Object.keys(execRealMap),
+      ...Object.keys(planExecMetaInfoMap)
+    ]);
 
     const executivosComparativo = Array.from(allExecCod).map(cod => {
       const real = execRealMap[cod];
@@ -2215,7 +2305,12 @@ function isExecutivoComercialOficial(nome) {
             OR NOT (
               TRIM(COALESCE(sd.d2_filial::text, '')) = ANY($10)
               OR TRIM(COALESCE(fv.cod_vendedor, '')) = ANY($11)
-              OR LEFT(TRIM(COALESCE(sd.d2_ccusto::text, '')), 3) IN ('321', '330', '421')
+              OR LEFT(TRIM(COALESCE(sd.d2_ccusto::text, '')), 2) = '32'
+              OR LEFT(TRIM(COALESCE(sd.d2_ccusto::text, '')), 3) IN ('330', '421')
+              OR (
+                TRIM(COALESCE(sd.d2_ynumctr::text, '')) = '${EXPURGO_CONTRATO_SERIE.numero}'
+                AND TRIM(COALESCE(sd.d2_serie::text, '')) = '${EXPURGO_CONTRATO_SERIE.serie}'
+              )
             )
           )
         GROUP BY TRIM(sd.d2_ynumctr::text), TRIM(sd.d2_ymargct::text)
@@ -2278,7 +2373,7 @@ function isExecutivoComercialOficial(nome) {
           'Resultado Comercial - RMR OUT26 - 2026-11-05.pbix',
           'Dashboard Comercial - INBOX - 2026-10-30.pbix'
         ],
-        observacaoReconciliacao: 'Regra fiscal PBIX aplica deduplicação multi-cliente, TES/CFOP comerciais e expurgo (filiais 121201,101001,040401,111101 e vendedores 00049,000050). Fechamento gerencial Engenharia via Informakon e Medições Pendentes SharePoint dependem de ingestão/permissão adicional.'
+        observacaoReconciliacao: 'Regra fiscal PBIX aplica deduplicação multi-cliente, TES/CFOP comerciais, expurgo por CC/filial (CM Máquinas 421/121201, Central ADM 32*/330/101001, JVC 040401, ALSM 111101) e locação T&A (contrato 68673, série 4); vendedor 000050 em CC operacional permanece no faturamento. Faturamento Engenharia Informakon e Inadimplência fechada são integrados pela Base Oficial RMR.'
       },
       atualizacao: {
         protheusUltimaEmissao: fresh.max_emissao_protheus ? String(fresh.max_emissao_protheus).slice(0, 10) : null,

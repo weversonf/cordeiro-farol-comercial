@@ -788,6 +788,7 @@ export default async function handler(req, res) {
               WHEN '000054' THEN 'Thiago Nascimento'
               WHEN '000053' THEN 'Rafael Rocha'
               WHEN '000018' THEN 'Lauro Ricarte'
+              WHEN '000050' THEN 'Central Administrativa (CC Operacional)'
               ELSE COALESCE(NULLIF(TRIM(cod_vendedor), ''), 'Outros / Não Identificado')
             END AS rotulo,
             TRIM(COALESCE(cod_vendedor, '000016')) AS cod_vendedor_orig,
@@ -861,6 +862,56 @@ export default async function handler(req, res) {
       });
     }
 
+    // 2B. Faturamento suplementar Informakon (Engenharia ERP) consolidado em Grupo Cordeiro (Institucional)
+    const infYearItems = (baseOficial.faturamentoInformakon || []).filter(item => {
+      const comp = String(item.competencia || '').trim();
+      if (!comp.startsWith(`${year}-`)) return false;
+      const mNum = Number(comp.slice(5, 7));
+      return Number.isInteger(mNum) && mNum >= 1 && mNum <= month;
+    });
+    const infByMes = {};
+    const infByCliCtr = {};
+    for (const it of infYearItems) {
+      const comp = String(it.competencia).trim();
+      const val = toNumber(it.valor);
+      if (!infByMes[comp]) infByMes[comp] = { valor: 0, nfs: new Set(), clientes: new Set() };
+      infByMes[comp].valor += val;
+      if (it.numeroNf) infByMes[comp].nfs.add(String(it.numeroNf));
+      infByMes[comp].clientes.add(String(it.cliente || ''));
+
+      const k = `${it.cliente}|||${it.contrato || 'INFORMAKON'}`;
+      if (!infByCliCtr[k]) {
+        infByCliCtr[k] = {
+          cliente: it.cliente,
+          numeroContrato: it.contrato || 'INFORMAKON',
+          unidade: it.unidade || 'Engenharia',
+          qtdNfsMes: 0,
+          qtdNfsYtd: 0,
+          valorMes: 0,
+          valorYtd: 0
+        };
+      }
+      infByCliCtr[k].valorYtd += val;
+      infByCliCtr[k].qtdNfsYtd += 1;
+      if (comp === mesRefIso) {
+        infByCliCtr[k].valorMes += val;
+        infByCliCtr[k].qtdNfsMes += 1;
+      }
+    }
+    if (!fatMesExecMap['000016_GRUPO']) fatMesExecMap['000016_GRUPO'] = {};
+    for (const [mIso, agg] of Object.entries(infByMes)) {
+      const cur = fatMesExecMap['000016_GRUPO'][mIso] || { valor: 0, qtdNfs: 0, qtdClientes: 0 };
+      cur.valor = Number((cur.valor + agg.valor).toFixed(2));
+      cur.qtdNfs += agg.nfs.size;
+      cur.qtdClientes += agg.clientes.size;
+      fatMesExecMap['000016_GRUPO'][mIso] = cur;
+    }
+    if (!clientesFatExecMap['000016_GRUPO']) clientesFatExecMap['000016_GRUPO'] = [];
+    for (const entry of Object.values(infByCliCtr)) {
+      clientesFatExecMap['000016_GRUPO'].push(entry);
+    }
+    clientesFatExecMap['000016_GRUPO'].sort((a, b) => b.valorYtd - a.valorYtd || b.valorMes - a.valorMes);
+
     // 3. Medições pendentes atribuídas
     const clientLookup = buildClienteExecLookup(clientExecMapRes.rows, contratosPlanilha);
     const medicoesAtribuidas = atribuirMedicoesPorExecutivo(
@@ -870,7 +921,17 @@ export default async function handler(req, res) {
     );
 
     // 4. Montagem consolidada por executivo
-    const grupoCompRows = grupoCompRes?.rows || [];
+    const grupoCompRows = [...(grupoCompRes?.rows || [])];
+    const infMesAtual = infByMes[mesRefIso];
+    if (infMesAtual && infMesAtual.valor > 0) {
+      grupoCompRows.push({
+        rotulo: 'Engenharia Informakon (ERP)',
+        cod_vendedor_orig: 'INFORMAKON',
+        qtd_nfs: infMesAtual.nfs.size,
+        valor: Number(infMesAtual.valor.toFixed(2))
+      });
+      grupoCompRows.sort((a, b) => toNumber(b.valor) - toNumber(a.valor));
+    }
     const tooltipLinhas = grupoCompRows.map(r =>
       `• ${r.rotulo} (${r.cod_vendedor_orig}): R$ ${toNumber(r.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (${r.qtd_nfs} NF${r.qtd_nfs > 1 ? 's' : ''})`
     );

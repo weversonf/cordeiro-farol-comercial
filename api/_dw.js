@@ -21,25 +21,30 @@ export const REVENUE_CFOPS = [
   '6404', '6353', '5353', '5352', '5932', '5102'
 ];
 
-// Regra oficial de expurgo comercial (CM Máquinas + Rateios/Intercompany ADM)
+// Regra oficial de expurgo comercial (CM Máquinas + Central ADM CC 32* + Locação T&A 68673/4)
+// Obs.: vendedor 000050 (Central Administrativa) NÃO é critério de expurgo quando o CC for operacional.
 export const EXPURGO_FILIAIS = ['121201', '101001', '040401', '111101'];
-export const EXPURGO_VENDEDORES = ['00049', '000050'];
+export const EXPURGO_VENDEDORES = ['00049'];
+export const EXPURGO_CONTRATO_SERIE = { numero: '68673', serie: '4' };
 
 export const UNIT_FROM_CC3_SQL = `
-  CASE LEFT(TRIM(COALESCE(f.cod_centro_custo::text, '')), 3)
-    WHEN '413' THEN 'Pecém'
-    WHEN '414' THEN 'Wind'
-    WHEN '423' THEN 'Wind'
-    WHEN '415' THEN 'Engenharia'
-    WHEN '416' THEN 'Norte'
-    WHEN '417' THEN 'Complexo'
-    WHEN '424' THEN 'Complexo'
-    WHEN '425' THEN 'Complexo'
-    WHEN '420' THEN 'Transportes'
-    WHEN '421' THEN 'CM Máquinas'
-    WHEN '422' THEN 'Metalmecânica'
-    WHEN '321' THEN 'Central ADM'
-    ELSE 'Outras / Controladoria'
+  CASE
+    WHEN LEFT(TRIM(COALESCE(f.cod_centro_custo::text, '')), 2) = '32' THEN 'Central ADM'
+    ELSE CASE LEFT(TRIM(COALESCE(f.cod_centro_custo::text, '')), 3)
+      WHEN '413' THEN 'Pecém'
+      WHEN '414' THEN 'Wind'
+      WHEN '423' THEN 'Wind'
+      WHEN '415' THEN 'Engenharia'
+      WHEN '416' THEN 'Norte'
+      WHEN '417' THEN 'Complexo'
+      WHEN '424' THEN 'Complexo'
+      WHEN '425' THEN 'Complexo'
+      WHEN '420' THEN 'Transportes'
+      WHEN '426' THEN 'Transportes'
+      WHEN '421' THEN 'CM Máquinas'
+      WHEN '422' THEN 'Metalmecânica'
+      ELSE 'Outras / Controladoria'
+    END
   END
 `;
 
@@ -47,7 +52,12 @@ export const EXPURGO_COND_SQL = `
   (
     TRIM(COALESCE(f.cod_filial::text, '')) = ANY($EXPURGO_FILIAIS)
     OR TRIM(COALESCE(f.cod_vendedor::text, '')) = ANY($EXPURGO_VEND)
-    OR LEFT(TRIM(COALESCE(f.cod_centro_custo::text, '')), 3) IN ('321', '330', '421')
+    OR LEFT(TRIM(COALESCE(f.cod_centro_custo::text, '')), 2) = '32'
+    OR LEFT(TRIM(COALESCE(f.cod_centro_custo::text, '')), 3) IN ('330', '421')
+    OR (
+      TRIM(COALESCE(f.numero_contrato::text, '')) = '${EXPURGO_CONTRATO_SERIE.numero}'
+      AND TRIM(COALESCE(f.serie::text, '')) = '${EXPURGO_CONTRATO_SERIE.serie}'
+    )
     OR (
       TRIM(COALESCE(f.cod_filial::text, '')) = '060601'
       AND TRIM(COALESCE(f.numero_documento::text, '')) = '000003052'
@@ -213,7 +223,12 @@ export function buildBillingBaseCte({ startParam = '$1', endParam = '$2', escopo
         (
           f.cod_filial IN (${EXPURGO_FILIAIS.map(x => `'${x}'`).join(',')})
           OR f.cod_vendedor IN (${EXPURGO_VENDEDORES.map(x => `'${x}'`).join(',')})
-          OR LEFT(COALESCE(f.cod_centro_custo, ''), 3) IN ('321', '330', '421')
+          OR LEFT(TRIM(COALESCE(f.cod_centro_custo, '')), 2) = '32'
+          OR LEFT(TRIM(COALESCE(f.cod_centro_custo, '')), 3) IN ('330', '421')
+          OR (
+            TRIM(COALESCE(f.numero_contrato, '')) = '${EXPURGO_CONTRATO_SERIE.numero}'
+            AND TRIM(COALESCE(f.serie, '')) = '${EXPURGO_CONTRATO_SERIE.serie}'
+          )
           OR (f.cod_filial = '060601' AND f.numero_documento = '000003052' AND f.cod_cliente = '003316')
         ) AS is_expurgo
       FROM fiv_scope f

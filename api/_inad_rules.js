@@ -12,10 +12,13 @@
  *    e títulos com seguro Petrobras.
  */
 
-export const INAD_RULES_VERSION = '3';
+export const INAD_RULES_VERSION = '4';
 
 // Naturezas de faturamento consideradas pelo relatório.
 export const NATUREZAS_FATURAMENTO = ['11101', '11201', '11202', '11203', '11301'];
+
+// Filiais não comerciais expurgadas (CM Máquinas + Central ADM / Rateios).
+export const INAD_FILIAIS_EXPURGO = ['121201', '101001', '040401', '111101'];
 
 // Janela (em dias) para trás a partir da data de corte. Títulos vencidos há mais
 // de 365 dias não entram no índice de inadimplência (vão para a faixa "perda").
@@ -47,7 +50,8 @@ export const REGRAS_PADRAO = [
   'mutuos',
   'intercompany',
   'venda_ativos',
-  'petrobras_seguro'
+  'petrobras_seguro',
+  'filiais_expurgo'
 ];
 
 export const REGRAS_DESCRICAO = {
@@ -57,7 +61,8 @@ export const REGRAS_DESCRICAO = {
   mutuos: 'Exclui mútuos (prefixo MUT)',
   intercompany: 'Exclui títulos entre empresas do grupo',
   venda_ativos: 'Exclui venda de ativos (prefixo 1)',
-  petrobras_seguro: 'Exclui títulos com seguro Petrobras'
+  petrobras_seguro: 'Exclui títulos com seguro Petrobras',
+  filiais_expurgo: 'Exclui filiais não comerciais (CM Máquinas 121201, Central ADM 101001, JVC 040401 e ALSM 111101)'
 };
 
 /**
@@ -126,6 +131,8 @@ export function buildInadCte() {
             AND UPPER(TRIM(COALESCE(se1.e1_nomcli, ''))) = ANY(
               SELECT UPPER(x) FROM unnest($7::text[]) AS x
             ) THEN 'petrobras_seguro'
+          WHEN 'filiais_expurgo' = ANY($4::text[])
+            AND TRIM(COALESCE(se1.e1_filial, '')) IN (${INAD_FILIAIS_EXPURGO.map(f => `'${f}'`).join(',')}) THEN 'filiais_expurgo'
           ELSE NULL
         END AS motivo_exclusao
       FROM stage_protheus.se1010 se1

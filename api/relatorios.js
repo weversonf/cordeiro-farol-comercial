@@ -197,6 +197,7 @@ export default async function handler(req, res) {
               WHEN '424' THEN 'Complexo'
               WHEN '425' THEN 'Complexo'
               WHEN '420' THEN 'Transportes'
+              WHEN '426' THEN 'Transportes'
               ELSE COALESCE(NULLIF(TRIM(f.unidade), ''), 'Outras / Controladoria')
             END AS unidade,
             TRIM(COALESCE(f.numero_contrato::text, '')) AS numero_contrato,
@@ -206,7 +207,9 @@ export default async function handler(req, res) {
             COALESCE(f.valor_bruto, 0)::numeric AS valor_total,
             (
               TRIM(COALESCE(f.cod_filial::text, '')) IN ('121201', '101001', '040401', '111101')
-              OR TRIM(COALESCE(f.cod_vendedor::text, '')) IN ('00049', '000050')
+              OR TRIM(COALESCE(f.cod_vendedor::text, '')) IN ('00049')
+              OR LEFT(TRIM(COALESCE(f.cod_centro_custo::text, '')), 2) = '32'
+              OR LEFT(TRIM(COALESCE(f.cod_centro_custo::text, '')), 3) IN ('330', '421')
             ) AS is_expurgo
           FROM comercial.faturamento_bruto f
           LEFT JOIN (

@@ -137,6 +137,15 @@ def create_initial_workbook(path: Path) -> None:
         "Wind":        (316309.00,  39828002.00, 11465686.00),
         "Engenharia":  (931443.00,  21582934.00, 10196197.00),
     }
+    # Fechamento Oficial Nov/26 (2026-11 Faturamento.xlsx, celula O5 = R$ 8.818.516,37)
+    fechamento_nov_26 = {
+        "Complexo":    (1003463.81, round(9824846.00 + 1003463.81, 2), round(5456265.00 + 1003463.81, 2)),
+        "Norte":       (150461.26,  round(23429019.00 + 150461.26, 2), round(7890849.00 + 150461.26, 2)),
+        "Pecém":       (1914967.46, round(17438007.00 + 1914967.46, 2), round(8239599.00 + 1914967.46, 2)),
+        "Transportes": (0.00,       3280107.00,  183128.00),
+        "Wind":        (4535875.97, round(39828002.00 + 4535875.97, 2), round(11465686.00 + 4535875.97, 2)),
+        "Engenharia":  (1213747.87, round(21582934.00 + 1213747.87, 2), round(10196197.00 + 1213747.87, 2)),
+    }
     backlog_nov_dez = {
         11: {"Complexo": 1032024.00, "Norte": 808170.00, "Pecém": 1267083.00, "Transportes": 0.00, "Wind": 4326341.00, "Engenharia": 1758518.00},
         12: {"Complexo": 1066088.00, "Norte": 1705000.00, "Pecém": 1674481.00, "Transportes": 0.00, "Wind": 4440153.00, "Engenharia": 1552285.00},
@@ -149,14 +158,18 @@ def create_initial_workbook(path: Path) -> None:
             if mes_num == 10:
                 real_mes, real_ytd, real_s2 = fechamento_out_26[unid]
                 obs = "Meta Folha 2º Sem + Fechamento Oficial Out/26 (PPTX Slide 4)"
-            elif mes_num in (11, 12):
+            elif mes_num == 11:
+                real_mes, real_ytd, real_s2 = fechamento_nov_26[unid]
+                bl = backlog_nov_dez[mes_num][unid]
+                obs = "Meta Folha 2º Sem + Fechamento Definitivo Nov/26 (Financeiro O5 = R$ 8.818.516,37)"
+            elif mes_num == 12:
                 bl = backlog_nov_dez[mes_num][unid]
                 obs = "Meta Folha 2º Sem + Backlog Contratado (PPTX Slide 4)"
             unid_rows.append([
                 2026, mes_num, unid, u_map[unid], real_mes, bl,
                 real_ytd, real_s2, meta_anual_rev_ago[unid], obs
             ])
-    style_sheet(ws_unid, unid_headers, unid_rows, [8, 8, 16, 16, 18, 20, 22, 22, 20, 52], {4, 5, 6, 7, 8, 9})
+    style_sheet(ws_unid, unid_headers, unid_rows, [8, 8, 16, 16, 18, 20, 22, 22, 20, 62], {4, 5, 6, 7, 8, 9})
 
     # 3. MEDICOES_PENDENTES
     ws_med = wb.create_sheet("MEDICOES_PENDENTES")
@@ -190,6 +203,40 @@ def create_initial_workbook(path: Path) -> None:
         ["2026-10", "Contrato", "VLI", "Complexo", 1580.00, "Não", "Fechamento Out/26 (Slide 3)"],
     ]
     style_sheet(ws_med, med_headers, med_rows, [14, 14, 28, 16, 16, 20, 34], {5})
+
+    # 3B. FATURAMENTO_INFORMAKON (Engenharia ERP Informakon, fora da SD2 do Protheus)
+    ws_inf = wb.create_sheet("FATURAMENTO_INFORMAKON")
+    inf_headers = [
+        "competencia", "numero_nf", "cliente", "unidade", "contrato", "valor", "observacao"
+    ]
+    inf_rows = [
+        ["2026-10", "NFS-e 29", "CONSORCIO VLT AEROCASTELAO", "Engenharia", "102.01.2026", 355588.74, "2026-10 Faturamento.xlsx (Aba ENG)"],
+        ["2026-10", "NFS-e 28", "VLI MULTIMODAL S.A", "Engenharia", "2026.68791", 100169.13, "2026-10 Faturamento.xlsx (Aba ENG)"],
+        ["2026-10", "NFS-e 26", "VLI MULTIMODAL S.A", "Engenharia", "2026.68791", 288185.10, "2026-10 Faturamento.xlsx (Aba ENG)"],
+        ["2026-11", "NFS-e 35", "CONSORCIO VLT AEROCASTELAO", "Engenharia", "102.01.2026", 140485.02, "2026-11 Faturamento.xlsx (Aba ENG)"],
+        ["2026-11", "NFS-e 33", "CONSORCIO VLT AEROCASTELAO", "Engenharia", "102.01.2026", 389016.43, "2026-11 Faturamento.xlsx (Aba ENG)"],
+        ["2026-11", "NFS-e 30", "VLI MULTIMODAL S.A", "Engenharia", "2026.68791", 307415.87, "2026-11 Faturamento.xlsx (Aba ENG)"],
+        ["2026-11", "NFS-e 31", "VLI MULTIMODAL S.A", "Engenharia", "2026.68791", 10422.26, "2026-11 Faturamento.xlsx (Aba ENG)"],
+        ["2026-11", "NFS-e 34", "TECER - TERMINAIS PORTUARIOS CEARA LTDA", "Engenharia", "066952", 65171.99, "2026-11 Faturamento.xlsx (Aba ENG)"],
+        ["2026-11", "NFS-e 32", "TEMON TECNICA DE MONTAGENS E CONSTRUCOES LTDA", "Engenharia", "70013", 20451.34, "2026-11 Faturamento.xlsx (Aba ENG)"],
+    ]
+    style_sheet(ws_inf, inf_headers, inf_rows, [14, 14, 48, 16, 16, 18, 38], {6})
+
+    # 3C. INADIMPLENCIA_FECHAMENTO (Fechamento Oficial Financeiro SE1 + Informakon)
+    ws_inad = wb.create_sheet("INADIMPLENCIA_FECHAMENTO")
+    inad_headers = [
+        "competencia", "data_corte", "comercial_se1", "informakon_engenharia",
+        "total_oficial", "ate_30_dias", "de_31_a_365_dias",
+        "qtd_titulos_comercial", "qtd_clientes", "observacao"
+    ]
+    inad_rows = [
+        [
+            "2026-11", "2026-11-30", 1399154.63, 17016.65, 1416171.28,
+            1091013.04, 325158.24, 33, 22,
+            "11 - Inadimplência Novembro 2026 + Enge.xlsx (INDICADOR!E6 = R$ 1.416.171,28)"
+        ]
+    ]
+    style_sheet(ws_inad, inad_headers, inad_rows, [14, 14, 18, 22, 18, 18, 18, 22, 14, 62], {3, 4, 5, 6, 7})
 
     # 4. LEIA-ME
     ws_help = wb.create_sheet("LEIA-ME")
@@ -290,6 +337,42 @@ def import_workbook(xlsx_path: Path, json_path: Path) -> dict:
             "observacao": clean_str(r.get("observacao")),
         })
 
+    fat_informakon = []
+    for r in read_sheet_dicts(wb, "FATURAMENTO_INFORMAKON"):
+        comp = clean_str(r.get("competencia"))
+        cliente = clean_str(r.get("cliente"))
+        val = to_num(r.get("valor"))
+        if not comp or not cliente or val is None:
+            continue
+        fat_informakon.append({
+            "competencia": comp,
+            "numeroNf": clean_str(r.get("numero_nf")),
+            "cliente": cliente,
+            "unidade": clean_str(r.get("unidade")) or "Engenharia",
+            "contrato": clean_str(r.get("contrato")) or "INFORMAKON",
+            "valor": round(val, 2),
+            "observacao": clean_str(r.get("observacao")),
+        })
+
+    inad_fechamento = []
+    for r in read_sheet_dicts(wb, "INADIMPLENCIA_FECHAMENTO"):
+        comp = clean_str(r.get("competencia"))
+        tot = to_num(r.get("total_oficial"))
+        if not comp or tot is None:
+            continue
+        inad_fechamento.append({
+            "competencia": comp,
+            "dataCorte": clean_str(r.get("data_corte")),
+            "comercialSe1": round(to_num(r.get("comercial_se1")) or 0.0, 2),
+            "informakonEngenharia": round(to_num(r.get("informakon_engenharia")) or 0.0, 2),
+            "totalOficial": round(tot, 2),
+            "ate30Dias": round(to_num(r.get("ate_30_dias")) or 0.0, 2),
+            "de31a365Dias": round(to_num(r.get("de_31_a_365_dias")) or 0.0, 2),
+            "qtdTitulosComercial": to_int(r.get("qtd_titulos_comercial")) or 0,
+            "qtdClientes": to_int(r.get("qtd_clientes")) or 0,
+            "observacao": clean_str(r.get("observacao")),
+        })
+
     wb.close()
 
     payload = {
@@ -298,6 +381,8 @@ def import_workbook(xlsx_path: Path, json_path: Path) -> dict:
         "metasExecutivos": metas_exec,
         "unidadesRmr": unidades_rmr,
         "medicoesPendentes": medicoes,
+        "faturamentoInformakon": fat_informakon,
+        "inadimplenciaFechamento": inad_fechamento,
     }
     json_path.parent.mkdir(parents=True, exist_ok=True)
     json_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
