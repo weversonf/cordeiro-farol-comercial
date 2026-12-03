@@ -810,8 +810,9 @@
               <button type="button" class="rmr-subtab" data-rmr-tab="medicoes"><i class="ph ph-clipboard-text"></i> Medições Pendentes</button>
               <button type="button" class="rmr-subtab" data-rmr-tab="backlog"><i class="ph ph-hourglass-medium"></i> Backlog</button>
               <button type="button" class="rmr-subtab" data-rmr-tab="funil"><i class="ph ph-funnel"></i> Funil de Vendas</button>
-              <button type="button" class="rmr-subtab" data-rmr-tab="executivos"><i class="ph ph-users-three"></i> Executivos</button>
-              <button type="button" class="rmr-subtab" data-rmr-tab="perdidos"><i class="ph ph-x-circle"></i> Negócios Perdidos</button>
+              <button type="button" id="btnRmrResumoConversao" class="rmr-subtab" title="Abrir Resumo de Conversão por Consultor no Funil de Vendas"><i class="ph ph-arrows-left-right"></i> Resumo de Conversão <i class="ph ph-arrow-square-out" style="font-size:12px;opacity:.75;"></i></button>
+              <button type="button" class="rmr-subtab" data-rmr-tab="prazo-negociacao"><i class="ph ph-clock-countdown"></i> Prazo Médio de Negociação</button>
+              <button type="button" class="rmr-subtab" data-rmr-tab="novos-clientes"><i class="ph ph-user-plus"></i> Novos Clientes Convertidos</button>
               <button type="button" class="rmr-subtab" data-rmr-tab="margem"><i class="ph ph-percent"></i> Margem de Contribuição</button>
               <button type="button" class="rmr-subtab" data-rmr-tab="clientes" style="display:none;"><i class="ph ph-buildings"></i> Contratos &amp; Clientes</button>
               <a href="https://cordeiro-nps.vercel.app/" target="_blank" rel="noopener noreferrer" class="rmr-subtab" style="text-decoration:none;"><i class="ph ph-smiley"></i> Pesquisa NPS <i class="ph ph-arrow-square-out" style="font-size:12px;opacity:.75;"></i></a>
@@ -836,9 +837,8 @@
                   <span id="rmrKpiExecBacklogSub" class="kpi-note">—</span>
                 </article>
                 <article class="kpi-card">
-                  <span class="kpi-label">Funil de Vendas (Bitrix)</span>
+                  <span class="kpi-label">Funil de Vendas (Quente + Curto Prazo)</span>
                   <strong id="rmrKpiExecFunil" class="kpi-value">—</strong>
-                  <span id="rmrKpiExecFunilSub" class="kpi-note">—</span>
                 </article>
               </div>
               <div style="display:none;">
@@ -906,22 +906,20 @@
               <div class="reports-grid">
                 <article class="report-panel wide">
                   <div class="report-panel-header">
-                    <h3>Metas vs Realizado por Unidade (ZI0/ZI1 · Alvo Comercial)</h3>
-                    <span class="report-panel-tag">Mês Ref · YTD · Anual</span>
+                    <h3>Metas vs Realizado por Unidade</h3>
+                    <span class="report-panel-tag">Mês Ref · YTD · Backlog Proj. + Entregue</span>
                   </div>
                   <div class="table-responsive">
                     <table class="contracts-table">
                       <thead>
                         <tr>
                           <th>Unidade</th>
+                          <th class="num">Meta</th>
                           <th class="num">Realizado Mês</th>
-                          <th class="num">Meta Mês</th>
                           <th class="num">Ating. Mês</th>
-                          <th class="num">Realizado YTD</th>
                           <th class="num">Meta YTD</th>
-                          <th class="num">Ating. YTD</th>
-                          <th class="num">Meta Anual</th>
-                          <th class="num">Run-Rate Anual</th>
+                          <th class="num">Realizado YTD</th>
+                          <th class="num">Backlog Proj. + Entregue</th>
                         </tr>
                       </thead>
                       <tbody id="tbodyRmrMetasUnidades"></tbody>
@@ -932,27 +930,21 @@
 
                 <article class="report-panel wide">
                   <div class="report-panel-header">
-                    <h3>Desempenho por Executivo (Meta Mensal + Alvo Anual)</h3>
-                    <span class="report-panel-tag">Planilha Editável RMR + DW (dim_meta_vendedores)</span>
+                    <h3>Meta Anual, Realizado YTD e Backlog do Mês Seguinte</h3>
+                    <span class="report-panel-tag">Visão Anual &amp; Carteira Contratada</span>
                   </div>
                   <div class="table-responsive">
-                    <table id="tableRmrMetasExecutivos" class="contracts-table">
+                    <table class="contracts-table">
                       <thead>
                         <tr>
-                          <th>Executivo</th>
-                          <th>Unidade Ref.</th>
-                          <th class="num">Realizado Mês</th>
-                          <th class="num">Meta Mês</th>
-                          <th class="num">Ating. Mês</th>
+                          <th>Unidade</th>
+                          <th class="num">Meta Anual</th>
                           <th class="num">Realizado YTD</th>
-                          <th class="num">Alvo / Meta YTD</th>
-                          <th class="num">Ating. YTD</th>
-                          <th class="num">Alvo Anual</th>
-                          <th class="num">Gap Anual</th>
-                          <th class="num">NFs / Clientes</th>
+                          <th class="num" id="thRmrBacklogSeguinte">Backlog mês seguinte</th>
                         </tr>
                       </thead>
-                      <tbody id="tbodyRmrMetasExecutivos"></tbody>
+                      <tbody id="tbodyRmrMetasAnualBacklog"></tbody>
+                      <tfoot id="tfootRmrMetasAnualBacklog"></tfoot>
                     </table>
                   </div>
                 </article>
@@ -1452,21 +1444,6 @@
                   <strong id="rmrFunilAbertoPond" class="kpi-value">—</strong>
                   <span id="rmrFunilJanelaAno" class="kpi-note">—</span>
                 </article>
-                <article class="kpi-card">
-                  <span class="kpi-label">Taxa de Conversão</span>
-                  <strong id="rmrFunilConv" class="kpi-value">—</strong>
-                  <span id="rmrFunilConvBruta" class="kpi-note">—</span>
-                </article>
-                <article class="kpi-card" id="rmrCardGanhosAction" style="cursor:pointer;" title="Clique para ver Principais Negócios Ganhos">
-                  <span class="kpi-label">Negócios Ganhos <i class="ph ph-arrow-up-right" style="color:#16a34a;"></i></span>
-                  <strong id="rmrFunilGanhosVal" class="kpi-value">—</strong>
-                  <span id="rmrFunilGanhosQtd" class="kpi-note">—</span>
-                </article>
-                <article class="kpi-card" id="rmrCardPerdidosAction" style="cursor:pointer;" title="Clique para abrir a aba Negócios Perdidos">
-                  <span class="kpi-label">Negócios Perdidos <i class="ph ph-arrow-down-right" style="color:#dc2626;"></i></span>
-                  <strong id="rmrFunilCardPerdidosVal" class="kpi-value">—</strong>
-                  <span id="rmrFunilCardPerdidosQtd" class="kpi-note">—</span>
-                </article>
               </div>
               <div class="reports-grid">
                 <article class="report-panel">
@@ -1504,56 +1481,159 @@
               </div>
             </div>
 
-            <!-- Aba Executivos (Contratos Protheus x Funil CRM x Equipamentos) -->
-            <div id="rmrPanelExecutivos" class="rmr-panel-section">
-              <div class="report-status-banner is-info" style="margin-bottom:14px;">
-                <i class="ph ph-info"></i>
-                <div>
-                  <strong>Visão por Executivo (Protheus × Bitrix24):</strong>
-                  Exibe o saldo em <strong>Contratos Vigentes (Protheus)</strong> e em <strong>Funil de Vendas (CRM)</strong>. Clique no <strong>+</strong> de cada executivo para detalhar os <strong>Equipamentos / Produtos</strong>.
-                </div>
-              </div>
+            <!-- Aba Prazo Médio de Negociação -->
+            <div id="rmrPanelPrazoNegociacao" class="rmr-panel-section">
               <div class="reports-kpis">
                 <article class="kpi-card highlight">
-                  <span class="kpi-label">Em Contratos (Protheus)</span>
-                  <strong id="rmrExecTotContratos" class="kpi-value">—</strong>
-                  <span id="rmrExecTotContratosPct" class="kpi-note">—</span>
+                  <span class="kpi-label">Prazo Médio (Ganhos YTD)</span>
+                  <strong id="rmrPrazoGanhosYtd" class="kpi-value">—</strong>
+                  <span id="rmrPrazoGanhosYtdSub" class="kpi-note">—</span>
                 </article>
                 <article class="kpi-card">
-                  <span class="kpi-label">Em Funil (CRM Bitrix)</span>
-                  <strong id="rmrExecTotFunil" class="kpi-value">—</strong>
-                  <span id="rmrExecTotFunilPct" class="kpi-note">—</span>
+                  <span class="kpi-label">Prazo Médio (Ganhos Mês Ref.)</span>
+                  <strong id="rmrPrazoGanhosMes" class="kpi-value">—</strong>
+                  <span id="rmrPrazoGanhosMesSub" class="kpi-note">—</span>
                 </article>
                 <article class="kpi-card">
-                  <span class="kpi-label">Total Sob Gestão</span>
-                  <strong id="rmrExecTotGeral" class="kpi-value">—</strong>
-                  <span class="kpi-note">Contratos Vigentes + Funil Aberto</span>
+                  <span class="kpi-label">Prazo Médio (Perdidos YTD)</span>
+                  <strong id="rmrPrazoPerdidosYtd" class="kpi-value">—</strong>
+                  <span id="rmrPrazoPerdidosYtdSub" class="kpi-note">—</span>
+                </article>
+                <article class="kpi-card">
+                  <span class="kpi-label">Aging Pipeline Aberto</span>
+                  <strong id="rmrPrazoAberto" class="kpi-value">—</strong>
+                  <span id="rmrPrazoAbertoSub" class="kpi-note">—</span>
                 </article>
               </div>
               <div class="reports-grid">
-                <article class="report-panel wide">
+                <article class="report-panel">
                   <div class="report-panel-header">
-                    <h3>Executivos: Contratos (Protheus) × Funil (CRM) × Equipamentos</h3>
-                    <span class="report-panel-tag">Clique no + para detalhar equipamentos</span>
+                    <h3>Prazo Médio por Unidade</h3>
+                    <span class="report-panel-tag">Ciclo CRM (Criação → Fechamento)</span>
+                  </div>
+                  <div class="table-responsive">
+                    <table class="contracts-table">
+                      <thead>
+                        <tr>
+                          <th>Unidade</th>
+                          <th class="num">Ganhos</th>
+                          <th class="num">Média Ganhos</th>
+                          <th class="num">Perdidos</th>
+                          <th class="num">Média Perdidos</th>
+                          <th class="num">Abertos</th>
+                          <th class="num">Aging Aberto</th>
+                        </tr>
+                      </thead>
+                      <tbody id="tbodyRmrPrazoUnidades"></tbody>
+                    </table>
+                  </div>
+                </article>
+                <article class="report-panel">
+                  <div class="report-panel-header">
+                    <h3>Prazo Médio por Executivo (Ganhos YTD)</h3>
+                    <span class="report-panel-tag">Bitrix24</span>
                   </div>
                   <div class="table-responsive">
                     <table class="contracts-table">
                       <thead>
                         <tr>
                           <th>Executivo</th>
-                          <th class="num">Contratos (Protheus R$)</th>
-                          <th class="num">% Contratos</th>
-                          <th class="num">Funil (CRM R$)</th>
-                          <th class="num">% Funil</th>
-                          <th class="num">Total Sob Gestão</th>
+                          <th class="num">Qtd. Ganhos</th>
+                          <th class="num">Prazo Médio</th>
+                          <th class="num">Valor Ganho</th>
                         </tr>
                       </thead>
-                      <tbody id="tbodyRmrExecutivosFunil"></tbody>
+                      <tbody id="tbodyRmrPrazoExecutivos"></tbody>
+                    </table>
+                  </div>
+                </article>
+                <article class="report-panel wide">
+                  <div class="report-panel-header">
+                    <h3>Negócios Ganhos no Ano (Ciclo de Negociação)</h3>
+                    <span class="report-panel-tag">Top 30 por Valor</span>
+                  </div>
+                  <div class="table-responsive">
+                    <table class="contracts-table">
+                      <thead>
+                        <tr>
+                          <th>Negócio</th>
+                          <th>Cliente</th>
+                          <th>Unidade</th>
+                          <th>Executivo</th>
+                          <th>Criação</th>
+                          <th>Fechamento</th>
+                          <th class="num">Ciclo</th>
+                          <th class="num">Valor</th>
+                        </tr>
+                      </thead>
+                      <tbody id="tbodyRmrPrazoNegocios"></tbody>
                     </table>
                   </div>
                 </article>
               </div>
             </div>
+
+            <!-- Aba Novos Clientes Convertidos -->
+            <div id="rmrPanelNovosClientes" class="rmr-panel-section">
+              <div class="reports-kpis">
+                <article class="kpi-card highlight">
+                  <span class="kpi-label">Novos Clientes (YTD)</span>
+                  <strong id="rmrNovosYtdQtd" class="kpi-value">—</strong>
+                  <span id="rmrNovosYtdFat" class="kpi-note">—</span>
+                </article>
+                <article class="kpi-card">
+                  <span class="kpi-label">Novos no Mês Ref.</span>
+                  <strong id="rmrNovosMesQtd" class="kpi-value">—</strong>
+                  <span id="rmrNovosMesFat" class="kpi-note">—</span>
+                </article>
+              </div>
+              <div class="reports-grid">
+                <article class="report-panel">
+                  <div class="report-panel-header">
+                    <h3>Novos Clientes por Unidade</h3>
+                    <span class="report-panel-tag">Sem faturamento nos 12 meses anteriores</span>
+                  </div>
+                  <div class="table-responsive">
+                    <table class="contracts-table">
+                      <thead>
+                        <tr>
+                          <th>Unidade</th>
+                          <th class="num">Novos Mês</th>
+                          <th class="num">Faturado Mês</th>
+                          <th class="num">Novos YTD</th>
+                          <th class="num">Faturado YTD</th>
+                        </tr>
+                      </thead>
+                      <tbody id="tbodyRmrNovosUnidades"></tbody>
+                    </table>
+                  </div>
+                </article>
+                <article class="report-panel wide">
+                  <div class="report-panel-header">
+                    <h3>Detalhamento de Novos Clientes Convertidos</h3>
+                    <span class="report-panel-tag">Protheus SD2010 (1ª NF no período)</span>
+                  </div>
+                  <div class="table-responsive">
+                    <table class="contracts-table">
+                      <thead>
+                        <tr>
+                          <th>Cliente</th>
+                          <th>Unidade</th>
+                          <th>Executivo</th>
+                          <th>Tipo</th>
+                          <th>1ª NF no Ano</th>
+                          <th class="num">Faturado Mês</th>
+                          <th class="num">Faturado YTD</th>
+                          <th class="num">NFs YTD</th>
+                        </tr>
+                      </thead>
+                      <tbody id="tbodyRmrNovosClientes"></tbody>
+                    </table>
+                  </div>
+                </article>
+              </div>
+            </div>
+
             <!-- Aba Negócios Perdidos (Slide 8) -->
             <div id="rmrPanelPerdidos" class="rmr-panel-section">
               <div class="report-status-banner is-info" style="margin-bottom:14px;">
@@ -1779,21 +1859,6 @@
                   <span class="kpi-label">Negócios Quentes <i class="ph ph-funnel"></i></span>
                   <strong id="rmrFunilAbertoPond" class="kpi-value">—</strong>
                   <span id="rmrFunilJanelaAno" class="kpi-note">—</span>
-                </article>
-                <article class="kpi-card">
-                  <span class="kpi-label">Taxa de Conversão</span>
-                  <strong id="rmrFunilConv" class="kpi-value">—</strong>
-                  <span id="rmrFunilConvBruta" class="kpi-note">—</span>
-                </article>
-                <article class="kpi-card" id="rmrCardGanhosAction" style="cursor:pointer;" title="Clique para ver Principais Negócios Ganhos">
-                  <span class="kpi-label">Negócios Ganhos <i class="ph ph-arrow-up-right" style="color:#16a34a;"></i></span>
-                  <strong id="rmrFunilGanhosVal" class="kpi-value">—</strong>
-                  <span id="rmrFunilGanhosQtd" class="kpi-note">—</span>
-                </article>
-                <article class="kpi-card" id="rmrCardPerdidosAction" style="cursor:pointer;" title="Clique para abrir a aba Negócios Perdidos">
-                  <span class="kpi-label">Negócios Perdidos <i class="ph ph-arrow-down-right" style="color:#dc2626;"></i></span>
-                  <strong id="rmrFunilCardPerdidosVal" class="kpi-value">—</strong>
-                  <span id="rmrFunilCardPerdidosQtd" class="kpi-note">—</span>
                 </article>
               </div>
               <div class="reports-grid">
@@ -2454,6 +2519,8 @@
                           <th class="num">Ating. Mês</th>
                           <th class="num">Faturado YTD</th>
                           <th class="num">Meta YTD</th>
+                          <th class="num">Alvo Anual</th>
+                          <th class="num">Gap Anual</th>
                           <th class="num">Cobertura A/B</th>
                           <th class="num">Medições Pend.</th>
                         </tr>

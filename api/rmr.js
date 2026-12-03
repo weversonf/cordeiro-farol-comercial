@@ -33,6 +33,22 @@ function loadRmrBaseOficial() {
 
 const EXPURGO_UNIDADES_SET = new Set(['CM Máquinas', 'Central ADM', 'Metalmecânica', 'Outras / Controladoria']);
 
+const ORDEM_UNIDADES_RMR = ['Complexo', 'Norte', 'Pecém', 'Transportes', 'Wind', 'Engenharia'];
+
+function getUnitOrderIndex(unidade) {
+  const idx = ORDEM_UNIDADES_RMR.indexOf(String(unidade || '').trim());
+  return idx === -1 ? 999 : idx;
+}
+
+function sortByUnitOrder(list, key = 'unidade') {
+  return [...(list || [])].sort((a, b) => {
+    const ia = getUnitOrderIndex(a?.[key]);
+    const ib = getUnitOrderIndex(b?.[key]);
+    if (ia !== ib) return ia - ib;
+    return String(a?.[key] || '').localeCompare(String(b?.[key] || ''), 'pt-BR');
+  });
+}
+
 let cacheBitrixTempC4 = { ts: 0, map: {} };
 async function getBitrixTemperaturasC4() {
   const agora = Date.now();
@@ -1382,42 +1398,54 @@ function isExecutivoComercialOficial(nome) {
       unidClientesMap.Engenharia.sort((a, b) => b.valorYtd - a.valorYtd);
     }
 
-    const unidadesComparativo = Array.from(allUnits)
-      .filter(unidade => UNIDADES_COMERCIAIS_OFICIAIS.has(unidade))
-      .map(unidade => {
-      const f = fatUnitMap[unidade];
-      const planMes = !incluirExpurgos ? unidPlanilhaMesMap[mesRefIso]?.[unidade] : null;
-      const mesesMeta = metaPorUnidadeMes[unidade] || {};
-      const metaMes = mesesMeta[mesRefIso]?.alvo || 0;
-      let metaYtd = 0;
-      for (let m = 1; m <= month; m++) {
-        const k = `${year}-${String(m).padStart(2, '0')}`;
-        metaYtd += mesesMeta[k]?.alvo || 0;
-      }
-      const metaAnual = metaUnidadeAnualMap[unidade] || 0;
-      const realizadoMes = planMes?.realizadoOficial !== null && planMes?.realizadoOficial !== undefined
-        ? toNumber(planMes.realizadoOficial)
-        : toNumber(f?.realizado_mes);
-      const realizadoYtd = calcRealizadoYtdUnidade(unidade, f?.realizado_ytd);
-      const runRateAnual = month > 0 ? (realizadoYtd / month) * 12 : realizadoYtd;
-      return {
-        unidade,
-        isExpurgoUnidade: EXPURGO_UNIDADES_SET.has(unidade),
-        realizadoMes,
-        metaMes,
-        atingimentoMesPct: metaMes > 0 ? (realizadoMes / metaMes) * 100 : null,
-        realizadoYtd,
-        metaYtd,
-        atingimentoYtdPct: metaYtd > 0 ? (realizadoYtd / metaYtd) * 100 : null,
-        gapYtd: realizadoYtd - metaYtd,
-        metaAnual,
-        atingimentoAnualPct: metaAnual > 0 ? (realizadoYtd / metaAnual) * 100 : null,
-        gapAnual: realizadoYtd - metaAnual,
-        runRateAnual,
-        qtdNfsYtd: Number(f?.qtd_nfs_ytd || 0),
-        clientes: unidClientesMap[unidade] || []
-      };
-    }).sort((a, b) => (b.realizadoYtd + b.metaAnual) - (a.realizadoYtd + a.metaAnual));
+    const nextMesIso = month < 12 ? `${year}-${String(month + 1).padStart(2, '0')}` : `${year + 1}-01`;
+
+    const unidadesComparativo = sortByUnitOrder(
+      Array.from(allUnits)
+        .filter(unidade => UNIDADES_COMERCIAIS_OFICIAIS.has(unidade))
+        .map(unidade => {
+        const f = fatUnitMap[unidade];
+        const planMes = !incluirExpurgos ? unidPlanilhaMesMap[mesRefIso]?.[unidade] : null;
+        const planNextMes = !incluirExpurgos ? unidPlanilhaMesMap[nextMesIso]?.[unidade] : null;
+        const mesesMeta = metaPorUnidadeMes[unidade] || {};
+        const metaMes = mesesMeta[mesRefIso]?.alvo || 0;
+        let metaYtd = 0;
+        for (let m = 1; m <= month; m++) {
+          const k = `${year}-${String(m).padStart(2, '0')}`;
+          metaYtd += mesesMeta[k]?.alvo || 0;
+        }
+        const metaAnual = metaUnidadeAnualMap[unidade] || 0;
+        const realizadoMes = planMes?.realizadoOficial !== null && planMes?.realizadoOficial !== undefined
+          ? toNumber(planMes.realizadoOficial)
+          : toNumber(f?.realizado_mes);
+        const realizadoYtd = calcRealizadoYtdUnidade(unidade, f?.realizado_ytd);
+        const backlogMes = toNumber(planMes?.backlogContratado);
+        const backlogProjetadoMaisEntregue = realizadoMes + backlogMes;
+        const backlogMesSeguinte = toNumber(planNextMes?.backlogContratado);
+        const runRateAnual = month > 0 ? (realizadoYtd / month) * 12 : realizadoYtd;
+        return {
+          unidade,
+          isExpurgoUnidade: EXPURGO_UNIDADES_SET.has(unidade),
+          realizadoMes,
+          metaMes,
+          atingimentoMesPct: metaMes > 0 ? (realizadoMes / metaMes) * 100 : null,
+          realizadoYtd,
+          metaYtd,
+          atingimentoYtdPct: metaYtd > 0 ? (realizadoYtd / metaYtd) * 100 : null,
+          gapYtd: realizadoYtd - metaYtd,
+          metaAnual,
+          atingimentoAnualPct: metaAnual > 0 ? (realizadoYtd / metaAnual) * 100 : null,
+          gapAnual: realizadoYtd - metaAnual,
+          backlogMes,
+          backlogProjetadoMaisEntregue,
+          backlogMesSeguinte,
+          runRateAnual,
+          qtdNfsYtd: Number(f?.qtd_nfs_ytd || 0),
+          clientes: unidClientesMap[unidade] || []
+        };
+      }),
+      'unidade'
+    );
 
     // Garante consistência total entre o YTD Executivo e a soma das Unidades Oficiais
     const ytdUnidadesTotal = unidadesComparativo.reduce((s, u) => s + u.realizadoYtd, 0);
@@ -1712,6 +1740,8 @@ function isExecutivoComercialOficial(nome) {
     let pipelineCurtoAnoPonderado = 0;
     let negociosQuentesQtd = 0;
     let negociosQuentesBruto = 0;
+    let quenteCurtoPrazoQtd = 0;
+    let quenteCurtoPrazoBruto = 0;
     const pipelinePorEtapaMap = {};
     const pipelinePorUnidadeMap = {};
     const tempLabels = {
@@ -1749,6 +1779,10 @@ function isExecutivoComercialOficial(nome) {
       if (tempKey === 'quente') {
         negociosQuentesQtd += 1;
         negociosQuentesBruto += val;
+        if (String(deal.stage_id || '') === 'C19:PREPAYMENT_INVOIC') {
+          quenteCurtoPrazoQtd += 1;
+          quenteCurtoPrazoBruto += val;
+        }
       }
       if (dentroDoAno) {
         pipelineCurtoAnoBruto += val;
@@ -1881,7 +1915,7 @@ function isExecutivoComercialOficial(nome) {
       funilUnidMesPondMap[u][m] = (funilUnidMesPondMap[u][m] || 0) + val * peso;
     }
 
-    const cenarioBacklogFunilUnidades = Array.from(UNIDADES_COMERCIAIS_OFICIAIS).map(unidade => {
+    const cenarioBacklogFunilUnidades = sortByUnitOrder(Array.from(UNIDADES_COMERCIAIS_OFICIAIS).map(unidade => {
       const f = fatUnitMap[unidade];
       const planMes = !incluirExpurgos ? unidPlanilhaMesMap[mesRefIso]?.[unidade] : null;
       const metaMes = metaPorUnidadeMes[unidade]?.[mesRefIso]?.alvo || 0;
@@ -1941,7 +1975,7 @@ function isExecutivoComercialOficial(nome) {
         gapResidualBruto,
         gapResidualPonderado
       };
-    });
+    }), 'unidade');
 
     const projecoes = {
       mesesFechados: mesesFechadosCount,
@@ -1958,17 +1992,19 @@ function isExecutivoComercialOficial(nome) {
         ponderadoTotal: pipelinePonderadoTotal,
         negociosQuentesQtd,
         negociosQuentesBruto,
+        quenteCurtoPrazoQtd,
+        quenteCurtoPrazoBruto,
         janelaAnoBruto: pipelineCurtoAnoBruto,
         janelaAnoPonderado: pipelineCurtoAnoPonderado,
         porEtapa: Object.values(pipelinePorEtapaMap).sort((a, b) => b.valorPonderado - a.valorPonderado),
         porTemperatura: ['quente', 'morno', 'frio', 'sem_temperatura']
           .map(k => pipelinePorTempMap[k])
           .filter(t => t.temperatura !== 'sem_temperatura' || t.qtd > 0),
-        porUnidade: Object.values(pipelinePorUnidadeMap).sort((a, b) => b.valorPonderado - a.valorPonderado).slice(0, 12),
+        porUnidade: sortByUnitOrder(Object.values(pipelinePorUnidadeMap), 'unidade').slice(0, 12),
         porUnidadePorTemperatura: Object.fromEntries(
           Object.entries(pipelineUnidadesPorTempMap).map(([k, uMap]) => [
             k,
-            Object.values(uMap).sort((a, b) => b.valorBruto - a.valorBruto).slice(0, 12)
+            sortByUnitOrder(Object.values(uMap), 'unidade').slice(0, 12)
           ])
         ),
         negociosAbertos: negociosAbertosLista.sort((a, b) => b.valor - a.valor)
@@ -2359,6 +2395,233 @@ function isExecutivoComercialOficial(nome) {
       console.warn('Falha ao consultar Margem de Contribuição:', eMargem.message);
     }
 
+    // --- Montagem 9: Prazo Médio de Negociação & Novos Clientes Convertidos ---
+    let prazoNegociacao = {
+      resumo: {
+        mediaDiasGanhosYtd: null,
+        qtdGanhosYtd: 0,
+        mediaDiasGanhosMes: null,
+        qtdGanhosMes: 0,
+        mediaDiasPerdidosYtd: null,
+        qtdPerdidosYtd: 0,
+        mediaDiasAberto: null,
+        qtdAberto: 0
+      },
+      porUnidade: [],
+      porExecutivo: [],
+      negocios: []
+    };
+
+    if (permBitrixDeal.canSelect) {
+      try {
+        const unitSql = normalizeDealUnitSql('d', 'uf');
+        const oppSql = safeNumericDealSql('d."OPPORTUNITY"');
+        const prazoRes = await pool.query(`
+          SELECT
+            d."ID"::text AS id,
+            d."STAGE_SEMANTIC_ID"::text AS semantic_id,
+            COALESCE(NULLIF(TRIM(d."TITLE"), ''), 'Sem título') AS negocio,
+            COALESCE(NULLIF(TRIM(c."TITLE"), ''), 'Cliente não identificado') AS cliente,
+            COALESCE(NULLIF(TRIM(CONCAT(u."NAME", ' ', COALESCE(u."LAST_NAME", ''))), ''), 'Sem executivo') AS executivo,
+            ${unitSql} AS unidade,
+            ${oppSql} AS valor,
+            LEFT(COALESCE(d."DATE_CREATE"::text, ''), 10) AS data_criacao,
+            LEFT(COALESCE(d."CLOSEDATE"::text, d."MOVED_TIME"::text, ''), 10) AS data_fechamento,
+            GREATEST(0, (COALESCE(d."CLOSEDATE"::date, d."MOVED_TIME"::date, CURRENT_DATE) - d."DATE_CREATE"::date))::int AS dias_negociacao
+          FROM stage_bitrix.b_crm_deal d
+          LEFT JOIN stage_bitrix.b_crm_deal_uf uf ON uf."ID"::text = d."ID"::text
+          LEFT JOIN stage_bitrix.b_user u ON u."ID"::text = d."ASSIGNED_BY_ID"::text
+          LEFT JOIN stage_bitrix.b_crm_company c ON c."ID"::text = d."COMPANY_ID"::text
+          WHERE d."CATEGORY_ID" IN ('4', '19')
+            AND d."DATE_CREATE" IS NOT NULL
+            AND COALESCE(d."TITLE", '') NOT ILIKE '%ORÇAMENTO ORIENTATIVO%'
+            AND COALESCE(d."TITLE", '') NOT ILIKE '%ORCAMENTO ORIENTATIVO%'
+            AND (
+              (d."STAGE_SEMANTIC_ID" IN ('S', 'F') AND LEFT(COALESCE(d."CLOSEDATE"::text, d."MOVED_TIME"::text, ''), 4) = $1)
+              OR (d."STAGE_SEMANTIC_ID" = 'P' AND d."CATEGORY_ID" = '19')
+            )
+            AND TRIM(CONCAT(COALESCE(u."NAME", ''), ' ', COALESCE(u."LAST_NAME", ''))) NOT ILIKE '%Weverson%'
+        `, [String(year)]);
+
+        const dealsPrazo = prazoRes.rows || [];
+        const ganhosYtd = dealsPrazo.filter(r => r.semantic_id === 'S' && String(r.data_fechamento || '').slice(0, 7) <= mesRefIso);
+        const ganhosMes = ganhosYtd.filter(r => String(r.data_fechamento || '').slice(0, 7) === mesRefIso);
+        const perdidosYtd = dealsPrazo.filter(r => r.semantic_id === 'F' && String(r.data_fechamento || '').slice(0, 7) <= mesRefIso);
+        const abertos = dealsPrazo.filter(r => r.semantic_id === 'P');
+
+        const avgDias = arr => (arr.length ? arr.reduce((s, r) => s + Number(r.dias_negociacao || 0), 0) / arr.length : null);
+
+        const porUnidadeMap = {};
+        for (const u of ORDEM_UNIDADES_RMR) {
+          porUnidadeMap[u] = { unidade: u, qtdGanhos: 0, somaDiasGanhos: 0, qtdPerdidos: 0, somaDiasPerdidos: 0, qtdAbertos: 0, somaDiasAbertos: 0, valorGanhos: 0 };
+        }
+        for (const r of [...ganhosYtd, ...perdidosYtd, ...abertos]) {
+          const u = r.unidade || 'Não informado';
+          if (!porUnidadeMap[u]) {
+            porUnidadeMap[u] = { unidade: u, qtdGanhos: 0, somaDiasGanhos: 0, qtdPerdidos: 0, somaDiasPerdidos: 0, qtdAbertos: 0, somaDiasAbertos: 0, valorGanhos: 0 };
+          }
+          const d = Number(r.dias_negociacao || 0);
+          if (r.semantic_id === 'S') {
+            porUnidadeMap[u].qtdGanhos += 1;
+            porUnidadeMap[u].somaDiasGanhos += d;
+            porUnidadeMap[u].valorGanhos += toNumber(r.valor);
+          } else if (r.semantic_id === 'F') {
+            porUnidadeMap[u].qtdPerdidos += 1;
+            porUnidadeMap[u].somaDiasPerdidos += d;
+          } else {
+            porUnidadeMap[u].qtdAbertos += 1;
+            porUnidadeMap[u].somaDiasAbertos += d;
+          }
+        }
+
+        const porExecMap = {};
+        for (const r of ganhosYtd) {
+          const ex = r.executivo || 'Sem executivo';
+          if (!porExecMap[ex]) porExecMap[ex] = { executivo: ex, qtdGanhos: 0, somaDias: 0, valorGanhos: 0 };
+          porExecMap[ex].qtdGanhos += 1;
+          porExecMap[ex].somaDias += Number(r.dias_negociacao || 0);
+          porExecMap[ex].valorGanhos += toNumber(r.valor);
+        }
+
+        prazoNegociacao = {
+          resumo: {
+            mediaDiasGanhosYtd: avgDias(ganhosYtd),
+            qtdGanhosYtd: ganhosYtd.length,
+            mediaDiasGanhosMes: avgDias(ganhosMes),
+            qtdGanhosMes: ganhosMes.length,
+            mediaDiasPerdidosYtd: avgDias(perdidosYtd),
+            qtdPerdidosYtd: perdidosYtd.length,
+            mediaDiasAberto: avgDias(abertos),
+            qtdAberto: abertos.length
+          },
+          porUnidade: sortByUnitOrder(Object.values(porUnidadeMap), 'unidade').map(u => ({
+            unidade: u.unidade,
+            qtdGanhos: u.qtdGanhos,
+            mediaDiasGanhos: u.qtdGanhos > 0 ? u.somaDiasGanhos / u.qtdGanhos : null,
+            qtdPerdidos: u.qtdPerdidos,
+            mediaDiasPerdidos: u.qtdPerdidos > 0 ? u.somaDiasPerdidos / u.qtdPerdidos : null,
+            qtdAbertos: u.qtdAbertos,
+            mediaDiasAbertos: u.qtdAbertos > 0 ? u.somaDiasAbertos / u.qtdAbertos : null,
+            valorGanhos: u.valorGanhos
+          })),
+          porExecutivo: Object.values(porExecMap)
+            .map(e => ({
+              executivo: e.executivo,
+              qtdGanhos: e.qtdGanhos,
+              mediaDiasGanhos: e.qtdGanhos > 0 ? e.somaDias / e.qtdGanhos : null,
+              valorGanhos: e.valorGanhos
+            }))
+            .sort((a, b) => b.qtdGanhos - a.qtdGanhos || (a.mediaDiasGanhos || 0) - (b.mediaDiasGanhos || 0)),
+          negocios: ganhosYtd
+            .sort((a, b) => toNumber(b.valor) - toNumber(a.valor))
+            .slice(0, 30)
+            .map(r => ({
+              id: r.id,
+              negocio: r.negocio,
+              cliente: r.cliente,
+              executivo: r.executivo,
+              unidade: r.unidade,
+              valor: toNumber(r.valor),
+              dataCriacao: r.data_criacao,
+              dataFechamento: r.data_fechamento,
+              diasNegociacao: Number(r.dias_negociacao || 0)
+            }))
+        };
+      } catch (ePrazo) {
+        console.warn('Falha ao consultar Prazo Médio de Negociação:', ePrazo.message);
+      }
+    }
+
+    let novosClientes = {
+      resumo: { qtdYtd: 0, faturamentoYtd: 0, qtdMes: 0, faturamentoMes: 0 },
+      porUnidade: [],
+      clientes: []
+    };
+    try {
+      const lookbackStart = `${year - 2}-01-01`;
+      const mesRefEndExcl = month < 12 ? `${year}-${String(month + 1).padStart(2, '0')}-01` : `${year + 1}-01-01`;
+      const novosRes = await pool.query(`
+        ${baseCte},
+        cli_agg AS (
+          SELECT
+            cliente,
+            MIN(emissao) FILTER (WHERE emissao >= $3 AND emissao < $2 AND (NOT is_expurgo OR $4::boolean)) AS primeira_emissao_ano,
+            MAX(emissao) FILTER (WHERE emissao < $3 AND (NOT is_expurgo OR $4::boolean)) AS ultima_antes_ano,
+            COALESCE(SUM(CASE WHEN mes_iso = $5 AND (NOT is_expurgo OR $4::boolean) THEN valor_total ELSE 0 END), 0) AS fat_mes,
+            COALESCE(SUM(CASE WHEN emissao >= $3 AND emissao < $2 AND (NOT is_expurgo OR $4::boolean) THEN valor_total ELSE 0 END), 0) AS fat_ytd,
+            COUNT(DISTINCT CASE WHEN emissao >= $3 AND emissao < $2 AND (NOT is_expurgo OR $4::boolean) THEN (cod_filial || '-' || numero_documento || '-' || serie) END)::int AS qtd_nfs_ytd,
+            MAX(unidade) FILTER (WHERE emissao >= $3 AND emissao < $2) AS unidade,
+            MAX(executivo) FILTER (WHERE emissao >= $3 AND emissao < $2) AS executivo
+          FROM faturamento_base
+          GROUP BY 1
+        )
+        SELECT
+          cliente,
+          unidade,
+          executivo,
+          TO_CHAR(primeira_emissao_ano, 'YYYY-MM-DD') AS primeira_emissao_ano,
+          TO_CHAR(ultima_antes_ano, 'YYYY-MM-DD') AS ultima_antes_ano,
+          fat_mes,
+          fat_ytd,
+          qtd_nfs_ytd
+        FROM cli_agg
+        WHERE primeira_emissao_ano IS NOT NULL
+          AND fat_ytd > 0
+          AND (
+            ultima_antes_ano IS NULL
+            OR ultima_antes_ano < (primeira_emissao_ano::date - INTERVAL '12 months')::date
+          )
+        ORDER BY fat_ytd DESC
+      `, [lookbackStart, mesRefEndExcl, yearStart, incluirExpurgos, mesRefIso]);
+
+      const rowsNovos = (novosRes.rows || []).map(r => {
+        const prim = String(r.primeira_emissao_ano || '').slice(0, 10);
+        const un = r.unidade || 'Não informado';
+        return {
+          cliente: r.cliente,
+          unidade: un,
+          executivo: r.executivo || 'Sem executivo',
+          primeiraEmissao: prim,
+          ultimaAntesAno: r.ultima_antes_ano ? String(r.ultima_antes_ano).slice(0, 10) : null,
+          tipo: r.ultima_antes_ano ? 'Reativado (>12m)' : 'Novo na Base',
+          noMesRef: prim.slice(0, 7) === mesRefIso,
+          fatMes: toNumber(r.fat_mes),
+          fatYtd: toNumber(r.fat_ytd),
+          qtdNfsYtd: Number(r.qtd_nfs_ytd || 0)
+        };
+      });
+
+      const novosUnidMap = {};
+      for (const u of ORDEM_UNIDADES_RMR) {
+        novosUnidMap[u] = { unidade: u, qtdYtd: 0, fatYtd: 0, qtdMes: 0, fatMes: 0 };
+      }
+      for (const c of rowsNovos) {
+        if (!novosUnidMap[c.unidade]) {
+          novosUnidMap[c.unidade] = { unidade: c.unidade, qtdYtd: 0, fatYtd: 0, qtdMes: 0, fatMes: 0 };
+        }
+        novosUnidMap[c.unidade].qtdYtd += 1;
+        novosUnidMap[c.unidade].fatYtd += c.fatYtd;
+        if (c.noMesRef) {
+          novosUnidMap[c.unidade].qtdMes += 1;
+          novosUnidMap[c.unidade].fatMes += c.fatMes;
+        }
+      }
+
+      const noMesList = rowsNovos.filter(c => c.noMesRef);
+      novosClientes = {
+        resumo: {
+          qtdYtd: rowsNovos.length,
+          faturamentoYtd: rowsNovos.reduce((s, c) => s + c.fatYtd, 0),
+          qtdMes: noMesList.length,
+          faturamentoMes: noMesList.reduce((s, c) => s + c.fatMes, 0)
+        },
+        porUnidade: sortByUnitOrder(Object.values(novosUnidMap), 'unidade'),
+        clientes: rowsNovos.slice(0, 60)
+      };
+    } catch (eNovos) {
+      console.warn('Falha ao consultar Novos Clientes Convertidos:', eNovos.message);
+    }
+
     return res.status(200).json({
       ok: true,
       geradoEm: new Date().toISOString(),
@@ -2396,7 +2659,9 @@ function isExecutivoComercialOficial(nome) {
       projecoes,
       funilPerdas,
       executivosFunilDetalhe,
-      margemContribuicao
+      margemContribuicao,
+      prazoNegociacao,
+      novosClientes
     });
   } catch (error) {
     console.error('Falha ao consultar painel RMR Comercial:', error);

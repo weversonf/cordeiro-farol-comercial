@@ -316,6 +316,10 @@
           const medDisplay = isInst
             ? '—'
             : (ex.medicoesQtd > 0 ? `<strong>${fmtMoeda(ex.medicoesValor)}</strong> <small style="color:#64748b">(${ex.medicoesQtd})</small>` : '—');
+          const metaAnualDisplay = (!isInst && ex.metaAnual > 0) ? fmtMoedaExata(ex.metaAnual) : '—';
+          const gapAnualDisplay = (!isInst && ex.gapAnual !== null && ex.gapAnual !== undefined)
+            ? `<span class="${ex.gapAnual < 0 ? 'text-neg' : 'text-pos'}">${fmtMoedaExata(ex.gapAnual)}</span>`
+            : '—';
 
           return `
             <tr class="exec-comp-row ${isInst ? 'is-institucional' : ''}" data-exec-cod="${esc(ex.codVendedor)}" ${titleAttr} style="${isInst ? 'background:rgba(241,245,249,0.7);' : ''}">
@@ -332,12 +336,14 @@
               <td class="num">${atingMesDisplay}</td>
               <td class="num">${fmtMoeda(ex.faturamentoYtd)}</td>
               <td class="num">${atingYtdDisplay}</td>
+              <td class="num">${metaAnualDisplay}</td>
+              <td class="num">${gapAnualDisplay}</td>
               <td class="num">${cobDisplay}</td>
               <td class="num">${medDisplay}</td>
             </tr>
           `;
         }).join('')
-      : '<tr><td colspan="9" class="contracts-empty">Sem dados para os executivos nesta competência.</td></tr>';
+      : '<tr><td colspan="11" class="contracts-empty">Sem dados para os executivos nesta competência.</td></tr>';
 
     tbody.querySelectorAll('.exec-comp-row[data-exec-cod]').forEach(row => {
       row.addEventListener('click', () => {

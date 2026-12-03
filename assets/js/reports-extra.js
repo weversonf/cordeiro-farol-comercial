@@ -133,8 +133,8 @@
       ].filter(Boolean).join(' ');
       return `
         <div class="${cls}" ${onClick ? `role="button" tabindex="0" data-mes-iso="${esc(item.mes)}"` : ''} title="${esc(tip)}">
-          <span class="monthly-chart-value">${val > 0 ? fmtMoeda(val) : '—'}</span>
           <div class="monthly-chart-bar monthly-dual-bar">
+            <span class="monthly-chart-value" style="bottom:calc(${hVal}% + 4px)">${val > 0 ? fmtMoeda(val) : '—'}</span>
             ${hMeta > 0 ? `<span class="bar-meta-line" style="bottom:${hMeta}%" title="Meta ${esc(fmtMoedaExata(meta))}"><em class="bar-meta-tag">${fmtMoeda(meta)}</em></span>` : ''}
             <span style="height:${hVal}%"></span>
           </div>
@@ -203,7 +203,8 @@
           backlog: 'rmrPanelBacklog',
           projecoes: 'rmrPanelProjecoes',
           funil: 'rmrPanelFunil',
-          executivos: 'rmrPanelExecutivos',
+          'prazo-negociacao': 'rmrPanelPrazoNegociacao',
+          'novos-clientes': 'rmrPanelNovosClientes',
           perdidos: 'rmrPanelPerdidos',
           margem: 'rmrPanelMargem',
           clientes: 'rmrPanelClientes'
@@ -410,12 +411,41 @@
         : 'Dados Protheus indisponíveis';
     }
 
+    const btnResumoConv = document.getElementById('btnRmrResumoConversao');
+    if (btnResumoConv && !btnResumoConv._bound) {
+      btnResumoConv._bound = true;
+      btnResumoConv.addEventListener('click', () => {
+        let targetUrl = 'https://cordeiro-funil-vendas.vercel.app/#slide=6';
+        try {
+          if (typeof window.getSSORedirectUrl === 'function') {
+            targetUrl = `${window.getSSORedirectUrl('funil')}&slide=6`;
+          } else {
+            const rawSess = localStorage.getItem('cordeiro_farol_session_v1');
+            if (rawSess) {
+              const u = JSON.parse(rawSess);
+              const payload = {
+                userId: u.id,
+                email: u.email,
+                nome: u.nome,
+                cargo: u.cargo,
+                perfil: u.permissoes?.funil?.perfil || 'Admin',
+                issuedAt: Date.now()
+              };
+              const token = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+              targetUrl = `https://cordeiro-funil-vendas.vercel.app#sso_token=${token}&slide=6`;
+            }
+          }
+        } catch (_) {}
+        window.open(targetUrl, '_blank', 'noopener,noreferrer');
+      });
+    }
+
     const pipeExec = d.projecoes?.pipelineAberto || {};
     const elExecFn = document.getElementById('rmrKpiExecFunil');
     if (elExecFn) {
-      elExecFn.textContent = fmtMoeda(pipeExec.brutoTotal);
-      document.getElementById('rmrKpiExecFunilSub').textContent =
-        `Ponderado: ${fmtMoeda(pipeExec.ponderadoTotal)} · ${fmtInt(pipeExec.qtdNegocios)} deals abertos`;
+      elExecFn.textContent = fmtMoeda(pipeExec.quenteCurtoPrazoBruto ?? pipeExec.brutoTotal);
+      const elExecFnSub = document.getElementById('rmrKpiExecFunilSub');
+      if (elExecFnSub) elExecFnSub.textContent = '';
     }
 
     const elInadFaixas = document.getElementById('rmrExecInadFaixas');
@@ -452,8 +482,9 @@
         ${esc(d.fontes?.observacaoReconciliacao || '')}
       </div>`;
 
+    const serieMensalFechada = (d.serieMensal || []).filter(r => r.fechado);
     document.getElementById('rmrSerieSub').textContent = `${ex.ano} · Barras = Faturamento Protheus · Linha = Meta Unidades (clique no mês para alternar)`;
-    renderMonthlyComparisonBars('rmrGraficoMensal', d.serieMensal || [], {
+    renderMonthlyComparisonBars('rmrGraficoMensal', serieMensalFechada, {
       activeMes: ex.mesReferencia,
       onClick: mesIso => {
         const pVal = `${Number(mesIso.slice(0, 4))}-${Number(mesIso.slice(-2))}`;
@@ -465,7 +496,7 @@
       }
     });
 
-    const serieMensal = d.serieMensal || [];
+    const serieMensal = serieMensalFechada;
     const tbodyMensal = document.getElementById('tbodyRmrMensal');
     tbodyMensal.innerHTML = serieMensal.map(r => {
       const mIdx = Number(r.mesNumero || 1) - 1;
@@ -530,24 +561,26 @@
     document.getElementById('tbodyRmrMetasUnidades').innerHTML = unidades.length
       ? unidades.map((u, uIdx) => {
           const clis = u.clientes || [];
+          const blProjEntregue = Number(u.backlogProjetadoMaisEntregue ?? (Number(u.realizadoMes || 0) + Number(u.backlogMes || 0)));
           return `
           <tr>
             <td>
               ${clis.length ? `<button type="button" class="rmr-expand-btn" data-expand-target="rmr-unid-clis-${uIdx}" style="${btnExpandUnidStyle}" title="Expandir clientes da unidade">+</button>` : ''}
               <strong>${esc(u.unidade)}</strong> ${u.isExpurgoUnidade ? '<span class="metric-pill is-neutral">Expurgo</span>' : ''}
             </td>
-            <td class="num">${fmtMoedaExata(u.realizadoMes)}</td>
             <td class="num">${fmtMoedaExata(u.metaMes)}</td>
+            <td class="num">${fmtMoedaExata(u.realizadoMes)}</td>
             <td class="num">${badgePct(u.atingimentoMesPct)}</td>
-            <td class="num"><strong>${fmtMoedaExata(u.realizadoYtd)}</strong></td>
             <td class="num">${fmtMoedaExata(u.metaYtd)}</td>
-            <td class="num">${badgePct(u.atingimentoYtdPct)}</td>
-            <td class="num">${fmtMoedaExata(u.metaAnual)}</td>
-            <td class="num">${fmtMoedaExata(u.runRateAnual)}</td>
+            <td class="num"><strong>${fmtMoedaExata(u.realizadoYtd)}</strong></td>
+            <td class="num" title="Entregue: ${esc(fmtMoedaExata(u.realizadoMes))} + Backlog: ${esc(fmtMoedaExata(u.backlogMes))}">
+              <strong>${fmtMoedaExata(blProjEntregue)}</strong>
+              ${Number(u.backlogMes || 0) > 0 ? `<div style="font-size:10px;color:#64748b;">BL ${fmtMoeda(u.backlogMes)}</div>` : ''}
+            </td>
           </tr>
           ${clis.length ? `
           <tr id="rmr-unid-clis-${uIdx}" style="display:none;background:#f8fafc;">
-            <td colspan="9" style="padding:10px 14px 10px 28px;">
+            <td colspan="7" style="padding:10px 14px 10px 28px;">
               <div style="font-size:11.5px;font-weight:700;color:#475569;margin-bottom:6px;">Clientes de ${esc(u.unidade)} (${fmtInt(clis.length)}):</div>
               <table class="contracts-table" style="background:#fff;border:1px solid #cbd5e1;">
                 <thead>
@@ -615,7 +648,7 @@
             </td>
           </tr>` : ''}`;
         }).join('')
-      : '<tr><td colspan="9" class="contracts-empty">Sem dados de unidades no período.</td></tr>';
+      : '<tr><td colspan="7" class="contracts-empty">Sem dados de unidades no período.</td></tr>';
 
     document.querySelectorAll('#tbodyRmrMetasUnidades .rmr-expand-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -639,31 +672,61 @@
           acc.metaMes += Number(u.metaMes || 0);
           acc.realizadoYtd += Number(u.realizadoYtd || 0);
           acc.metaYtd += Number(u.metaYtd || 0);
+          acc.backlogMes += Number(u.backlogMes || 0);
+          acc.blProjEntregue += Number(u.backlogProjetadoMaisEntregue ?? (Number(u.realizadoMes || 0) + Number(u.backlogMes || 0)));
           acc.metaAnual += Number(u.metaAnual || 0);
-          acc.runRateAnual += Number(u.runRateAnual || 0);
+          acc.backlogMesSeguinte += Number(u.backlogMesSeguinte || 0);
           return acc;
-        }, { realizadoMes: 0, metaMes: 0, realizadoYtd: 0, metaYtd: 0, metaAnual: 0, runRateAnual: 0 });
+        }, { realizadoMes: 0, metaMes: 0, realizadoYtd: 0, metaYtd: 0, backlogMes: 0, blProjEntregue: 0, metaAnual: 0, backlogMesSeguinte: 0 });
         const atingMesTot = tot.metaMes > 0 ? (tot.realizadoMes / tot.metaMes) * 100 : null;
-        const atingYtdTot = tot.metaYtd > 0 ? (tot.realizadoYtd / tot.metaYtd) * 100 : null;
         tfootUnidades.innerHTML = `
           <tr class="table-total-row">
             <td><strong>Total</strong></td>
-            <td class="num"><strong>${fmtMoedaExata(tot.realizadoMes)}</strong></td>
             <td class="num"><strong>${fmtMoedaExata(tot.metaMes)}</strong></td>
+            <td class="num"><strong>${fmtMoedaExata(tot.realizadoMes)}</strong></td>
             <td class="num">${badgePct(atingMesTot)}</td>
-            <td class="num"><strong>${fmtMoedaExata(tot.realizadoYtd)}</strong></td>
             <td class="num"><strong>${fmtMoedaExata(tot.metaYtd)}</strong></td>
-            <td class="num">${badgePct(atingYtdTot)}</td>
-            <td class="num"><strong>${fmtMoedaExata(tot.metaAnual)}</strong></td>
-            <td class="num"><strong>${fmtMoedaExata(tot.runRateAnual)}</strong></td>
+            <td class="num"><strong>${fmtMoedaExata(tot.realizadoYtd)}</strong></td>
+            <td class="num"><strong>${fmtMoedaExata(tot.blProjEntregue)}</strong></td>
           </tr>`;
+
+        const refMonthNum = Number(d.parametros?.month || 1);
+        const nextMonthName = MESES_PT[refMonthNum < 12 ? refMonthNum : 0] || 'Mês seguinte';
+        const thBlSeg = document.getElementById('thRmrBacklogSeguinte');
+        if (thBlSeg) thBlSeg.textContent = `Backlog mês seguinte (${nextMonthName})`;
+
+        const tbodyAnualBl = document.getElementById('tbodyRmrMetasAnualBacklog');
+        if (tbodyAnualBl) {
+          tbodyAnualBl.innerHTML = unidades.map(u => `
+            <tr>
+              <td><strong>${esc(u.unidade)}</strong></td>
+              <td class="num">${fmtMoedaExata(u.metaAnual)}</td>
+              <td class="num"><strong>${fmtMoedaExata(u.realizadoYtd)}</strong></td>
+              <td class="num">${fmtMoedaExata(u.backlogMesSeguinte)}</td>
+            </tr>`).join('');
+        }
+        const tfootAnualBl = document.getElementById('tfootRmrMetasAnualBacklog');
+        if (tfootAnualBl) {
+          tfootAnualBl.innerHTML = `
+            <tr class="table-total-row">
+              <td><strong>Total</strong></td>
+              <td class="num"><strong>${fmtMoedaExata(tot.metaAnual)}</strong></td>
+              <td class="num"><strong>${fmtMoedaExata(tot.realizadoYtd)}</strong></td>
+              <td class="num"><strong>${fmtMoedaExata(tot.backlogMesSeguinte)}</strong></td>
+            </tr>`;
+        }
       } else {
         tfootUnidades.innerHTML = '';
+        const tbodyAnualBl = document.getElementById('tbodyRmrMetasAnualBacklog');
+        if (tbodyAnualBl) tbodyAnualBl.innerHTML = '<tr><td colspan="4" class="contracts-empty">Sem dados de unidades no período.</td></tr>';
+        const tfootAnualBl = document.getElementById('tfootRmrMetasAnualBacklog');
+        if (tfootAnualBl) tfootAnualBl.innerHTML = '';
       }
     }
 
     const execs = d.metasVsRealizado?.executivos || [];
-    document.getElementById('tbodyRmrMetasExecutivos').innerHTML = execs.length
+    const tbodyMetasExecEl = document.getElementById('tbodyRmrMetasExecutivos');
+    if (tbodyMetasExecEl) tbodyMetasExecEl.innerHTML = execs.length
       ? execs.map((e, eIdx) => {
           const clis = e.clientes || [];
           return `
@@ -1808,8 +1871,11 @@
     const perdRealVal = Number(fpRes.perdasReaisValor || 0);
     const perdRealQtd = Number(fpRes.perdasReaisQtd || 0);
 
-    document.getElementById('rmrFunilGanhosVal').textContent = fmtMoeda(fpRes.ganhosValor);
-    document.getElementById('rmrFunilGanhosQtd').textContent = `${fmtInt(fpRes.ganhosQtd)} negócios ganhos (clique p/ detalhar)`;
+    const elFunilGanhosVal = document.getElementById('rmrFunilGanhosVal');
+    if (elFunilGanhosVal) {
+      elFunilGanhosVal.textContent = fmtMoeda(fpRes.ganhosValor);
+      document.getElementById('rmrFunilGanhosQtd').textContent = `${fmtInt(fpRes.ganhosQtd)} negócios ganhos (clique p/ detalhar)`;
+    }
     const elCardPerdVal = document.getElementById('rmrFunilCardPerdidosVal');
     if (elCardPerdVal) {
       elCardPerdVal.textContent = fmtMoeda(perdRealVal);
@@ -1821,9 +1887,12 @@
     document.getElementById('rmrFunilPerdasQtd').textContent = `${fmtInt(perdRealQtd)} perdidos (competitivos/operacionais)`;
     document.getElementById('rmrFunilCancelVal').textContent = fmtMoeda(fpRes.canceladosClienteValor);
     document.getElementById('rmrFunilCancelQtd').textContent = `${fmtInt(fpRes.canceladosClienteQtd)} cancelados`;
-    document.getElementById('rmrFunilConv').textContent = fmtPct(fpRes.taxaConversaoCompetitivaPct);
-    document.getElementById('rmrFunilConvBruta').textContent =
-      `${fmtInt(fpRes.ganhosQtd)} ganhos de ${fmtInt(totalCompetitivos)} negócios (sem cancelados)`;
+    const elFunilConv = document.getElementById('rmrFunilConv');
+    if (elFunilConv) {
+      elFunilConv.textContent = fmtPct(fpRes.taxaConversaoCompetitivaPct);
+      document.getElementById('rmrFunilConvBruta').textContent =
+        `${fmtInt(fpRes.ganhosQtd)} ganhos de ${fmtInt(totalCompetitivos)} negócios (sem cancelados)`;
+    }
 
     const elTopMotivo = document.getElementById('rmrPerdidosTopMotivo');
     if (elTopMotivo) {
@@ -2039,6 +2108,100 @@
       emptyMsg: 'Sem cancelamentos pelo cliente no período.'
     });
 
+    // Aba Prazo Médio de Negociação
+    const pz = d.prazoNegociacao || {};
+    const pzRes = pz.resumo || {};
+    const fmtDias = v => (v === null || v === undefined || Number.isNaN(Number(v))) ? '—' : `${Number(v).toFixed(1).replace('.', ',')} dias`;
+    const elPzYtd = document.getElementById('rmrPrazoGanhosYtd');
+    if (elPzYtd) {
+      elPzYtd.textContent = fmtDias(pzRes.mediaDiasGanhosYtd);
+      document.getElementById('rmrPrazoGanhosYtdSub').textContent = `${fmtInt(pzRes.qtdGanhosYtd)} negócios ganhos no ano`;
+      document.getElementById('rmrPrazoGanhosMes').textContent = fmtDias(pzRes.mediaDiasGanhosMes);
+      document.getElementById('rmrPrazoGanhosMesSub').textContent = `${fmtInt(pzRes.qtdGanhosMes)} ganhos no mês ref.`;
+      document.getElementById('rmrPrazoPerdidosYtd').textContent = fmtDias(pzRes.mediaDiasPerdidosYtd);
+      document.getElementById('rmrPrazoPerdidosYtdSub').textContent = `${fmtInt(pzRes.qtdPerdidosYtd)} perdidos no ano`;
+      document.getElementById('rmrPrazoAberto').textContent = fmtDias(pzRes.mediaDiasAberto);
+      document.getElementById('rmrPrazoAbertoSub').textContent = `${fmtInt(pzRes.qtdAberto)} negócios em aberto`;
+
+      const pzUnids = pz.porUnidade || [];
+      document.getElementById('tbodyRmrPrazoUnidades').innerHTML = pzUnids.length
+        ? pzUnids.map(u => `
+            <tr>
+              <td><strong>${esc(u.unidade)}</strong></td>
+              <td class="num">${fmtInt(u.qtdGanhos)}</td>
+              <td class="num"><strong>${fmtDias(u.mediaDiasGanhos)}</strong></td>
+              <td class="num">${fmtInt(u.qtdPerdidos)}</td>
+              <td class="num">${fmtDias(u.mediaDiasPerdidos)}</td>
+              <td class="num">${fmtInt(u.qtdAbertos)}</td>
+              <td class="num">${fmtDias(u.mediaDiasAbertos)}</td>
+            </tr>`).join('')
+        : '<tr><td colspan="7" class="contracts-empty">Sem dados de prazo de negociação por unidade.</td></tr>';
+
+      const pzExecs = pz.porExecutivo || [];
+      document.getElementById('tbodyRmrPrazoExecutivos').innerHTML = pzExecs.length
+        ? pzExecs.map(e => `
+            <tr>
+              <td><strong>${esc(e.executivo)}</strong></td>
+              <td class="num">${fmtInt(e.qtdGanhos)}</td>
+              <td class="num"><strong>${fmtDias(e.mediaDiasGanhos)}</strong></td>
+              <td class="num">${fmtMoedaExata(e.valorGanhos)}</td>
+            </tr>`).join('')
+        : '<tr><td colspan="4" class="contracts-empty">Sem dados de prazo por executivo.</td></tr>';
+
+      const pzNegs = pz.negocios || [];
+      document.getElementById('tbodyRmrPrazoNegocios').innerHTML = pzNegs.length
+        ? pzNegs.map(n => `
+            <tr>
+              <td><strong>${esc(n.negocio)}</strong></td>
+              <td>${esc(n.cliente)}</td>
+              <td>${esc(n.unidade)}</td>
+              <td>${esc(n.executivo)}</td>
+              <td>${esc(fmtDataBr(n.dataCriacao))}</td>
+              <td>${esc(fmtDataBr(n.dataFechamento))}</td>
+              <td class="num"><span class="metric-pill is-info">${fmtInt(n.diasNegociacao)}d</span></td>
+              <td class="num"><strong>${fmtMoedaExata(n.valor)}</strong></td>
+            </tr>`).join('')
+        : '<tr><td colspan="8" class="contracts-empty">Sem negócios ganhos no período.</td></tr>';
+    }
+
+    // Aba Novos Clientes Convertidos
+    const nc = d.novosClientes || {};
+    const ncRes = nc.resumo || {};
+    const elNcYtd = document.getElementById('rmrNovosYtdQtd');
+    if (elNcYtd) {
+      elNcYtd.textContent = fmtInt(ncRes.qtdYtd);
+      document.getElementById('rmrNovosYtdFat').textContent = `Faturado YTD: ${fmtMoeda(ncRes.faturamentoYtd)}`;
+      document.getElementById('rmrNovosMesQtd').textContent = fmtInt(ncRes.qtdMes);
+      document.getElementById('rmrNovosMesFat').textContent = `Faturado no mês: ${fmtMoeda(ncRes.faturamentoMes)}`;
+
+      const ncUnids = nc.porUnidade || [];
+      document.getElementById('tbodyRmrNovosUnidades').innerHTML = ncUnids.length
+        ? ncUnids.map(u => `
+            <tr>
+              <td><strong>${esc(u.unidade)}</strong></td>
+              <td class="num">${fmtInt(u.qtdMes)}</td>
+              <td class="num">${fmtMoedaExata(u.fatMes)}</td>
+              <td class="num"><strong>${fmtInt(u.qtdYtd)}</strong></td>
+              <td class="num"><strong>${fmtMoedaExata(u.fatYtd)}</strong></td>
+            </tr>`).join('')
+        : '<tr><td colspan="5" class="contracts-empty">Sem novos clientes por unidade no período.</td></tr>';
+
+      const ncClis = nc.clientes || [];
+      document.getElementById('tbodyRmrNovosClientes').innerHTML = ncClis.length
+        ? ncClis.map(c => `
+            <tr>
+              <td><strong>${esc(c.cliente)}</strong></td>
+              <td>${esc(c.unidade)}</td>
+              <td>${esc(c.executivo)}</td>
+              <td><span class="metric-pill ${c.tipo === 'Novo na Base' ? 'is-good' : 'is-info'}">${esc(c.tipo)}</span></td>
+              <td>${esc(fmtDataBr(c.primeiraEmissao))}</td>
+              <td class="num">${fmtMoedaExata(c.fatMes)}</td>
+              <td class="num"><strong>${fmtMoedaExata(c.fatYtd)}</strong></td>
+              <td class="num">${fmtInt(c.qtdNfsYtd)}</td>
+            </tr>`).join('')
+        : '<tr><td colspan="8" class="contracts-empty">Sem novos clientes convertidos no período.</td></tr>';
+    }
+
     // Aba Margem de Contribuição (Protheus · Margens A e B)
     const mc = d.margemContribuicao || {};
     const mcRes = mc.resumo || {};
@@ -2243,23 +2406,23 @@
     };
 
     const unidAoa = [
-      ['Unidade', 'Realizado Mes (R$)', 'Meta Mes (R$)', 'Atingimento Mes %', 'Realizado YTD (R$)', 'Meta YTD (R$)', 'Atingimento YTD %', 'Meta Anual (R$)', 'Run-Rate Anual (R$)', 'Tipo'],
+      ['Unidade', 'Meta Mes (R$)', 'Realizado Mes (R$)', 'Atingimento Mes %', 'Meta YTD (R$)', 'Realizado YTD (R$)', 'Backlog Proj. + Entregue (R$)', 'Meta Anual (R$)', 'Backlog Mes Seguinte (R$)', 'Tipo'],
       ...(rmrPayload.metasVsRealizado?.unidades || []).map(u => [
         u.unidade || '',
-        numVal(u.realizadoMes),
         numVal(u.metaMes),
+        numVal(u.realizadoMes),
         u.atingimentoMesPct === null ? null : Number(Number(u.atingimentoMesPct).toFixed(1)),
-        numVal(u.realizadoYtd),
         numVal(u.metaYtd),
-        u.atingimentoYtdPct === null ? null : Number(Number(u.atingimentoYtdPct).toFixed(1)),
+        numVal(u.realizadoYtd),
+        numVal(u.backlogProjetadoMaisEntregue ?? (Number(u.realizadoMes || 0) + Number(u.backlogMes || 0))),
         numVal(u.metaAnual),
-        numVal(u.runRateAnual),
+        numVal(u.backlogMesSeguinte),
         u.isExpurgoUnidade ? 'Expurgo/Rateio' : 'Comercial Core'
       ])
     ];
     const wsUnid = XLSX.utils.aoa_to_sheet(unidAoa);
-    wsUnid['!cols'] = [{ wch: 24 }, { wch: 18 }, { wch: 18 }, { wch: 16 }, { wch: 18 }, { wch: 18 }, { wch: 16 }, { wch: 18 }, { wch: 18 }, { wch: 18 }];
-    applyNumFmt(wsUnid, [1, 2, 4, 5, 7, 8]);
+    wsUnid['!cols'] = [{ wch: 24 }, { wch: 18 }, { wch: 18 }, { wch: 16 }, { wch: 18 }, { wch: 18 }, { wch: 22 }, { wch: 18 }, { wch: 20 }, { wch: 18 }];
+    applyNumFmt(wsUnid, [1, 2, 4, 5, 6, 7, 8]);
     XLSX.utils.book_append_sheet(wb, wsUnid, 'Unidades');
 
     const execAoa = [

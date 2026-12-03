@@ -2735,13 +2735,24 @@ body {
 }
 
 .monthly-bars {
-  height: 230px;
+  height: 245px;
   display: flex;
   align-items: flex-end;
   gap: 8px;
-  padding: 18px 4px 0;
+  padding: 26px 4px 0;
 }
 .monthly-dual-bar { position: relative; overflow: visible; }
+.monthly-dual-bar > .monthly-chart-value {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  background: rgba(255, 255, 255, 0.9);
+  padding: 0 3px;
+  border-radius: 3px;
+  color: #0f2942;
+  pointer-events: none;
+}
 .bar-meta-line {
   position: absolute;
   left: -1px;
