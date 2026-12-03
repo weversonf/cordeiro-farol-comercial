@@ -1,6 +1,6 @@
 {
   "fonte": "RMR_Base_Oficial_Editavel.xlsx",
-  "atualizadoEm": "2026-12-02T12:33:33.325820+00:00",
+  "atualizadoEm": "2026-12-03T14:47:05.092072+00:00",
   "metasExecutivos": [
     {
       "ano": 2026,
@@ -248,9 +248,9 @@
       "mesIso": "2026-11",
       "codVendedor": "000056",
       "executivo": "Cristiano Assis",
-      "unidadeRef": "Norte",
-      "metaMensal": 3559170.0,
-      "observacao": "100% Meta Norte (Folha 2º Sem)"
+      "unidadeRef": "Norte (Carteira 000056)",
+      "metaMensal": 2944500.0,
+      "observacao": "Carteira própria 000056 sem Cordeiro (Definitiva Nov/26)"
     },
     {
       "ano": 2026,
@@ -288,19 +288,9 @@
       "mesIso": "2026-11",
       "codVendedor": "0050",
       "executivo": "Cristiane Lúcio",
-      "unidadeRef": "Spot / Inbound",
-      "metaMensal": 403840.38,
-      "observacao": "Base Auditoria Out/26 vinculada (Jul-Dez)"
-    },
-    {
-      "ano": 2026,
-      "mes": 11,
-      "mesIso": "2026-11",
-      "codVendedor": "000054",
-      "executivo": "Thiago do Nascimento",
-      "unidadeRef": "Spot / Pecém",
-      "metaMensal": 403840.38,
-      "observacao": "Base Auditoria Out/26 (editável)"
+      "unidadeRef": "BDR e Vendas (Spot / Inbound)",
+      "metaMensal": 2956288.5,
+      "observacao": "Proposta Cristiane Definitiva Nov/26"
     },
     {
       "ano": 2026,

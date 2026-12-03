@@ -129,8 +129,8 @@ export default async function handler(req, res) {
   const nowBr = new Date(Date.now() - 3 * 60 * 60 * 1000);
   const currentYear = nowBr.getUTCFullYear();
   const currentMonth = nowBr.getUTCMonth() + 1;
-  const defaultRefMonth = currentMonth;
-  const defaultRefYear = currentYear;
+  const defaultRefMonth = currentMonth > 1 ? currentMonth - 1 : 12;
+  const defaultRefYear = currentMonth > 1 ? currentYear : currentYear - 1;
 
   const reqYear = Number(req.query?.year);
   const reqMonth = Number(req.query?.month);
