@@ -2741,15 +2741,33 @@ body {
   gap: 8px;
   padding: 18px 4px 0;
 }
-.monthly-dual-bar { position: relative; }
+.monthly-dual-bar { position: relative; overflow: visible; }
 .bar-meta-line {
   position: absolute;
-  left: 0;
-  right: 0;
-  height: 2px !important;
-  background: #c8952e !important;
-  border-radius: 0 !important;
-  z-index: 2;
+  left: -1px;
+  right: -1px;
+  height: 3px !important;
+  background: #d97706 !important;
+  border-radius: 2px !important;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.9);
+  z-index: 3;
+  pointer-events: none;
+}
+.bar-meta-tag {
+  position: absolute;
+  left: 50%;
+  bottom: 5px;
+  transform: translateX(-50%);
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(254, 243, 199, 0.96);
+  border: 1px solid #f59e0b;
+  color: #92400e;
+  font-style: normal;
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 1.15;
+  white-space: nowrap;
 }
 .monthly-chart-item.is-open-month .monthly-chart-bar span:not(.bar-meta-line) {
   background: #9bbcd7;

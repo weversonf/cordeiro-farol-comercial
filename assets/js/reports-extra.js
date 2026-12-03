@@ -114,12 +114,13 @@
       return;
     }
     const maxVal = Math.max(...items.map(i => Math.max(Number(i[valKey] || 0), Number(i[metaKey] || 0))), 1);
+    const scaleMax = maxVal * 1.18;
     el.innerHTML = items.map(item => {
       const mIdx = Number(String(item.mes).slice(-2)) - 1;
       const val = Number(item[valKey] || 0);
       const meta = Number(item[metaKey] || 0);
-      const hVal = val > 0 ? Math.max(4, (val / maxVal) * 100) : 2;
-      const hMeta = meta > 0 ? Math.max(4, (meta / maxVal) * 100) : 0;
+      const hVal = val > 0 ? Math.max(4, (val / scaleMax) * 100) : 2;
+      const hMeta = meta > 0 ? Math.min(92, Math.max(4, (meta / scaleMax) * 100)) : 0;
       const fech = closedKey in item ? Boolean(item[closedKey]) : true;
       const ating = meta > 0 && val > 0 ? ` (${fmtPct((val / meta) * 100)})` : '';
       const tip = `${MESES_CURTO[mIdx] || item.mes}: Realizado ${fmtMoedaExata(val)}${meta > 0 ? ` | Meta ${fmtMoedaExata(meta)}${ating}` : ''}`;
@@ -134,7 +135,7 @@
         <div class="${cls}" ${onClick ? `role="button" tabindex="0" data-mes-iso="${esc(item.mes)}"` : ''} title="${esc(tip)}">
           <span class="monthly-chart-value">${val > 0 ? fmtMoeda(val) : '—'}</span>
           <div class="monthly-chart-bar monthly-dual-bar">
-            ${hMeta > 0 ? `<span class="bar-meta-line" style="bottom:${hMeta}%" title="Meta"></span>` : ''}
+            ${hMeta > 0 ? `<span class="bar-meta-line" style="bottom:${hMeta}%" title="Meta ${esc(fmtMoedaExata(meta))}"><em class="bar-meta-tag">${fmtMoeda(meta)}</em></span>` : ''}
             <span style="height:${hVal}%"></span>
           </div>
           <small>${MESES_CURTO[mIdx] || item.mes}</small>
@@ -172,8 +173,8 @@
     const nowBr = new Date(Date.now() - 3 * 60 * 60 * 1000);
     const curYear = nowBr.getUTCFullYear();
     const curMonth = nowBr.getUTCMonth() + 1;
-    const defMonth = curMonth;
-    const defYear = curYear;
+    const defMonth = curMonth > 1 ? curMonth - 1 : 12;
+    const defYear = curMonth > 1 ? curYear : curYear - 1;
 
     const selPeriodo = document.getElementById('rmrPeriodoSelect');
 
