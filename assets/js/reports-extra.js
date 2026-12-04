@@ -62,6 +62,10 @@
     return core().escaparHtml(v ?? '');
   }
 
+  function fmtDataBr(v) {
+    return v ? core().formatarDataBr(v) : '—';
+  }
+
   function badgePct(pct) {
     if (pct === null || pct === undefined || Number.isNaN(Number(pct))) {
       return '<span class="metric-pill is-neutral">Sem meta</span>';
