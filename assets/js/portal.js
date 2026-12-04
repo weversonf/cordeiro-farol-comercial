@@ -26,11 +26,11 @@ const ADMIN_MASTER_EMAILS = new Set([
 const RELATORIOS_CATALOGO_IDS = ['contratos', 'rmr', 'inadimplencia', 'faturamento', 'executivos'];
 const RELATORIOS_CENTRAIS_IDS = ['contratos', 'rmr', 'inadimplencia', 'faturamento'];
 const RELATORIOS_ROTULOS = {
-  contratos: 'Gestão de Contratos',
+  contratos: 'Gestão de Contratos Ativos (180 dias)',
   rmr: 'RMR Comercial',
-  inadimplencia: 'Inadimplência',
-  faturamento: 'Prévia Faturamento',
-  executivos: 'Painel Executivos'
+  inadimplencia: 'Inadimplência por Executivo, Margem & Cliente',
+  faturamento: 'Prévia de Faturamento (SD2)',
+  executivos: 'Painel Executivo'
 };
 
 function parsePerfilRelatorios(raw) {
@@ -386,13 +386,76 @@ async function tratarRedirecionamentoDestino() {
   }
 }
 
-// Inicialização
-document.addEventListener('DOMContentLoaded', async () => {
-  setupEventListeners();
-  setupModalSwitches();
-  checkPasswordRecovery();
-  await initStorage();
-  checkSession();
+function loadStoredUsersSync() {
+  const storedUsers = localStorage.getItem(STORAGE_KEY_USERS);
+  if (storedUsers) {
+    try {
+      const parsed = JSON.parse(storedUsers);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        usersList = parsed;
+      } else {
+        usersList = [...USUARIOS_PADRAO];
+      }
+    } catch {
+      usersList = [...USUARIOS_PADRAO];
+    }
+  } else {
+    usersList = [...USUARIOS_PADRAO];
+  }
+  const existeMaster = usersList.some(u => u.email.toLowerCase() === ADMIN_MASTER_EMAIL.toLowerCase());
+  if (!existeMaster) {
+    usersList.unshift(USUARIOS_PADRAO[0]);
+  }
+}
+
+function sincronizarSessaoNuvemSilenciosa() {
+  if (!currentUser) return;
+  const emailLow = String(currentUser.email || '').toLowerCase();
+  const updatedUser = usersList.find(u => u.email.toLowerCase() === emailLow);
+  if (!updatedUser) {
+    if (!isAdminMaster(emailLow)) {
+      localStorage.removeItem(STORAGE_KEY_AUTH);
+      currentUser = null;
+      showLoginScreen();
+    }
+    return;
+  }
+  if (updatedUser.status === 'inativo') {
+    localStorage.removeItem(STORAGE_KEY_AUTH);
+    currentUser = null;
+    showLoginScreen();
+    showToast('Seu acesso foi desativado pelo administrador.', 'error');
+    return;
+  }
+  const prevPerms = JSON.stringify(currentUser.permissoes || {});
+  const nextPerms = JSON.stringify(updatedUser.permissoes || {});
+  const changed =
+    prevPerms !== nextPerms ||
+    currentUser.nome !== updatedUser.nome ||
+    currentUser.cargo !== updatedUser.cargo ||
+    currentUser.senha !== updatedUser.senha;
+
+  currentUser = updatedUser;
+  localStorage.setItem(STORAGE_KEY_AUTH, JSON.stringify(currentUser));
+  if (changed) {
+    showAppScreen();
+  } else if (isAdminMaster(currentUser.email)) {
+    renderTabelaUsuarios(document.getElementById('buscaUsuarios')?.value?.toLowerCase?.() || '');
+  }
+}
+
+// Inicialização sem flash (restaura sessão do cache antes de consultar a nuvem)
+document.addEventListener('DOMContentLoaded', () => {
+  try {
+    setupEventListeners();
+    setupModalSwitches();
+    checkPasswordRecovery();
+    loadStoredUsersSync();
+    checkSession();
+  } finally {
+    document.documentElement.classList.remove('farol-hydrating');
+  }
+  initStorage().then(() => sincronizarSessaoNuvemSilenciosa());
 });
 
 // Carrega usuários da nuvem (Supabase) ou fallback local
@@ -528,11 +591,18 @@ function checkSession() {
 }
 
 function showLoginScreen() {
+  const root = document.documentElement;
+  root.classList.remove('farol-boot-auth', 'farol-hydrating');
+  root.classList.add('farol-boot-guest');
   document.getElementById('telaLogin').style.display = 'flex';
   document.getElementById('portalApp').style.display = 'none';
+  document.title = 'Farol Cordeiro Comercial · Grupo Cordeiro';
 }
 
 function showAppScreen() {
+  const root = document.documentElement;
+  root.classList.remove('farol-boot-guest');
+  root.classList.add('farol-boot-auth');
   document.getElementById('telaLogin').style.display = 'none';
   document.getElementById('portalApp').style.display = 'block';
 
@@ -563,10 +633,6 @@ function showAppScreen() {
     badgeExec.innerHTML = isMasterAdmin
       ? '<i class="ph ph-shield-check"></i> Admin Master'
       : '<i class="ph ph-lock-key"></i> Perfil Individual';
-  }
-
-  if (!isMasterAdmin && !podeCentral && !podeExec) {
-    switchTab('launcher');
   }
 
   renderLauncher();
@@ -606,39 +672,72 @@ function setupEventListeners() {
   // Logout
   document.getElementById('btnLogout').addEventListener('click', handleLogout);
 
-  // Abas
-  document.getElementById('tabLauncherBtn').addEventListener('click', () => switchTab('launcher'));
-  document.getElementById('tabGestaoBtn').addEventListener('click', () => {
+  const isModifiedClick = e => e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0;
+
+  // Abas (links reais: clique simples navega em SPA, Ctrl/meio abre em nova guia)
+  document.getElementById('tabLauncherBtn').addEventListener('click', e => {
+    if (isModifiedClick(e)) return;
+    e.preventDefault();
+    switchTab('launcher');
+  });
+  document.getElementById('tabGestaoBtn').addEventListener('click', e => {
+    if (isModifiedClick(e)) return;
+    e.preventDefault();
     if (isAdminMaster(currentUser?.email)) {
       switchTab('gestao');
     }
   });
-  document.getElementById('tabRelatoriosBtn')?.addEventListener('click', () => {
+  document.getElementById('tabRelatoriosBtn')?.addEventListener('click', e => {
+    if (isModifiedClick(e)) return;
+    e.preventDefault();
     if (podeAcessarCentralRelatorios(currentUser)) {
+      relatorioAtivo = 'catalogo';
       switchTab('relatorios');
     }
   });
-  document.getElementById('btnOpenRelatorios')?.addEventListener('click', () => {
+  document.getElementById('btnOpenRelatorios')?.addEventListener('click', e => {
+    if (isModifiedClick(e)) return;
+    e.preventDefault();
     if (podeAcessarCentralRelatorios(currentUser)) {
+      relatorioAtivo = 'catalogo';
       switchTab('relatorios');
     }
   });
-  document.getElementById('tabRankingBtn')?.addEventListener('click', () => {
+  document.querySelectorAll('[data-launcher-report]').forEach(link => {
+    link.addEventListener('click', e => {
+      if (isModifiedClick(e)) return;
+      e.preventDefault();
+      const rep = link.dataset.launcherReport;
+      if (rep && podeAcessarCentralRelatorios(currentUser)) {
+        relatorioAtivo = rep;
+        switchTab('relatorios');
+      }
+    });
+  });
+  document.getElementById('tabRankingBtn')?.addEventListener('click', e => {
+    if (isModifiedClick(e)) return;
+    e.preventDefault();
     if (isAdminMaster(currentUser?.email)) {
       switchTab('ranking');
     }
   });
-  document.getElementById('btnOpenRanking')?.addEventListener('click', () => {
+  document.getElementById('btnOpenRanking')?.addEventListener('click', e => {
+    if (isModifiedClick(e)) return;
+    e.preventDefault();
     if (isAdminMaster(currentUser?.email)) {
       switchTab('ranking');
     }
   });
-  document.getElementById('tabExecutivosBtn')?.addEventListener('click', () => {
+  document.getElementById('tabExecutivosBtn')?.addEventListener('click', e => {
+    if (isModifiedClick(e)) return;
+    e.preventDefault();
     if (podeAcessarPainelExecutivos(currentUser)) {
       switchTab('executivos');
     }
   });
-  document.getElementById('btnOpenExecutivos')?.addEventListener('click', () => {
+  document.getElementById('btnOpenExecutivos')?.addEventListener('click', e => {
+    if (isModifiedClick(e)) return;
+    e.preventDefault();
     if (podeAcessarPainelExecutivos(currentUser)) {
       switchTab('executivos');
     }
@@ -912,10 +1011,26 @@ const ROTA_PARA_RELATORIO = {
   '/relatorios': 'catalogo',
   '/relatorios/': 'catalogo',
   '/relatorios/contratos': 'contratos',
+  '/relatorios/gestao-contratos': 'contratos',
   '/relatorios/rmr-comercial': 'rmr',
+  '/relatorios/rmr': 'rmr',
   '/relatorios/inadimplencia': 'inadimplencia',
-  '/relatorios/faturamento': 'faturamento'
+  '/relatorios/faturamento': 'faturamento',
+  '/relatorios/previa-faturamento': 'faturamento'
 };
+
+function copiarLinkDireto(rotaOuUrl) {
+  const destino = rotaOuUrl.startsWith('http')
+    ? rotaOuUrl
+    : `${window.location.origin}${rotaOuUrl.startsWith('/') ? '' : '/'}${rotaOuUrl}`;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(destino)
+      .then(() => showToast(`Link copiado: ${destino}`, 'success'))
+      .catch(() => showToast(`Link direto: ${destino}`, 'info'));
+  } else {
+    showToast(`Link direto: ${destino}`, 'info');
+  }
+}
 
 function sincronizarUrlNavegador(caminho, { skipHistory = false, replace = false } = {}) {
   if (skipHistory || !window.history || !caminho) return;
@@ -939,7 +1054,7 @@ function aplicarRotaUrlAtual(options = {}) {
     switchTab('ranking', options);
     return;
   }
-  if ((path === '/painel-executivos' || path === '/executivos') && podeAcessarPainelExecutivos(currentUser)) {
+  if ((path === '/painel-executivo' || path === '/painel-executivos' || path === '/executivos') && podeAcessarPainelExecutivos(currentUser)) {
     switchTab('executivos', options);
     return;
   }
@@ -955,10 +1070,13 @@ function aplicarRotaUrlAtual(options = {}) {
     if (podeAcessarCentralRelatorios(currentUser)) {
       relatorioAtivo = 'catalogo';
       switchTab('relatorios', { ...options, replace: true });
+      return;
     } else if (podeAcessarPainelExecutivos(currentUser)) {
       switchTab('executivos', { ...options, replace: true });
+      return;
     }
   }
+  switchTab('launcher', { ...options, replace: true });
 }
 
 function switchTab(tab, options = {}) {
@@ -969,12 +1087,14 @@ function switchTab(tab, options = {}) {
     telaAtualKey = 'launcher';
     document.getElementById('tabLauncherBtn').classList.add('active');
     document.getElementById('viewLauncher').classList.add('active');
+    document.title = 'Farol Cordeiro Comercial · Grupo Cordeiro';
     renderizarRodapeSync();
     sincronizarUrlNavegador('/', options);
   } else if (tab === 'gestao' && isAdminMaster(currentUser?.email)) {
     telaAtualKey = 'gestao';
     document.getElementById('tabGestaoBtn').classList.add('active');
     document.getElementById('viewGestao').classList.add('active');
+    document.title = 'Gestão de Perfis & Acessos · Farol Cordeiro';
     renderTabelaUsuarios();
     renderizarRodapeSync();
     sincronizarUrlNavegador('/gestao', options);
@@ -986,6 +1106,7 @@ function switchTab(tab, options = {}) {
     telaAtualKey = 'ranking';
     document.getElementById('tabRankingBtn')?.classList.add('active');
     document.getElementById('viewRanking')?.classList.add('active');
+    document.title = 'Ranking · Farol Cordeiro';
     renderizarRodapeSync();
     sincronizarUrlNavegador('/ranking', options);
     window.FarolRanking?.loadRanking();
@@ -993,9 +1114,17 @@ function switchTab(tab, options = {}) {
     telaAtualKey = 'executivos';
     document.getElementById('tabExecutivosBtn')?.classList.add('active');
     document.getElementById('viewExecutivos')?.classList.add('active');
+    document.title = 'Painel Executivo · Farol Cordeiro';
     renderizarRodapeSync();
-    sincronizarUrlNavegador('/painel-executivos', options);
+    sincronizarUrlNavegador('/painel-executivo', options);
     window.FarolExecutivos?.open?.();
+  } else {
+    telaAtualKey = 'launcher';
+    document.getElementById('tabLauncherBtn').classList.add('active');
+    document.getElementById('viewLauncher').classList.add('active');
+    document.title = 'Farol Cordeiro Comercial · Grupo Cordeiro';
+    renderizarRodapeSync();
+    sincronizarUrlNavegador('/', options);
   }
 }
 
@@ -1065,30 +1194,36 @@ function abrirRelatorio(tipo = 'catalogo', options = {}) {
     titulo.textContent = 'Faturamento & Pipeline Comercial';
     desc.textContent = 'Análises atualizadas do Protheus e Bitrix, reunidas em uma única visão de consulta.';
     if (breadcrumbAtual) breadcrumbAtual.textContent = 'Faturamento & Pipeline Comercial';
+    document.title = 'Faturamento & Pipeline · Farol Cordeiro';
     carregarRelatorios();
   } else if (tipo === 'contratos') {
     titulo.textContent = 'Gestão de Contratos Ativos (180 dias)';
     desc.textContent = 'Carteira ativa e em assinatura puxada do Bitrix em tempo real, com semáforo de vencimento e renovação.';
-    if (breadcrumbAtual) breadcrumbAtual.textContent = 'Gestão de Contratos Ativos';
+    if (breadcrumbAtual) breadcrumbAtual.textContent = 'Gestão de Contratos Ativos (180 dias)';
+    document.title = 'Gestão de Contratos Ativos (180 dias) · Farol Cordeiro';
     carregarContratos();
   } else if (tipo === 'rmr') {
     titulo.textContent = 'RMR Comercial';
     desc.textContent = 'Visão executiva, Metas vs Realizado, Backlog & Medições, Contratos & Clientes, Projeções e Funil/Perdas (Protheus + Bitrix24).';
     if (breadcrumbAtual) breadcrumbAtual.textContent = 'RMR Comercial';
+    document.title = 'RMR Comercial · Farol Cordeiro';
     window.FarolReportsExtra?.openRmr?.();
   } else if (tipo === 'faturamento') {
     titulo.textContent = 'Prévia de Faturamento (SD2)';
     desc.textContent = 'Faturamento comercial lido direto da SD2 do Protheus, com os expurgos da planilha de premiação e o impacto de cada regra.';
     if (breadcrumbAtual) breadcrumbAtual.textContent = 'Prévia de Faturamento (SD2)';
+    document.title = 'Prévia de Faturamento (SD2) · Farol Cordeiro';
     window.FarolReportsExtra?.openFaturamentoSd2?.();
   } else if (tipo === 'inadimplencia') {
     titulo.textContent = 'Inadimplência por Executivo, Margem & Cliente';
     desc.textContent = 'Carteira inadimplente (Protheus SE1010 + Margem D2_YMARGCT) com visão consolidada por Executivo, Margem A/B/C e exportação Excel.';
-    if (breadcrumbAtual) breadcrumbAtual.textContent = 'Inadimplência';
+    if (breadcrumbAtual) breadcrumbAtual.textContent = 'Inadimplência por Executivo, Margem & Cliente';
+    document.title = 'Inadimplência por Executivo, Margem & Cliente · Farol Cordeiro';
     window.FarolReportsExtra?.openInadimplencia?.();
   } else {
     titulo.textContent = 'Central de Relatórios';
     desc.textContent = 'Escolha um painel corporativo conectado em tempo real ao Bitrix e ao Protheus.';
+    document.title = 'Relatórios · Farol Cordeiro';
     if (!farolSyncMeta.has('relatorios:catalogo')) {
       registrarAtualizacaoTela('relatorios:catalogo', {
         updatedAt: Date.now(),
@@ -1098,6 +1233,9 @@ function abrirRelatorio(tipo = 'catalogo', options = {}) {
     }
     carregarStatusCatalogoRelatorios(false);
   }
+
+  const btnNovaAbaRel = document.getElementById('btnNovaAbaRelatorio');
+  if (btnNovaAbaRel) btnNovaAbaRel.href = RELATORIO_ROTAS[tipo] || '/relatorios';
 
   renderizarRodapeSync();
   verificarBannerAuthRelatorios();
@@ -1120,19 +1258,52 @@ function configurarControlesRelatorios() {
     carregarRelatorios(true);
   });
 
+  const isModClick = e => e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0;
+
   document.getElementById('btnVoltarCatalogoRelatorios').addEventListener('click', () => abrirRelatorio('catalogo'));
-  document.getElementById('btnTopoVoltarCatalogo')?.addEventListener('click', () => abrirRelatorio('catalogo'));
-  document.getElementById('btnBreadcrumbCatalogo')?.addEventListener('click', () => abrirRelatorio('catalogo'));
+  document.getElementById('btnTopoVoltarCatalogo')?.addEventListener('click', e => {
+    if (isModClick(e)) return;
+    e.preventDefault();
+    abrirRelatorio('catalogo');
+  });
+  document.getElementById('btnBreadcrumbCatalogo')?.addEventListener('click', e => {
+    if (isModClick(e)) return;
+    e.preventDefault();
+    abrirRelatorio('catalogo');
+  });
+  document.getElementById('btnBreadcrumbRaiz')?.addEventListener('click', e => {
+    if (isModClick(e)) return;
+    e.preventDefault();
+    switchTab('launcher');
+  });
+  document.getElementById('btnCopiarLinkRelatorio')?.addEventListener('click', () => {
+    copiarLinkDireto(RELATORIO_ROTAS[relatorioAtivo] || '/relatorios');
+  });
+  document.querySelectorAll('[data-copy-report-url]').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      copiarLinkDireto(btn.dataset.copyReportUrl);
+    });
+  });
 
   document.querySelectorAll('[data-report-trigger]').forEach(btn => {
     btn.addEventListener('click', event => {
+      if (isModClick(event)) {
+        event.stopPropagation();
+        return;
+      }
+      event.preventDefault();
       event.stopPropagation();
       abrirRelatorio(btn.dataset.reportTrigger);
     });
   });
 
   document.querySelectorAll('.report-option-card[data-report]').forEach(card => {
-    card.addEventListener('click', () => abrirRelatorio(card.dataset.report));
+    card.addEventListener('click', e => {
+      if (e.target.closest('.report-direct-link-bar')) return;
+      if (isModClick(e)) return;
+      abrirRelatorio(card.dataset.report);
+    });
   });
 
   document.getElementById('btnAtualizarContratos').addEventListener('click', () => carregarContratos(true));

@@ -15,13 +15,36 @@
   <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
 
   <!-- SheetJS (Importacao e Exportacao XLSX modelo Inadimplencia) -->
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
 
   <!-- Chart.js -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
   
   <!-- Estilos Principais -->
-  <link rel="stylesheet" href="/assets/css/portal.css?v=20261201a">
+  <link rel="stylesheet" href="/assets/css/portal.css?v=20261203a">
+
+  <!-- Pre-paint anti-flicker: resolve sessão e evita flash do login ou da home -->
+  <style id="farolBootStyle">
+    html.farol-boot-auth #telaLogin { display: none !important; }
+    html.farol-boot-auth #portalApp { display: block !important; }
+    html.farol-boot-guest #telaLogin { display: flex !important; }
+    html.farol-boot-guest #portalApp { display: none !important; }
+    html.farol-hydrating #portalApp { visibility: hidden !important; }
+  </style>
+  <script>
+    (function () {
+      var root = document.documentElement;
+      try {
+        var raw = localStorage.getItem('cordeiro_farol_session_v1');
+        var parsed = raw ? JSON.parse(raw) : null;
+        if (parsed && parsed.email) {
+          root.classList.add('farol-boot-auth', 'farol-hydrating');
+          return;
+        }
+      } catch (e) {}
+      root.classList.add('farol-boot-guest');
+    })();
+  </script>
 </head>
 <body>
 
@@ -108,30 +131,30 @@
         </div>
 
         <nav class="header-nav">
-          <button type="button" id="tabLauncherBtn" class="nav-tab-btn active">
+          <a id="tabLauncherBtn" href="/" class="nav-tab-btn">
             <i class="ph ph-lighthouse"></i>
-            <span>Painel Farol</span>
-          </button>
-          <button type="button" id="tabGestaoBtn" class="nav-tab-btn">
+            <span>Farol Cordeiro</span>
+          </a>
+          <a id="tabGestaoBtn" href="/gestao" class="nav-tab-btn" style="display: none;">
             <i class="ph ph-users-three"></i>
-            <span>Gestão de Perfis & Acessos</span>
+            <span>Gestão de Perfis &amp; Acessos</span>
             <span class="badge-admin">Admin</span>
-          </button>
-          <button type="button" id="tabRelatoriosBtn" class="nav-tab-btn" style="display: none;">
+          </a>
+          <a id="tabRelatoriosBtn" href="/relatorios" class="nav-tab-btn" style="display: none;">
             <i class="ph ph-chart-bar"></i>
             <span>Relatórios</span>
             <span class="badge-private">Pessoal</span>
-          </button>
-          <button type="button" id="tabRankingBtn" class="nav-tab-btn" style="display: none;">
+          </a>
+          <a id="tabRankingBtn" href="/ranking" class="nav-tab-btn" style="display: none;">
             <i class="ph ph-trophy"></i>
             <span>Ranking</span>
             <span class="badge-private">Pessoal</span>
-          </button>
-          <button type="button" id="tabExecutivosBtn" class="nav-tab-btn" style="display: none;">
+          </a>
+          <a id="tabExecutivosBtn" href="/painel-executivo" class="nav-tab-btn" style="display: none;">
             <i class="ph ph-user-focus"></i>
-            <span>Painel Executivos</span>
+            <span>Painel Executivo</span>
             <span class="badge-private">Comercial</span>
-          </button>
+          </a>
         </nav>
       </div>
 
@@ -159,7 +182,7 @@
       <!-- ==================================================================
            VISÃO 1: LAUNCHER / FAROL DAS 3 FERRAMENTAS
            ================================================================== -->
-      <section id="viewLauncher" class="tab-view active">
+      <section id="viewLauncher" class="tab-view">
         <div class="section-header">
           <div>
             <h1 class="section-title">Farol Comercial · Indicadores e Operação</h1>
@@ -273,20 +296,21 @@
 
               <div class="app-card-body">
                 <h3>Relatórios</h3>
-                <div class="app-subtitle">Central de Análises</div>
-                <p>Gestão de Contratos Ativos, RMR Comercial, Inadimplência (Executivo &amp; Margem) e Prévia de Faturamento (SD2).</p>
+                <div class="app-subtitle">Central de Análises · Links Diretos</div>
+                <p>Acesse a central ou abra diretamente qualquer um dos relatórios corporativos pelo link dedicado:</p>
                 <ul class="app-features-list">
-                  <li><i class="ph ph-check"></i> Gestão de Contratos Ativos (180 dias)</li>
-                  <li><i class="ph ph-check"></i> RMR Comercial e Prévia SD2</li>
-                  <li><i class="ph ph-check"></i> Inadimplência por Executivo e Margem</li>
+                  <li><i class="ph ph-link-simple"></i> <a href="/relatorios/contratos" class="launcher-report-link" data-launcher-report="contratos">Gestão de Contratos Ativos (180 dias)</a></li>
+                  <li><i class="ph ph-link-simple"></i> <a href="/relatorios/rmr-comercial" class="launcher-report-link" data-launcher-report="rmr">RMR Comercial</a></li>
+                  <li><i class="ph ph-link-simple"></i> <a href="/relatorios/inadimplencia" class="launcher-report-link" data-launcher-report="inadimplencia">Inadimplência por Executivo, Margem &amp; Cliente</a></li>
+                  <li><i class="ph ph-link-simple"></i> <a href="/relatorios/faturamento" class="launcher-report-link" data-launcher-report="faturamento">Prévia de Faturamento (SD2)</a></li>
                 </ul>
               </div>
             </div>
 
-            <button type="button" id="btnOpenRelatorios" class="btn-launch-app btn-primary-launch">
+            <a id="btnOpenRelatorios" href="/relatorios" class="btn-launch-app btn-primary-launch">
               <span>Abrir Relatórios</span>
               <i class="ph ph-arrow-right"></i>
-            </button>
+            </a>
           </div>
 
           <!-- Card 5: Ranking de Executivos (exclusivo do Administrador Master) -->
@@ -313,13 +337,13 @@
               </div>
             </div>
 
-            <button type="button" id="btnOpenRanking" class="btn-launch-app btn-primary-launch">
+            <a id="btnOpenRanking" href="/ranking" class="btn-launch-app btn-primary-launch">
               <span>Abrir Ranking</span>
               <i class="ph ph-arrow-right"></i>
-            </button>
+            </a>
           </div>
 
-          <!-- Card 6: Painel Executivos -->
+          <!-- Card 6: Painel Executivo -->
           <div id="cardExecutivos" class="app-card card-executivos" style="display: none;">
             <div>
               <div class="app-card-top">
@@ -332,7 +356,7 @@
               </div>
 
               <div class="app-card-body">
-                <h3>Painel Executivos</h3>
+                <h3>Painel Executivo</h3>
                 <div class="app-subtitle">Meta, Faturamento, Cobertura &amp; Medições</div>
                 <p>Acompanhamento individual do executivo: Faturamento, Meta de Faturamento, Cobertura de Carteira (SPA 1100) e Medições Pendentes.</p>
                 <ul class="app-features-list">
@@ -343,10 +367,10 @@
               </div>
             </div>
 
-            <button type="button" id="btnOpenExecutivos" class="btn-launch-app btn-primary-launch">
-              <span>Abrir Painel Executivos</span>
+            <a id="btnOpenExecutivos" href="/painel-executivo" class="btn-launch-app btn-primary-launch">
+              <span>Abrir Painel Executivo</span>
               <i class="ph ph-arrow-right"></i>
-            </button>
+            </a>
           </div>
 
         </div>
@@ -467,14 +491,26 @@
            ================================================================== -->
       <section id="viewRelatorios" class="tab-view">
         <div id="relatoriosTopBar" class="reports-topbar" style="display: none;">
-          <button type="button" id="btnTopoVoltarCatalogo" class="btn-reports-back-top">
-            <i class="ph ph-arrow-left"></i> Voltar para Central de Relatórios
-          </button>
-          <nav class="reports-breadcrumb" aria-label="Navegação de relatórios">
-            <button type="button" id="btnBreadcrumbCatalogo" class="reports-breadcrumb-link">Central de Relatórios</button>
-            <i class="ph ph-caret-right"></i>
-            <span id="relatoriosBreadcrumbAtual" class="reports-breadcrumb-current">Painel</span>
-          </nav>
+          <div class="reports-topbar-left">
+            <a href="/relatorios" id="btnTopoVoltarCatalogo" class="btn-reports-back-top">
+              <i class="ph ph-arrow-left"></i> Voltar para Relatórios
+            </a>
+            <nav class="reports-breadcrumb" aria-label="Navegação de relatórios">
+              <a href="/" id="btnBreadcrumbRaiz" class="reports-breadcrumb-link">Farol Cordeiro</a>
+              <i class="ph ph-caret-right"></i>
+              <a href="/relatorios" id="btnBreadcrumbCatalogo" class="reports-breadcrumb-link">Relatórios</a>
+              <i class="ph ph-caret-right"></i>
+              <span id="relatoriosBreadcrumbAtual" class="reports-breadcrumb-current">Painel</span>
+            </nav>
+          </div>
+          <div class="reports-topbar-actions">
+            <button type="button" id="btnCopiarLinkRelatorio" class="btn-report-share" title="Copiar link direto deste relatório">
+              <i class="ph ph-link"></i> <span>Copiar link</span>
+            </button>
+            <a id="btnNovaAbaRelatorio" href="/relatorios" target="_blank" rel="noopener noreferrer" class="btn-report-share" title="Abrir este relatório em nova guia">
+              <i class="ph ph-arrow-square-out"></i> <span>Nova guia</span>
+            </a>
+          </div>
         </div>
 
         <div class="section-header reports-header">
@@ -553,10 +589,19 @@
                 <li><i class="ph ph-check"></i> Semáforo de renovação (Crítico, Alerta, 180d)</li>
                 <li><i class="ph ph-check"></i> Filtros por unidade, executivo, etapa e tipo</li>
               </ul>
-              <button type="button" class="btn-open-report is-primary" data-report-trigger="contratos">
-                <span>Abrir Gestão de Contratos</span>
-                <i class="ph ph-arrow-right"></i>
-              </button>
+              <div class="report-card-actions">
+                <a href="/relatorios/contratos" class="btn-open-report is-primary" data-report-trigger="contratos">
+                  <span>Abrir Gestão de Contratos</span>
+                  <i class="ph ph-arrow-right"></i>
+                </a>
+                <div class="report-direct-link-bar">
+                  <span class="report-direct-url">/relatorios/contratos</span>
+                  <div class="report-direct-btns">
+                    <button type="button" class="btn-report-share" data-copy-report-url="/relatorios/contratos" title="Copiar link direto"><i class="ph ph-copy"></i> Copiar</button>
+                    <a href="/relatorios/contratos" target="_blank" rel="noopener noreferrer" class="btn-report-share" title="Abrir em nova guia"><i class="ph ph-arrow-square-out"></i></a>
+                  </div>
+                </div>
+              </div>
             </article>
 
             <article class="report-option-card is-featured" data-report="rmr">
@@ -565,15 +610,24 @@
                 <span class="report-source-pill is-live">Protheus + Bitrix · RMR</span>
               </div>
               <h3>RMR Comercial</h3>
-              <p>Visão executiva, Metas vs Realizado (Unidades e Executivos), Backlog e Medições Pendentes, Contratos por Cliente, Projeções e Funil/Perdas.</p>
+              <p>Visão executiva, Metas vs Realizado por Unidade, Backlog e Medições Pendentes, Prazo Médio, Novos Clientes e Funil.</p>
               <ul class="report-option-meta">
-                <li><i class="ph ph-check"></i> Regras reconciliadas com RMR OUT26 &amp; INBOX PBIX</li>
-                <li><i class="ph ph-check"></i> Cenários de fechamento anual + Perdas reais vs Cliente</li>
+                <li><i class="ph ph-check"></i> Regras reconciliadas com RMR &amp; PBIX</li>
+                <li><i class="ph ph-check"></i> Backlog, Funil e Indicadores de Conversão</li>
               </ul>
-              <button type="button" class="btn-open-report is-primary" data-report-trigger="rmr">
-                <span>Abrir RMR Comercial</span>
-                <i class="ph ph-arrow-right"></i>
-              </button>
+              <div class="report-card-actions">
+                <a href="/relatorios/rmr-comercial" class="btn-open-report is-primary" data-report-trigger="rmr">
+                  <span>Abrir RMR Comercial</span>
+                  <i class="ph ph-arrow-right"></i>
+                </a>
+                <div class="report-direct-link-bar">
+                  <span class="report-direct-url">/relatorios/rmr-comercial</span>
+                  <div class="report-direct-btns">
+                    <button type="button" class="btn-report-share" data-copy-report-url="/relatorios/rmr-comercial" title="Copiar link direto"><i class="ph ph-copy"></i> Copiar</button>
+                    <a href="/relatorios/rmr-comercial" target="_blank" rel="noopener noreferrer" class="btn-report-share" title="Abrir em nova guia"><i class="ph ph-arrow-square-out"></i></a>
+                  </div>
+                </div>
+              </div>
             </article>
 
             <article class="report-option-card is-featured" data-report="inadimplencia">
@@ -581,16 +635,25 @@
                 <div class="report-option-icon icon-inadimplencia"><i class="ph ph-warning-octagon"></i></div>
                 <span class="report-source-pill is-live">Protheus SE1 + SD2</span>
               </div>
-              <h3>Inadimplência (Executivo &amp; Margem)</h3>
+              <h3>Inadimplência por Executivo, Margem &amp; Cliente</h3>
               <p>Carteira inadimplente por Executivo, Margem (A, B, C) e Cliente, com gráficos interativos e exportação Excel fiel ao modelo RMR.</p>
               <ul class="report-option-meta">
                 <li><i class="ph ph-check"></i> Consolidado Executivo × Margem (A, B, C)</li>
                 <li><i class="ph ph-check"></i> Exportação Excel (.xlsx) em 2 abas</li>
               </ul>
-              <button type="button" class="btn-open-report is-primary" data-report-trigger="inadimplencia">
-                <span>Abrir Inadimplência</span>
-                <i class="ph ph-arrow-right"></i>
-              </button>
+              <div class="report-card-actions">
+                <a href="/relatorios/inadimplencia" class="btn-open-report is-primary" data-report-trigger="inadimplencia">
+                  <span>Abrir Inadimplência</span>
+                  <i class="ph ph-arrow-right"></i>
+                </a>
+                <div class="report-direct-link-bar">
+                  <span class="report-direct-url">/relatorios/inadimplencia</span>
+                  <div class="report-direct-btns">
+                    <button type="button" class="btn-report-share" data-copy-report-url="/relatorios/inadimplencia" title="Copiar link direto"><i class="ph ph-copy"></i> Copiar</button>
+                    <a href="/relatorios/inadimplencia" target="_blank" rel="noopener noreferrer" class="btn-report-share" title="Abrir em nova guia"><i class="ph ph-arrow-square-out"></i></a>
+                  </div>
+                </div>
+              </div>
             </article>
 
             <article class="report-option-card is-featured" data-report="faturamento">
@@ -604,10 +667,19 @@
                 <li><i class="ph ph-check"></i> TES e CFOP de receita homologados</li>
                 <li><i class="ph ph-check"></i> Por unidade, executivo e cliente</li>
               </ul>
-              <button type="button" class="btn-open-report is-primary" data-report-trigger="faturamento">
-                <span>Abrir Prévia de Faturamento</span>
-                <i class="ph ph-arrow-right"></i>
-              </button>
+              <div class="report-card-actions">
+                <a href="/relatorios/faturamento" class="btn-open-report is-primary" data-report-trigger="faturamento">
+                  <span>Abrir Prévia de Faturamento</span>
+                  <i class="ph ph-arrow-right"></i>
+                </a>
+                <div class="report-direct-link-bar">
+                  <span class="report-direct-url">/relatorios/faturamento</span>
+                  <div class="report-direct-btns">
+                    <button type="button" class="btn-report-share" data-copy-report-url="/relatorios/faturamento" title="Copiar link direto"><i class="ph ph-copy"></i> Copiar</button>
+                    <a href="/relatorios/faturamento" target="_blank" rel="noopener noreferrer" class="btn-report-share" title="Abrir em nova guia"><i class="ph ph-arrow-square-out"></i></a>
+                  </div>
+                </div>
+              </div>
             </article>
           </div>
         </div>
@@ -3160,9 +3232,9 @@
   <div id="toastContainer" class="toast-container"></div>
 
   <!-- Script Principal -->
-  <script src="/assets/js/portal.js?v=20261201c"></script>
-  <script src="/assets/js/reports-extra.js?v=20261201c"></script>
-  <script src="/assets/js/executivos.js?v=20261201d"></script>
-  <script src="/assets/js/ranking.js?v=20261201c"></script>
+  <script src="/assets/js/portal.js?v=20261203a"></script>
+  <script src="/assets/js/reports-extra.js?v=20261203a"></script>
+  <script src="/assets/js/executivos.js?v=20261203a"></script>
+  <script src="/assets/js/ranking.js?v=20261203a"></script>
 </body>
 </html>

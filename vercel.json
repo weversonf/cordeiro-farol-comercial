@@ -4,6 +4,7 @@
     { "source": "/relatorios/:path*", "destination": "/index.html" },
     { "source": "/gestao", "destination": "/index.html" },
     { "source": "/ranking", "destination": "/index.html" },
+    { "source": "/painel-executivo", "destination": "/index.html" },
     { "source": "/painel-executivos", "destination": "/index.html" },
     { "source": "/executivos", "destination": "/index.html" }
   ],
