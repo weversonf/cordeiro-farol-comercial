@@ -4423,3 +4423,262 @@ html:not(.farol-is-master) #relatorioFaturamentoSd2 details {
     grid-template-columns: 1fr;
   }
 }
+
+/* Reestruturação visual da aba Backlog (RMR) */
+.rmr-bl-summary-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.rmr-bl-horiz-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rmr-bl-horiz-item {
+  width: 100%;
+  text-align: left;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 8px 11px;
+  cursor: pointer;
+  font: inherit;
+  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.12s ease;
+}
+.rmr-bl-horiz-item:hover {
+  border-color: #93b3cc;
+  background: #f1f6fb;
+}
+.rmr-bl-horiz-item.is-active {
+  border-color: #0284c7;
+  background: #e0f2fe;
+  box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.15);
+}
+.rmr-bl-horiz-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+  font-size: 12.5px;
+  color: #1e293b;
+}
+.rmr-bl-horiz-name {
+  font-weight: 700;
+}
+.rmr-bl-horiz-name small,
+.rmr-bl-horiz-val small {
+  color: #64748b;
+  font-weight: 500;
+}
+.rmr-bl-horiz-val {
+  font-variant-numeric: tabular-nums;
+  font-size: 12.5px;
+}
+.rmr-bl-horiz-track {
+  height: 7px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.rmr-bl-horiz-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #0f2942 0%, #0ea5e9 100%);
+  border-radius: 999px;
+}
+.rmr-bl-horiz-fill.is-exec {
+  background: linear-gradient(90deg, #0f766e 0%, #14b8a6 100%);
+}
+.rmr-bl-prazo-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.rmr-bl-prazo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  border: 1px solid #d5dfe8;
+  background: #f8fafc;
+  color: #334155;
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+.rmr-bl-prazo-chip:hover {
+  border-color: #93b3cc;
+  background: #eef5fb;
+}
+.rmr-bl-prazo-chip.is-active {
+  background: #0f2942;
+  border-color: #0f2942;
+  color: #fff;
+}
+.rmr-bl-prazo-chip.is-active small {
+  color: rgba(255, 255, 255, 0.78);
+}
+.rmr-bl-legend-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  border-radius: 8px;
+  background: #f4f7fa;
+  border: 1px solid #e1e8f0;
+  font-size: 11.5px;
+  color: #475569;
+}
+.rmr-bl-legend-items {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
+.rmr-bl-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  margin-right: 4px;
+}
+.rmr-bl-dot.is-fat { background: #0f2942; }
+.rmr-bl-dot.is-rem { background: #0ea5e9; }
+.rmr-bl-exec-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rmr-bl-exec-card {
+  display: grid;
+  grid-template-columns: minmax(240px, 1.25fr) minmax(260px, 1.35fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.rmr-bl-exec-card:hover {
+  border-color: #b7cce0;
+  box-shadow: 0 3px 10px rgba(14, 41, 66, 0.05);
+}
+.rmr-bl-exec-info {
+  min-width: 0;
+}
+.rmr-bl-exec-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: #0f2942;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rmr-bl-ctr-num {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  color: #475569;
+  background: #f1f5f9;
+  padding: 2px 6px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+.rmr-bl-exec-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 11px;
+  color: #64748b;
+}
+.rmr-bl-exec-progress {
+  min-width: 0;
+}
+.rmr-bl-exec-nums {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: #475569;
+  margin-bottom: 5px;
+  font-variant-numeric: tabular-nums;
+}
+.rmr-bl-rem-val strong {
+  color: #0369a1;
+}
+.rmr-bl-exec-bar {
+  height: 11px;
+  background: #38bdf8;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.rmr-bl-exec-fill {
+  height: 100%;
+  background: #0f2942;
+}
+.rmr-bl-exec-status {
+  display: flex;
+  justify-content: flex-end;
+  white-space: nowrap;
+}
+.metric-pill.is-danger { background: #fee2e2; color: #b91c1c; border-color: #fecaca; }
+.metric-pill.is-ok { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
+
+.rmr-crm-backlog-details {
+  margin-top: 14px;
+  border: 1px solid #d9e2ec;
+  border-radius: 12px;
+  background: #ffffff;
+  overflow: hidden;
+}
+.rmr-crm-backlog-details > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 16px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  color: #334e68;
+  background: #f8fafc;
+}
+.rmr-crm-backlog-details > summary::-webkit-details-marker {
+  display: none;
+}
+.rmr-crm-backlog-details[open] > summary {
+  border-bottom: 1px solid #e2e8f0;
+}
+.rmr-crm-details-hint {
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+}
+.rmr-crm-details-body {
+  padding: 16px;
+}
+
+@media (max-width: 980px) {
+  .rmr-bl-summary-grid {
+    grid-template-columns: 1fr;
+  }
+  .rmr-bl-exec-card {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .rmr-bl-exec-status {
+    justify-content: flex-start;
+  }
+}

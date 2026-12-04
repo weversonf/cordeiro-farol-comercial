@@ -21,7 +21,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
   
   <!-- Estilos Principais -->
-  <link rel="stylesheet" href="/assets/css/portal.css?v=20261204b">
+  <link rel="stylesheet" href="/assets/css/portal.css?v=20261204c">
 
   <!-- Pre-paint anti-flicker: resolve sessão e evita flash do login ou da home -->
   <style id="farolBootStyle">
@@ -1116,21 +1116,21 @@
               </div>
             </div>
 
-            <!-- Aba Backlog (Protheus Real: Global - Faturado SD2010 · Timeline + Tabela) -->
+            <!-- Aba Backlog (Protheus Real: Global - Faturado SD2010) -->
             <div id="rmrPanelBacklog" class="rmr-panel-section">
               <div class="reports-kpis">
                 <article class="kpi-card highlight">
-                  <span class="kpi-label">Backlog Restante Real (Protheus)</span>
+                  <span class="kpi-label">Saldo a Faturar (Backlog)</span>
                   <strong id="rmrBlRealTotal" class="kpi-value">—</strong>
                   <span id="rmrBlRealQtd" class="kpi-note">—</span>
                 </article>
                 <article class="kpi-card">
                   <span class="kpi-label">Valor Global Vigente</span>
                   <strong id="rmrBlRealGlobal" class="kpi-value">—</strong>
-                  <span class="kpi-note">Contratos ativos e vigentes</span>
+                  <span id="rmrBlRealGlobalSub" class="kpi-note">Contratos ativos e vigentes</span>
                 </article>
                 <article class="kpi-card">
-                  <span class="kpi-label">Já Faturado (SD2010 + Cabeçalho)</span>
+                  <span class="kpi-label">Já Faturado (Acumulado)</span>
                   <strong id="rmrBlRealFat" class="kpi-value">—</strong>
                   <span id="rmrBlRealPct" class="kpi-note">—</span>
                 </article>
@@ -1141,12 +1141,31 @@
                 </article>
               </div>
 
+              <div class="reports-grid rmr-bl-summary-grid" style="margin-bottom:16px;">
+                <article class="report-panel">
+                  <div class="report-panel-header">
+                    <h3>Backlog por Unidade</h3>
+                    <span class="report-panel-tag">Clique para filtrar</span>
+                  </div>
+                  <div id="rmrBlUnidadesResumo" class="rmr-bl-horiz-list"></div>
+                </article>
+
+                <article class="report-panel">
+                  <div class="report-panel-header">
+                    <h3>Backlog por Executivo &amp; Vencimento</h3>
+                    <span class="report-panel-tag">Clique para filtrar</span>
+                  </div>
+                  <div id="rmrBlPrazosPills" class="rmr-bl-prazo-chips"></div>
+                  <div id="rmrBlExecResumo" class="rmr-bl-horiz-list"></div>
+                </article>
+              </div>
+
               <div class="reports-grid" style="margin-bottom:16px;">
                 <article class="report-panel wide">
                   <div class="report-panel-header" style="flex-wrap:wrap;gap:10px;">
                     <div>
-                      <h3>Backlog de Contratos Vigentes (Timeline &amp; Tabela)</h3>
-                      <span class="report-panel-tag">Global − Faturado (SD2010) · Sem divisão mensal</span>
+                      <h3>Carteira de Contratos Vigentes</h3>
+                      <span id="rmrBlResumoFiltroTag" class="report-panel-tag">Saldo contratual a faturar por contrato</span>
                     </div>
                     <div class="rmr-bl-toolbar">
                       <div class="rmr-bl-filters">
@@ -1162,15 +1181,38 @@
                             <option value="ALL">Todos os executivos</option>
                           </select>
                         </label>
+                        <label class="rmr-bl-field" title="Filtrar por Prazo de Vencimento">
+                          <i class="ph ph-calendar-blank"></i>
+                          <select id="rmrBlPrazoFilter" aria-label="Filtrar por Vencimento">
+                            <option value="ALL">Todos os prazos</option>
+                            <option value="30">Vence em até 30 dias</option>
+                            <option value="60">Vence em até 60 dias</option>
+                            <option value="90">Vence em até 90 dias</option>
+                            <option value="90+">Acima de 90 dias</option>
+                          </select>
+                        </label>
+                        <label class="rmr-bl-field" title="Ordenar contratos">
+                          <i class="ph ph-sort-descending"></i>
+                          <select id="rmrBlSortSelect" aria-label="Ordenar contratos">
+                            <option value="backlog_desc">Maior Saldo a Faturar</option>
+                            <option value="venc_asc">Vencimento mais próximo</option>
+                            <option value="global_desc">Maior Valor Global</option>
+                            <option value="pct_asc">Menor % Faturado</option>
+                          </select>
+                        </label>
+                        <label class="rmr-bl-field" title="Buscar cliente ou contrato">
+                          <i class="ph ph-magnifying-glass"></i>
+                          <input type="search" id="rmrBlBuscaInput" placeholder="Buscar cliente/contrato..." aria-label="Buscar cliente ou contrato" />
+                        </label>
                         <button type="button" id="rmrBlClearBtn" class="rmr-bl-clear-btn" style="display:none;"><i class="ph ph-x"></i> Limpar</button>
                       </div>
                       <div class="rmr-view-toggle" role="group" aria-label="Modo de visualização">
-                        <button type="button" class="rmr-bl-view-btn is-active" data-bl-view="timeline"><i class="ph ph-chart-bar-horizontal"></i> Timeline</button>
+                        <button type="button" class="rmr-bl-view-btn is-active" data-bl-view="timeline"><i class="ph ph-chart-bar-horizontal"></i> Barras</button>
                         <button type="button" class="rmr-bl-view-btn" data-bl-view="tabela"><i class="ph ph-table"></i> Tabela</button>
                       </div>
                     </div>
                   </div>
-                  <div id="rmrBlTimelineContainer" style="margin-bottom:18px;"></div>
+                  <div id="rmrBlTimelineContainer" style="margin-bottom:4px;"></div>
                   <div id="rmrBlTableContainer" class="table-responsive">
                     <table class="contracts-table">
                       <thead>
@@ -1180,131 +1222,137 @@
                           <th>Unidade</th>
                           <th>Executivo</th>
                           <th>Modalidade</th>
-                          <th>Vigência (Início · Hoje · Fim)</th>
+                          <th>Vigência</th>
                           <th class="num">Valor Global</th>
                           <th class="num">Faturado</th>
-                          <th class="num">Backlog Restante</th>
+                          <th class="num">A Faturar</th>
                           <th class="num">% Exec.</th>
                         </tr>
                       </thead>
                       <tbody id="tbodyRmrBlReal"></tbody>
+                      <tfoot id="tfootRmrBlReal"></tfoot>
                     </table>
                   </div>
                 </article>
               </div>
               <div id="rmrBacklogPendencias" class="report-pendencias-stack"></div>
 
-              <div class="reports-kpis">
-                <article class="kpi-card highlight">
-                  <span class="kpi-label">Apropriação CRM no Mês Ref.</span>
-                  <strong id="rmrApropMes" class="kpi-value">—</strong>
-                  <span id="rmrApropMesQtd" class="kpi-note">—</span>
-                </article>
-                <article class="kpi-card">
-                  <span class="kpi-label">Apropriação CRM YTD</span>
-                  <strong id="rmrApropYtd" class="kpi-value">—</strong>
-                  <span class="kpi-note">comercial.fato_apropriacao_receita_mensal</span>
-                </article>
-                <article class="kpi-card">
-                  <span class="kpi-label">Backlog CRM Meses Restantes + Futuro</span>
-                  <strong id="rmrApropFuturo" class="kpi-value">—</strong>
-                  <span id="rmrApropFuturoSub" class="kpi-note">—</span>
-                </article>
-                <article class="kpi-card">
-                  <span class="kpi-label">Carteira Contratos Ativos/Assinatura (Bitrix)</span>
-                  <strong id="rmrBacklogBitrixTotal" class="kpi-value">—</strong>
-                  <span id="rmrBacklogBitrixQtd" class="kpi-note">—</span>
-                </article>
-              </div>
-
-              <div class="reports-grid">
-                <article class="report-panel">
-                  <div class="report-panel-header">
-                    <h3>Apropriação de Contratos CRM por Unidade</h3>
-                    <span class="report-panel-tag">Competência contratual Bitrix</span>
-                  </div>
-                  <div id="rmrApropUnidades" class="ranking-list"></div>
-                </article>
-
-                <article class="report-panel">
-                  <div class="report-panel-header">
-                    <h3>Carteira em Contratação / Atendimento por Etapa</h3>
-                    <span class="report-panel-tag">Bitrix C4 + C19:WON</span>
-                  </div>
-                  <div id="rmrBacklogEtapas" class="ranking-list"></div>
-                </article>
-
-                <article class="report-panel wide">
-                  <div class="report-panel-header">
-                    <h3>Principais Contratos em Atendimento / Assinatura / Jurídico (Bitrix)</h3>
-                    <span class="report-panel-tag">Top 30 por valor</span>
-                  </div>
-                  <div class="table-responsive">
-                    <table class="contracts-table">
-                      <thead>
-                        <tr>
-                          <th>Contrato / Negócio</th>
-                          <th>Cliente</th>
-                          <th>Unidade</th>
-                          <th>Executivo</th>
-                          <th>Etapa</th>
-                          <th>Vigência</th>
-                          <th class="num">Valor</th>
-                        </tr>
-                      </thead>
-                      <tbody id="tbodyRmrBacklogContratos"></tbody>
-
-                    </table>
-
+              <details class="rmr-crm-backlog-details">
+                <summary>
+                  <span><i class="ph ph-kanban"></i> Visão Complementar · Apropriação &amp; Carteira em Contratação (Bitrix)</span>
+                  <span class="rmr-crm-details-hint">Clique para expandir</span>
+                </summary>
+                <div class="rmr-crm-details-body">
+                  <div class="reports-kpis">
+                    <article class="kpi-card highlight">
+                      <span class="kpi-label">Apropriação CRM no Mês Ref.</span>
+                      <strong id="rmrApropMes" class="kpi-value">—</strong>
+                      <span id="rmrApropMesQtd" class="kpi-note">—</span>
+                    </article>
+                    <article class="kpi-card">
+                      <span class="kpi-label">Apropriação CRM YTD</span>
+                      <strong id="rmrApropYtd" class="kpi-value">—</strong>
+                      <span class="kpi-note">Acumulado no ano (Bitrix)</span>
+                    </article>
+                    <article class="kpi-card">
+                      <span class="kpi-label">Backlog CRM Meses Restantes + Futuro</span>
+                      <strong id="rmrApropFuturo" class="kpi-value">—</strong>
+                      <span id="rmrApropFuturoSub" class="kpi-note">—</span>
+                    </article>
+                    <article class="kpi-card">
+                      <span class="kpi-label">Carteira Contratos Ativos/Assinatura (Bitrix)</span>
+                      <strong id="rmrBacklogBitrixTotal" class="kpi-value">—</strong>
+                      <span id="rmrBacklogBitrixQtd" class="kpi-note">—</span>
+                    </article>
                   </div>
 
-                </article>
+                  <div class="reports-grid">
+                    <article class="report-panel">
+                      <div class="report-panel-header">
+                        <h3>Apropriação de Contratos CRM por Unidade</h3>
+                        <span class="report-panel-tag">Competência contratual Bitrix</span>
+                      </div>
+                      <div id="rmrApropUnidades" class="ranking-list"></div>
+                    </article>
 
-                <article id="rmrPanelMedicoesPlanilha" class="report-panel wide" style="display: none;">
-                  <div class="report-panel-header">
-                    <h3>Medições Pendentes (Planilha Editável RMR)</h3>
-                    <span id="rmrMedicoesPlanilhaTag" class="report-panel-tag">—</span>
-                  </div>
-                  <div class="table-responsive">
-                    <table class="contracts-table">
-                      <thead>
-                        <tr>
-                          <th>Modalidade</th>
-                          <th>Cliente</th>
-                          <th>Unidade</th>
-                          <th>Status Pedido</th>
-                          <th class="num">Valor (R$)</th>
-                        </tr>
-                      </thead>
-                      <tbody id="tbodyRmrMedicoesPlanilha"></tbody>
-                    </table>
-                  </div>
-                </article>
+                    <article class="report-panel">
+                      <div class="report-panel-header">
+                        <h3>Carteira em Contratação / Atendimento por Etapa</h3>
+                        <span class="report-panel-tag">Bitrix · Em contratação</span>
+                      </div>
+                      <div id="rmrBacklogEtapas" class="ranking-list"></div>
+                    </article>
 
-                <article id="rmrPanelCtrOpProtheus" class="report-panel wide" style="display: none;">
-                  <div class="report-panel-header">
-                    <h3>Contratos Operacionais em Aberto (Protheus · contratos_operacional)</h3>
-                    <span id="rmrCtrOpTag" class="report-panel-tag">Top 15 em aberto</span>
+                    <article class="report-panel wide">
+                      <div class="report-panel-header">
+                        <h3>Principais Contratos em Atendimento / Assinatura / Jurídico (Bitrix)</h3>
+                        <span class="report-panel-tag">Top 30 por valor</span>
+                      </div>
+                      <div class="table-responsive">
+                        <table class="contracts-table">
+                          <thead>
+                            <tr>
+                              <th>Contrato / Negócio</th>
+                              <th>Cliente</th>
+                              <th>Unidade</th>
+                              <th>Executivo</th>
+                              <th>Etapa</th>
+                              <th>Vigência</th>
+                              <th class="num">Valor</th>
+                            </tr>
+                          </thead>
+                          <tbody id="tbodyRmrBacklogContratos"></tbody>
+                        </table>
+                      </div>
+                    </article>
+
+                    <article id="rmrPanelMedicoesPlanilha" class="report-panel wide" style="display: none;">
+                      <div class="report-panel-header">
+                        <h3>Medições Pendentes (Planilha Editável RMR)</h3>
+                        <span id="rmrMedicoesPlanilhaTag" class="report-panel-tag">—</span>
+                      </div>
+                      <div class="table-responsive">
+                        <table class="contracts-table">
+                          <thead>
+                            <tr>
+                              <th>Modalidade</th>
+                              <th>Cliente</th>
+                              <th>Unidade</th>
+                              <th>Status Pedido</th>
+                              <th class="num">Valor (R$)</th>
+                            </tr>
+                          </thead>
+                          <tbody id="tbodyRmrMedicoesPlanilha"></tbody>
+                        </table>
+                      </div>
+                    </article>
+
+                    <article id="rmrPanelCtrOpProtheus" class="report-panel wide" style="display: none;">
+                      <div class="report-panel-header">
+                        <h3>Contratos Operacionais em Aberto (Protheus)</h3>
+                        <span id="rmrCtrOpTag" class="report-panel-tag">Top 15 em aberto</span>
+                      </div>
+                      <div class="table-responsive">
+                        <table class="contracts-table">
+                          <thead>
+                            <tr>
+                              <th>Nº Contrato</th>
+                              <th>Cliente</th>
+                              <th>Unidade</th>
+                              <th>Modalidade</th>
+                              <th>Vigência</th>
+                              <th class="num">Valor Global</th>
+                              <th class="num">Faturado</th>
+                              <th class="num">Saldo Contratual</th>
+                            </tr>
+                          </thead>
+                          <tbody id="tbodyRmrCtrOpProtheus"></tbody>
+                        </table>
+                      </div>
+                    </article>
                   </div>
-                  <div class="table-responsive">
-                    <table class="contracts-table">
-                      <thead>
-                        <tr>
-                          <th>Nº Contrato</th>
-                          <th>Cliente</th>
-                          <th>Unidade</th>
-                          <th>Modalidade</th>
-                          <th>Vigência</th>
-                          <th class="num">Valor Global</th>
-                          <th class="num">Faturado</th>
-                          <th class="num">Saldo Contratual</th>
-                        </tr>
-                      </thead>
-                      <tbody id="tbodyRmrCtrOpProtheus"></tbody>
-                    </table>
-                  </div>
-                </article>
-              </div>
+                </div>
+              </details>
             </div>
 
             <!-- Aba Margem de Contribuição (Protheus · Margens A e B) -->
@@ -3267,7 +3315,7 @@
 
   <!-- Script Principal -->
   <script src="/assets/js/portal.js?v=20261204a"></script>
-  <script src="/assets/js/reports-extra.js?v=20261203d"></script>
+  <script src="/assets/js/reports-extra.js?v=20261204a"></script>
   <script src="/assets/js/executivos.js?v=20261203b"></script>
   <script src="/assets/js/ranking.js?v=20261203b"></script>
 </body>

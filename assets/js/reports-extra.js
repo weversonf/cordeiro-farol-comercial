@@ -907,22 +907,10 @@
         : '<tr><td colspan="5" class="contracts-empty">Sem medições pendentes cadastradas.</td></tr>';
     }
 
-    // Aba Backlog (Protheus Real: Timeline + Tabela)
+    // Aba Backlog (Protheus Real: Visão Executiva por Unidade, Executivo, Prazo e Contratos)
     const blProth = bm.backlogProtheusReal || {};
-    const blProthRes = blProth.resumo || {};
     if (document.getElementById('rmrBlRealTotal')) {
-      document.getElementById('rmrBlRealTotal').textContent = fmtMoeda(blProthRes.backlogReal);
-      document.getElementById('rmrBlRealQtd').textContent = `${fmtInt(blProthRes.qtdVigentes)} contratos vigentes (sem duplicidade)`;
-      document.getElementById('rmrBlRealGlobal').textContent = fmtMoeda(blProthRes.valorGlobal);
-      document.getElementById('rmrBlRealFat').textContent = fmtMoeda(blProthRes.faturadoReal);
-      const pctFatGeral = blProthRes.valorGlobal > 0 ? (blProthRes.faturadoReal / blProthRes.valorGlobal) * 100 : 0;
-      document.getElementById('rmrBlRealPct').textContent = `${pctFatGeral.toFixed(1)}% do valor global faturado`;
-      const venc60Val = Number(blProthRes.vencendo30dValor || 0) + Number(blProthRes.vencendo60dValor || 0);
-      const venc60Qtd = Number(blProthRes.vencendo30dQtd || 0) + Number(blProthRes.vencendo60dQtd || 0);
-      document.getElementById('rmrBlRealVenc60').textContent = fmtMoeda(venc60Val);
-      document.getElementById('rmrBlRealVenc60Qtd').textContent = `${fmtInt(venc60Qtd)} contratos vencem em até 60d`;
-
-      const UNIDS_OFICIAIS_BL = ['Complexo', 'Engenharia', 'Norte', 'Pecém', 'Transportes', 'Wind'];
+      const UNIDS_ORDEM_BL = ['Complexo', 'Norte', 'Pecém', 'Transportes', 'Wind', 'Engenharia'];
       const EXECS_OFICIAIS_BL = ['CRISTIANO', 'BRUNO', 'FERNANDO', 'CORDEIRO', 'CRISTIANE', 'MARCIO', 'FABRICIO'];
       const isExecOficialBl = nome => {
         const n = String(nome || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
@@ -935,6 +923,25 @@
       const allBlContracts = blProth.contratos || [];
       const selBlUnid = document.getElementById('rmrBlUnidadeFilter');
       const selBlExec = document.getElementById('rmrBlExecutivoFilter');
+      const selBlPrazo = document.getElementById('rmrBlPrazoFilter');
+      const selBlSort = document.getElementById('rmrBlSortSelect');
+      const inpBlBusca = document.getElementById('rmrBlBuscaInput');
+
+      const matchPrazoBl = (c, prazo) => {
+        if (!prazo || prazo === 'ALL') return true;
+        const dr = c.diasRestantes;
+        if (prazo === '30') return dr !== null && dr <= 30;
+        if (prazo === '60') return dr !== null && dr <= 60;
+        if (prazo === '90') return dr !== null && dr <= 90;
+        if (prazo === '90+') return dr === null || dr > 90;
+        return true;
+      };
+
+      const matchBuscaBl = (c, q) => {
+        if (!q) return true;
+        const hay = `${c.nrContrato || ''} ${c.cliente || ''} ${c.unidade || ''} ${c.responsavel || ''} ${c.modalidade || ''}`.toLowerCase();
+        return hay.includes(q);
+      };
 
       const syncBacklogSelects = () => {
         const uMultiCur = selBlUnid?._multiVals || [];
@@ -942,9 +949,9 @@
         if (selBlUnid) {
           const validUnids = [...new Set(
             allBlContracts
-              .filter(c => UNIDS_OFICIAIS_BL.includes(c.unidade) && (eMultiCur.length === 0 || eMultiCur.includes(c.responsavel)))
+              .filter(c => UNIDS_ORDEM_BL.includes(c.unidade) && (eMultiCur.length === 0 || eMultiCur.includes(c.responsavel)))
               .map(c => c.unidade)
-          )].sort();
+          )].sort((a, b) => UNIDS_ORDEM_BL.indexOf(a) - UNIDS_ORDEM_BL.indexOf(b));
           selBlUnid._multiVals = uMultiCur.filter(v => validUnids.includes(v));
           const curU = selBlUnid._multiVals[0] || 'ALL';
           selBlUnid.innerHTML = '<option value="ALL">Todas as unidades</option>' +
@@ -968,102 +975,286 @@
 
       syncBacklogSelects();
 
+      const formatVencBadge = c => {
+        if (c.diasRestantes === null || c.diasRestantes === undefined) {
+          return { text: 'Prazo aberto', cls: 'is-neutral' };
+        }
+        const d = Number(c.diasRestantes);
+        if (d < 0) return { text: `Vencido há ${Math.abs(d)}d`, cls: 'is-danger' };
+        if (d === 0) return { text: 'Vence hoje', cls: 'is-danger' };
+        if (d <= 30) return { text: `Vence em ${d}d`, cls: 'is-danger' };
+        if (d <= 60) return { text: `Vence em ${d}d`, cls: 'is-warn' };
+        if (d <= 90) return { text: `Vence em ${d}d`, cls: 'is-info' };
+        return { text: `Faltam ${d}d`, cls: 'is-ok' };
+      };
+
       const renderBacklogProtheusView = () => {
         const uMulti = selBlUnid?._multiVals || [];
         const eMulti = selBlExec?._multiVals || [];
+        const prazoSel = selBlPrazo?.value || 'ALL';
+        const sortMode = selBlSort?.value || 'backlog_desc';
+        const buscaQ = String(inpBlBusca?.value || '').trim().toLowerCase();
+
+        const hasFiltros = uMulti.length > 0 || eMulti.length > 0 || prazoSel !== 'ALL' || Boolean(buscaQ);
         const clearBtn = document.getElementById('rmrBlClearBtn');
-        if (clearBtn) {
-          clearBtn.style.display = (uMulti.length > 0 || eMulti.length > 0) ? 'inline-flex' : 'none';
-        }
-        const viewBtn = document.querySelector('.rmr-bl-view-btn[data-bl-view].is-active');
-        const viewMode = viewBtn?.dataset.blView || 'timeline';
-        const list = allBlContracts.filter(c =>
+        if (clearBtn) clearBtn.style.display = hasFiltros ? 'inline-flex' : 'none';
+
+        const baseForUnits = allBlContracts.filter(c =>
+          (eMulti.length === 0 || eMulti.includes(c.responsavel)) &&
+          matchPrazoBl(c, prazoSel) &&
+          matchBuscaBl(c, buscaQ)
+        );
+        const baseForExecs = allBlContracts.filter(c =>
           (uMulti.length === 0 || uMulti.includes(c.unidade)) &&
-          (eMulti.length === 0 || eMulti.includes(c.responsavel))
+          matchPrazoBl(c, prazoSel) &&
+          matchBuscaBl(c, buscaQ)
+        );
+        const baseForPrazos = allBlContracts.filter(c =>
+          (uMulti.length === 0 || uMulti.includes(c.unidade)) &&
+          (eMulti.length === 0 || eMulti.includes(c.responsavel)) &&
+          matchBuscaBl(c, buscaQ)
         );
 
+        const list = allBlContracts
+          .filter(c =>
+            (uMulti.length === 0 || uMulti.includes(c.unidade)) &&
+            (eMulti.length === 0 || eMulti.includes(c.responsavel)) &&
+            matchPrazoBl(c, prazoSel) &&
+            matchBuscaBl(c, buscaQ)
+          )
+          .sort((a, b) => {
+            if (sortMode === 'venc_asc') {
+              const da = a.diasRestantes === null || a.diasRestantes === undefined ? 999999 : a.diasRestantes;
+              const db = b.diasRestantes === null || b.diasRestantes === undefined ? 999999 : b.diasRestantes;
+              return da - db || (b.backlogReal - a.backlogReal);
+            }
+            if (sortMode === 'global_desc') return (b.valorGlobal || 0) - (a.valorGlobal || 0);
+            if (sortMode === 'pct_asc') return (a.pctConsumido || 0) - (b.pctConsumido || 0) || (b.backlogReal - a.backlogReal);
+            return (b.backlogReal || 0) - (a.backlogReal || 0);
+          });
+
+        // KPIs dinâmicos conforme filtro aplicado
+        const sumBacklog = list.reduce((s, c) => s + Number(c.backlogReal || 0), 0);
+        const sumGlobal = list.reduce((s, c) => s + Number(c.valorGlobal || 0), 0);
+        const sumFat = list.reduce((s, c) => s + Number(c.faturadoReal || 0), 0);
+        const pctFat = sumGlobal > 0 ? (sumFat / sumGlobal) * 100 : 0;
+        const venc60List = list.filter(c => c.diasRestantes !== null && c.diasRestantes !== undefined && c.diasRestantes <= 60);
+        const venc60Val = venc60List.reduce((s, c) => s + Number(c.backlogReal || 0), 0);
+
+        document.getElementById('rmrBlRealTotal').textContent = fmtMoeda(sumBacklog);
+        document.getElementById('rmrBlRealQtd').textContent = hasFiltros
+          ? `${fmtInt(list.length)} de ${fmtInt(allBlContracts.length)} contratos no filtro`
+          : `${fmtInt(list.length)} contratos vigentes`;
+        document.getElementById('rmrBlRealGlobal').textContent = fmtMoeda(sumGlobal);
+        const globalSubEl = document.getElementById('rmrBlRealGlobalSub');
+        if (globalSubEl) globalSubEl.textContent = hasFiltros ? 'Recorte filtrado' : 'Contratos ativos e vigentes';
+        document.getElementById('rmrBlRealFat').textContent = fmtMoeda(sumFat);
+        document.getElementById('rmrBlRealPct').textContent = `${pctFat.toFixed(1)}% do valor global faturado`;
+        document.getElementById('rmrBlRealVenc60').textContent = fmtMoeda(venc60Val);
+        document.getElementById('rmrBlRealVenc60Qtd').textContent = `${fmtInt(venc60List.length)} contratos vencem em até 60d`;
+
+        const tagFiltroEl = document.getElementById('rmrBlResumoFiltroTag');
+        if (tagFiltroEl) {
+          const parts = [];
+          if (uMulti.length) parts.push(uMulti.join(', '));
+          if (eMulti.length) parts.push(eMulti.map(fmtTitleCase).join(', '));
+          if (prazoSel !== 'ALL') parts.push(prazoSel === '90+' ? '+90 dias' : `Até ${prazoSel}d`);
+          if (buscaQ) parts.push(`"${buscaQ}"`);
+          tagFiltroEl.textContent = parts.length
+            ? `Filtrado: ${parts.join(' · ')} · ${fmtInt(list.length)} contratos`
+            : `${fmtInt(list.length)} contratos vigentes · Total a faturar ${fmtMoeda(sumBacklog)}`;
+        }
+
+        // Resumo clicável por Unidade (ordem oficial)
+        const elUnidBox = document.getElementById('rmrBlUnidadesResumo');
+        if (elUnidBox) {
+          const uMap = {};
+          for (const u of UNIDS_ORDEM_BL) uMap[u] = { unidade: u, backlog: 0, global: 0, qtd: 0 };
+          for (const c of baseForUnits) {
+            const key = UNIDS_ORDEM_BL.includes(c.unidade) ? c.unidade : (c.unidade || 'Outras');
+            if (!uMap[key]) uMap[key] = { unidade: key, backlog: 0, global: 0, qtd: 0 };
+            uMap[key].backlog += Number(c.backlogReal || 0);
+            uMap[key].global += Number(c.valorGlobal || 0);
+            uMap[key].qtd += 1;
+          }
+          const uRows = Object.values(uMap)
+            .filter(r => r.qtd > 0 || UNIDS_ORDEM_BL.includes(r.unidade))
+            .sort((a, b) => {
+              const ia = UNIDS_ORDEM_BL.indexOf(a.unidade);
+              const ib = UNIDS_ORDEM_BL.indexOf(b.unidade);
+              return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+            });
+          const totalUBacklog = uRows.reduce((s, r) => s + r.backlog, 0);
+          const maxUBacklog = Math.max(1, ...uRows.map(r => r.backlog));
+          elUnidBox.innerHTML = uRows.map(r => {
+            const active = uMulti.includes(r.unidade);
+            const share = totalUBacklog > 0 ? (r.backlog / totalUBacklog) * 100 : 0;
+            const wPct = Math.max(r.backlog > 0 ? 4 : 0, (r.backlog / maxUBacklog) * 100);
+            return `
+              <button type="button" class="rmr-bl-horiz-item${active ? ' is-active' : ''}" data-bl-pick-unid="${esc(r.unidade)}">
+                <div class="rmr-bl-horiz-top">
+                  <span class="rmr-bl-horiz-name">${esc(r.unidade)} <small>(${fmtInt(r.qtd)})</small></span>
+                  <span class="rmr-bl-horiz-val"><strong>${fmtMoeda(r.backlog)}</strong> <small>${share.toFixed(0)}%</small></span>
+                </div>
+                <div class="rmr-bl-horiz-track"><div class="rmr-bl-horiz-fill" style="width:${wPct.toFixed(1)}%;"></div></div>
+              </button>`;
+          }).join('');
+          elUnidBox.querySelectorAll('[data-bl-pick-unid]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const val = btn.dataset.blPickUnid;
+              if (!selBlUnid) return;
+              const cur = selBlUnid._multiVals || [];
+              selBlUnid._multiVals = cur.includes(val) ? cur.filter(v => v !== val) : [val];
+              syncBacklogSelects();
+              renderBacklogProtheusView();
+            });
+          });
+        }
+
+        // Pílulas de Vencimento + Resumo clicável por Executivo
+        const elPrazosBox = document.getElementById('rmrBlPrazosPills');
+        if (elPrazosBox) {
+          const buckets = [
+            { id: 'ALL', label: 'Todos', items: baseForPrazos },
+            { id: '30', label: 'Até 30d', items: baseForPrazos.filter(c => c.diasRestantes !== null && c.diasRestantes <= 30) },
+            { id: '60', label: 'Até 60d', items: baseForPrazos.filter(c => c.diasRestantes !== null && c.diasRestantes <= 60) },
+            { id: '90', label: 'Até 90d', items: baseForPrazos.filter(c => c.diasRestantes !== null && c.diasRestantes <= 90) },
+            { id: '90+', label: '+90d', items: baseForPrazos.filter(c => c.diasRestantes === null || c.diasRestantes > 90) }
+          ];
+          elPrazosBox.innerHTML = buckets.map(b => {
+            const sumB = b.items.reduce((s, c) => s + Number(c.backlogReal || 0), 0);
+            const isAct = prazoSel === b.id;
+            return `
+              <button type="button" class="rmr-bl-prazo-chip${isAct ? ' is-active' : ''}" data-bl-pick-prazo="${b.id}">
+                <span>${b.label}</span>
+                <strong>${fmtMoeda(sumB)}</strong>
+                <small>(${fmtInt(b.items.length)})</small>
+              </button>`;
+          }).join('');
+          elPrazosBox.querySelectorAll('[data-bl-pick-prazo]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              if (!selBlPrazo) return;
+              const next = btn.dataset.blPickPrazo || 'ALL';
+              selBlPrazo.value = selBlPrazo.value === next && next !== 'ALL' ? 'ALL' : next;
+              renderBacklogProtheusView();
+            });
+          });
+        }
+
+        const elExecBox = document.getElementById('rmrBlExecResumo');
+        if (elExecBox) {
+          const eMap = {};
+          for (const c of baseForExecs) {
+            const resp = isExecOficialBl(c.responsavel) ? c.responsavel : (c.responsavel || 'Outros');
+            if (!eMap[resp]) eMap[resp] = { responsavel: resp, backlog: 0, qtd: 0 };
+            eMap[resp].backlog += Number(c.backlogReal || 0);
+            eMap[resp].qtd += 1;
+          }
+          const eRows = Object.values(eMap).sort((a, b) => b.backlog - a.backlog).slice(0, 7);
+          const totalEBacklog = Object.values(eMap).reduce((s, r) => s + r.backlog, 0);
+          const maxEBacklog = Math.max(1, ...eRows.map(r => r.backlog));
+          elExecBox.innerHTML = eRows.length
+            ? eRows.map(r => {
+                const active = eMulti.includes(r.responsavel);
+                const share = totalEBacklog > 0 ? (r.backlog / totalEBacklog) * 100 : 0;
+                const wPct = Math.max(4, (r.backlog / maxEBacklog) * 100);
+                return `
+                  <button type="button" class="rmr-bl-horiz-item is-exec${active ? ' is-active' : ''}" data-bl-pick-exec="${esc(r.responsavel)}">
+                    <div class="rmr-bl-horiz-top">
+                      <span class="rmr-bl-horiz-name">${esc(fmtTitleCase(r.responsavel))} <small>(${fmtInt(r.qtd)})</small></span>
+                      <span class="rmr-bl-horiz-val"><strong>${fmtMoeda(r.backlog)}</strong> <small>${share.toFixed(0)}%</small></span>
+                    </div>
+                    <div class="rmr-bl-horiz-track"><div class="rmr-bl-horiz-fill is-exec" style="width:${wPct.toFixed(1)}%;"></div></div>
+                  </button>`;
+              }).join('')
+            : '<div class="contracts-empty">Sem executivos no recorte.</div>';
+          elExecBox.querySelectorAll('[data-bl-pick-exec]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const val = btn.dataset.blPickExec;
+              if (!selBlExec) return;
+              const cur = selBlExec._multiVals || [];
+              selBlExec._multiVals = cur.includes(val) ? cur.filter(v => v !== val) : [val];
+              syncBacklogSelects();
+              renderBacklogProtheusView();
+            });
+          });
+        }
+
+        const viewBtn = document.querySelector('.rmr-bl-view-btn[data-bl-view].is-active');
+        const viewMode = viewBtn?.dataset.blView || 'timeline';
         const tlWrap = document.getElementById('rmrBlTimelineContainer');
         const tbWrap = document.getElementById('rmrBlTableContainer');
-        if (tlWrap) tlWrap.style.display = (viewMode === 'ambos' || viewMode === 'timeline') ? 'block' : 'none';
-        if (tbWrap) tbWrap.style.display = (viewMode === 'ambos' || viewMode === 'tabela') ? 'block' : 'none';
+        if (tlWrap) tlWrap.style.display = viewMode === 'timeline' ? 'block' : 'none';
+        if (tbWrap) tbWrap.style.display = viewMode === 'tabela' ? 'block' : 'none';
 
-        if (tlWrap && (viewMode === 'ambos' || viewMode === 'timeline')) {
-          const dated = list.filter(c => c.dataInicio && c.dataFim && c.valorGlobal > 0).slice(0, 20);
-          if (!dated.length) {
-            tlWrap.innerHTML = '<div class="contracts-empty">Sem contratos vigentes com vigência para exibir na timeline.</div>';
+        if (tlWrap && viewMode === 'timeline') {
+          if (!list.length) {
+            tlWrap.innerHTML = '<div class="contracts-empty">Sem contratos vigentes para os filtros selecionados.</div>';
           } else {
-            const minTs = Math.min(...dated.map(c => new Date(c.dataInicio).getTime()));
-            const maxTs = Math.max(...dated.map(c => new Date(c.dataFim).getTime()));
-            const span = Math.max(1, maxTs - minTs);
-            const nowTs = Date.now();
-            const todayPct = Math.max(0, Math.min(100, ((nowTs - minTs) / span) * 100));
-
+            const topList = list.slice(0, 30);
             tlWrap.innerHTML = `
-              <div style="display:flex;justify-content:space-between;font-size:11px;color:#64748b;margin-bottom:8px;padding:0 4px;">
-                <span>Início janela: <strong>${core().formatarDataBr(new Date(minTs).toISOString().slice(0, 10))}</strong></span>
-                <span>Linha vermelha = <strong>Hoje (${core().formatarDataBr(new Date(nowTs).toISOString().slice(0, 10))})</strong> · Top 20 contratos</span>
-                <span>Fim janela: <strong>${core().formatarDataBr(new Date(maxTs).toISOString().slice(0, 10))}</strong></span>
+              <div class="rmr-bl-legend-bar">
+                <div class="rmr-bl-legend-items">
+                  <span><i class="rmr-bl-dot is-fat"></i> Já Faturado (${pctFat.toFixed(1)}%)</span>
+                  <span><i class="rmr-bl-dot is-rem"></i> A Faturar (${fmtMoeda(sumBacklog)})</span>
+                </div>
+                <span class="rmr-bl-legend-count">Exibindo ${fmtInt(topList.length)} de ${fmtInt(list.length)} contratos · Global ${fmtMoeda(sumGlobal)}</span>
               </div>
-              <div style="position:relative;border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px;background:#f8fafc;">
-                <div class="rmr-tl-today" style="position:absolute;top:0;bottom:0;left:calc(352px + (100% - 366px) * ${todayPct / 100});width:2px;background:#ef4444;opacity:0.7;z-index:2;pointer-events:none;"></div>
-                ${dated.map(c => {
-                  const sTs = new Date(c.dataInicio).getTime();
-                  const eTs = new Date(c.dataFim).getTime();
-                  const leftPct = Math.max(0, ((sTs - minTs) / span) * 100);
-                  const widthPct = Math.max(6, ((eTs - sTs) / span) * 100);
-                  const execPct = Math.max(0, Math.min(100, c.pctConsumido || 0));
-                  const dtIniBr = core().formatarDataBr(c.dataInicio);
-                  const dtFimBr = core().formatarDataBr(c.dataFim);
-                  const diasDec = c.diasDecorridos !== null ? `${c.diasDecorridos}d` : '—';
-                  const diasFalt = c.diasRestantes !== null ? `${c.diasRestantes}d` : '—';
-                  const corFalt = c.diasRestantes !== null && c.diasRestantes <= 30 ? '#dc2626' : (c.diasRestantes !== null && c.diasRestantes <= 60 ? '#d97706' : '#0f766e');
+              <div class="rmr-bl-exec-list">
+                ${topList.map(c => {
+                  const execPct = Math.max(0, Math.min(100, Number(c.pctConsumido || 0)));
+                  const dtIniBr = c.dataInicio ? core().formatarDataBr(c.dataInicio) : '—';
+                  const dtFimBr = c.dataFim ? core().formatarDataBr(c.dataFim) : '—';
+                  const venc = formatVencBadge(c);
                   return `
-                    <div class="rmr-tl-row">
-                      <div class="rmr-tl-label" title="${esc(c.cliente)} · #${esc(c.nrContrato)}">
-                        <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><strong>#${esc(c.nrContrato)}</strong> ${esc(c.cliente)}</div>
-                        <div style="color:#475569;font-size:10.5px;">${esc(c.unidade)} · ${esc(c.responsavel)}</div>
-                        <div style="color:#64748b;font-size:10.5px;">Início: <strong>${dtIniBr}</strong> · Hoje: <strong>${diasDec}</strong> · Fim: <strong>${dtFimBr}</strong> <span style="color:${corFalt};font-weight:700;">(faltam ${diasFalt})</span></div>
+                    <div class="rmr-bl-exec-card">
+                      <div class="rmr-bl-exec-info">
+                        <div class="rmr-bl-exec-title" title="${esc(c.cliente)} · #${esc(c.nrContrato)}">
+                          <span class="rmr-bl-ctr-num">#${esc(c.nrContrato)}</span>
+                          <strong>${esc(c.cliente)}</strong>
+                        </div>
+                        <div class="rmr-bl-exec-meta">
+                          <span class="metric-pill is-neutral">${esc(c.unidade)}</span>
+                          <span>${esc(fmtTitleCase(c.responsavel))}</span>
+                          <span>· ${esc(c.modalidade)}</span>
+                          <span>· ${dtIniBr} → ${dtFimBr}</span>
+                        </div>
                       </div>
-                      <div class="rmr-tl-bar-col">
-                        <div style="display:flex;align-items:center;justify-content:space-between;font-size:11px;color:#334155;padding:0 2px;">
-                          <span><span style="display:inline-block;width:8px;height:8px;background:#0f2942;border-radius:2px;margin-right:4px;"></span>Faturado: <strong>${fmtMoeda(c.faturadoReal)}</strong> (${execPct.toFixed(0)}%)</span>
-                          <span><span style="display:inline-block;width:8px;height:8px;background:#0ea5e9;border-radius:2px;margin-right:4px;"></span>A Faturar: <strong>${fmtMoeda(c.backlogReal)}</strong></span>
+                      <div class="rmr-bl-exec-progress">
+                        <div class="rmr-bl-exec-nums">
+                          <span>Faturado: <strong>${fmtMoeda(c.faturadoReal)}</strong> (${execPct.toFixed(0)}%)</span>
+                          <span>Global: ${fmtMoeda(c.valorGlobal)}</span>
+                          <span class="rmr-bl-rem-val">A Faturar: <strong>${fmtMoeda(c.backlogReal)}</strong></span>
                         </div>
-                        <div style="position:relative;height:14px;background:#e2e8f0;border-radius:7px;overflow:hidden;">
-                          <div style="position:absolute;left:${leftPct}%;width:${widthPct}%;height:100%;background:#0ea5e9;border-radius:7px;display:flex;align-items:center;overflow:hidden;" title="Global: ${fmtMoedaExata(c.valorGlobal)} | Faturado: ${fmtMoedaExata(c.faturadoReal)} | A Faturar: ${fmtMoedaExata(c.backlogReal)}">
-                            <div style="width:${execPct}%;height:100%;background:#0f2942;"></div>
-                          </div>
+                        <div class="rmr-bl-exec-bar" title="Global: ${fmtMoedaExata(c.valorGlobal)} | Faturado: ${fmtMoedaExata(c.faturadoReal)} | A Faturar: ${fmtMoedaExata(c.backlogReal)}">
+                          <div class="rmr-bl-exec-fill" style="width:${execPct.toFixed(1)}%;"></div>
                         </div>
+                      </div>
+                      <div class="rmr-bl-exec-status">
+                        <span class="metric-pill ${venc.cls}">${venc.text}</span>
                       </div>
                     </div>`;
                 }).join('')}
-                <div style="display:flex;gap:16px;font-size:11px;color:#475569;margin-top:6px;">
-                  <span><span style="display:inline-block;width:10px;height:10px;background:#0f2942;border-radius:2px;margin-right:4px;"></span>Faturado (SD2010)</span>
-                  <span><span style="display:inline-block;width:10px;height:10px;background:#0ea5e9;border-radius:2px;margin-right:4px;"></span>A Faturar (Backlog)</span>
-                  <span><span style="display:inline-block;width:2px;height:10px;background:#ef4444;margin-right:4px;vertical-align:middle;"></span>Data Atual (Hoje)</span>
-                </div>
               </div>`;
           }
         }
 
         const tbodyBl = document.getElementById('tbodyRmrBlReal');
+        const tfootBl = document.getElementById('tfootRmrBlReal');
         if (tbodyBl) {
           tbodyBl.innerHTML = list.length
             ? list.map(c => {
                 const iniStr = c.dataInicio ? core().formatarDataBr(c.dataInicio) : '—';
                 const fimStr = c.dataFim ? core().formatarDataBr(c.dataFim) : '—';
-                const hojeBadge = c.diasDecorridos !== null ? `<span class="metric-pill is-neutral">Hoje: ${c.diasDecorridos}d</span>` : '';
-                const faltamBadge = c.diasRestantes !== null
-                  ? `<span class="metric-pill ${c.diasRestantes <= 60 ? 'is-warn' : 'is-info'}">Faltam ${c.diasRestantes}d</span>`
-                  : '';
+                const venc = formatVencBadge(c);
                 return `
                 <tr>
                   <td><strong>${esc(c.nrContrato)}</strong></td>
                   <td>${esc(c.cliente)}</td>
                   <td>${esc(c.unidade)}</td>
-                  <td>${esc(c.responsavel)}</td>
+                  <td>${esc(fmtTitleCase(c.responsavel))}</td>
                   <td><span class="metric-pill is-info">${esc(c.modalidade)}</span></td>
-                  <td>${iniStr} → ${fimStr}<br/>${hojeBadge} ${faltamBadge}</td>
+                  <td>${iniStr} → ${fimStr}<br/><span class="metric-pill ${venc.cls}">${venc.text}</span></td>
                   <td class="num">${fmtMoedaExata(c.valorGlobal)}</td>
                   <td class="num">${fmtMoedaExata(c.faturadoReal)}</td>
                   <td class="num"><strong>${fmtMoedaExata(c.backlogReal)}</strong></td>
@@ -1071,6 +1262,17 @@
                 </tr>`;
               }).join('')
             : '<tr><td colspan="10" class="contracts-empty">Sem contratos vigentes no recorte.</td></tr>';
+        }
+        if (tfootBl) {
+          tfootBl.innerHTML = list.length
+            ? `<tr class="table-total-row">
+                <td colspan="6"><strong>Total (${fmtInt(list.length)} contratos)</strong></td>
+                <td class="num"><strong>${fmtMoedaExata(sumGlobal)}</strong></td>
+                <td class="num"><strong>${fmtMoedaExata(sumFat)}</strong></td>
+                <td class="num"><strong>${fmtMoedaExata(sumBacklog)}</strong></td>
+                <td class="num"><strong>${pctFat.toFixed(1)}%</strong></td>
+              </tr>`
+            : '';
         }
       };
 
@@ -1089,12 +1291,26 @@
           renderBacklogProtheusView();
         });
       }
+      if (selBlPrazo && !selBlPrazo._bound) {
+        selBlPrazo._bound = true;
+        selBlPrazo.addEventListener('change', renderBacklogProtheusView);
+      }
+      if (selBlSort && !selBlSort._bound) {
+        selBlSort._bound = true;
+        selBlSort.addEventListener('change', renderBacklogProtheusView);
+      }
+      if (inpBlBusca && !inpBlBusca._bound) {
+        inpBlBusca._bound = true;
+        inpBlBusca.addEventListener('input', renderBacklogProtheusView);
+      }
       const btnBlClear = document.getElementById('rmrBlClearBtn');
       if (btnBlClear && !btnBlClear._bound) {
         btnBlClear._bound = true;
         btnBlClear.addEventListener('click', () => {
           if (selBlUnid) { selBlUnid.value = 'ALL'; selBlUnid._multiVals = []; }
           if (selBlExec) { selBlExec.value = 'ALL'; selBlExec._multiVals = []; }
+          if (selBlPrazo) selBlPrazo.value = 'ALL';
+          if (inpBlBusca) inpBlBusca.value = '';
           syncBacklogSelects();
           renderBacklogProtheusView();
         });
