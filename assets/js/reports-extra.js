@@ -2207,7 +2207,7 @@
         : '<tr><td colspan="8" class="contracts-empty">Sem negócios ganhos no período.</td></tr>';
     }
 
-    // Aba Novos Clientes Convertidos
+    // Aba Novos Clientes Convertidos (Rosca + Tabela Detalhada)
     const nc = d.novosClientes || {};
     const ncRes = nc.resumo || {};
     const elNcYtd = document.getElementById('rmrNovosYtdQtd');
@@ -2217,32 +2217,146 @@
       document.getElementById('rmrNovosMesQtd').textContent = fmtInt(ncRes.qtdMes);
       document.getElementById('rmrNovosMesFat').textContent = `Faturado no mês: ${fmtMoeda(ncRes.faturamentoMes)}`;
 
-      const ncUnids = nc.porUnidade || [];
-      document.getElementById('tbodyRmrNovosUnidades').innerHTML = ncUnids.length
-        ? ncUnids.map(u => `
-            <tr>
-              <td><strong>${esc(u.unidade)}</strong></td>
-              <td class="num">${fmtInt(u.qtdMes)}</td>
-              <td class="num">${fmtMoedaExata(u.fatMes)}</td>
-              <td class="num"><strong>${fmtInt(u.qtdYtd)}</strong></td>
-              <td class="num"><strong>${fmtMoedaExata(u.fatYtd)}</strong></td>
-            </tr>`).join('')
-        : '<tr><td colspan="5" class="contracts-empty">Sem novos clientes por unidade no período.</td></tr>';
+      const ncUnids = (nc.porUnidade || []).filter(u => Number(u.qtdYtd || 0) > 0 || Number(u.fatYtd || 0) > 0);
+      const ncClisAll = nc.clientes || [];
+      let ncFiltroUnid = null;
 
-      const ncClis = nc.clientes || [];
-      document.getElementById('tbodyRmrNovosClientes').innerHTML = ncClis.length
-        ? ncClis.map(c => `
-            <tr>
-              <td><strong>${esc(c.cliente)}</strong></td>
-              <td>${esc(c.unidade)}</td>
-              <td>${esc(c.executivo)}</td>
-              <td><span class="metric-pill ${c.tipo === 'Novo na Base' ? 'is-good' : 'is-info'}">${esc(c.tipo)}</span></td>
-              <td>${esc(fmtDataBr(c.primeiraEmissao))}</td>
-              <td class="num">${fmtMoedaExata(c.fatMes)}</td>
-              <td class="num"><strong>${fmtMoedaExata(c.fatYtd)}</strong></td>
-              <td class="num">${fmtInt(c.qtdNfsYtd)}</td>
-            </tr>`).join('')
-        : '<tr><td colspan="8" class="contracts-empty">Sem novos clientes convertidos no período.</td></tr>';
+      const renderNovosClientesVisao = () => {
+        const elDonut = document.getElementById('rmrNovosDonut');
+        const btnLimpar = document.getElementById('rmrNovosBtnLimpar');
+        const tagDet = document.getElementById('rmrNovosDetalheTag');
+        if (btnLimpar) btnLimpar.style.display = ncFiltroUnid ? 'inline-flex' : 'none';
+
+        const totFatUnids = ncUnids.reduce((s, u) => s + Number(u.fatYtd || 0), 0);
+        const totQtdUnids = ncUnids.reduce((s, u) => s + Number(u.qtdYtd || 0), 0);
+
+        if (elDonut) {
+          if (!ncUnids.length || totFatUnids <= 0) {
+            elDonut.innerHTML = '<div class="contracts-empty">Sem faturamento de novos clientes no período.</div>';
+          } else {
+            const paletteNc = ['#0f766e', '#0284c7', '#2563eb', '#f59e0b', '#7c3aed', '#dc2626', '#64748b'];
+            const r = 74;
+            const circ = 2 * Math.PI * r;
+            let offset = 0;
+            const segs = ncUnids.map((u, idx) => {
+              const val = Number(u.fatYtd || 0);
+              const pct = totFatUnids > 0 ? (val / totFatUnids) * 100 : 0;
+              const dash = totFatUnids > 0 ? (val / totFatUnids) * circ : 0;
+              const seg = {
+                idx,
+                unidade: u.unidade,
+                qtdYtd: Number(u.qtdYtd || 0),
+                qtdMes: Number(u.qtdMes || 0),
+                fatMes: Number(u.fatMes || 0),
+                fatYtd: val,
+                pct,
+                color: paletteNc[idx % paletteNc.length],
+                dash: Math.max(0, dash - 1.5),
+                offset
+              };
+              offset += dash;
+              return seg;
+            });
+
+            const selSeg = ncFiltroUnid ? segs.find(s => s.unidade === ncFiltroUnid) || null : null;
+            const cTitle = selSeg ? selSeg.unidade : 'Total Novos';
+            const cVal = selSeg ? fmtMoeda(selSeg.fatYtd) : fmtMoeda(totFatUnids);
+            const cSub = selSeg
+              ? `${selSeg.pct.toFixed(1)}% · ${fmtInt(selSeg.qtdYtd)} clientes`
+              : `${fmtInt(totQtdUnids)} clientes YTD`;
+
+            elDonut.innerHTML = `
+              <div class="rmr-donut-wrap">
+                <div class="rmr-donut-svg-box">
+                  <svg viewBox="0 0 210 210" width="210" height="210" style="transform:rotate(-90deg);">
+                    <circle cx="105" cy="105" r="${r}" fill="none" stroke="#e2e8f0" stroke-width="28"></circle>
+                    ${segs.map(s => {
+                      const isSel = ncFiltroUnid === s.unidade;
+                      const isDim = ncFiltroUnid && !isSel;
+                      return `
+                      <circle class="rmr-donut-seg ${isSel ? 'is-selected' : ''} ${isDim ? 'is-dimmed' : ''}" data-nc-idx="${s.idx}" cx="105" cy="105" r="${r}"
+                        fill="none" stroke="${s.color}" stroke-width="28"
+                        stroke-dasharray="${s.dash.toFixed(2)} ${(circ - s.dash).toFixed(2)}"
+                        stroke-dashoffset="${(-s.offset).toFixed(2)}"></circle>`;
+                    }).join('')}
+                  </svg>
+                  <div class="rmr-donut-center" id="rmrNovosDonutCenter">
+                    <span>${esc(cTitle)}</span>
+                    <strong>${cVal}</strong>
+                    <small>${cSub}</small>
+                  </div>
+                </div>
+                <div class="rmr-donut-legend">
+                  ${segs.map(s => {
+                    const isSel = ncFiltroUnid === s.unidade;
+                    const isDim = ncFiltroUnid && !isSel;
+                    return `
+                    <div class="rmr-donut-leg-item ${isSel ? 'is-selected' : ''} ${isDim ? 'is-dimmed' : ''}" data-nc-idx="${s.idx}" title="Clique para filtrar ${esc(s.unidade)} na tabela">
+                      <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+                        <span style="width:10px;height:10px;border-radius:3px;background:${s.color};flex-shrink:0;"></span>
+                        <div style="min-width:0;">
+                          <div style="font-size:12.5px;font-weight:700;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(s.unidade)}</div>
+                          <div style="font-size:10.5px;color:#64748b;">${fmtInt(s.qtdYtd)} novos YTD${s.qtdMes > 0 ? ` (${fmtInt(s.qtdMes)} no mês)` : ''}</div>
+                        </div>
+                      </div>
+                      <div style="text-align:right;flex-shrink:0;">
+                        <div style="font-size:12.5px;font-weight:700;color:#0f172a;">${fmtMoeda(s.fatYtd)}</div>
+                        <div style="font-size:10.5px;font-weight:700;color:${s.color};">${s.pct.toFixed(1)}%</div>
+                      </div>
+                    </div>`;
+                  }).join('')}
+                </div>
+              </div>`;
+
+            const centerEl = document.getElementById('rmrNovosDonutCenter');
+            elDonut.querySelectorAll('[data-nc-idx]').forEach(el => {
+              const s = segs[Number(el.getAttribute('data-nc-idx'))];
+              if (!s) return;
+              el.addEventListener('mouseenter', () => {
+                if (!centerEl) return;
+                centerEl.innerHTML = `<span>${esc(s.unidade)}</span><strong>${fmtMoeda(s.fatYtd)}</strong><small>${s.pct.toFixed(1)}% · ${fmtInt(s.qtdYtd)} clientes</small>`;
+              });
+              el.addEventListener('mouseleave', () => {
+                if (!centerEl) return;
+                centerEl.innerHTML = `<span>${esc(cTitle)}</span><strong>${cVal}</strong><small>${cSub}</small>`;
+              });
+              el.addEventListener('click', () => {
+                ncFiltroUnid = ncFiltroUnid === s.unidade ? null : s.unidade;
+                renderNovosClientesVisao();
+              });
+            });
+          }
+        }
+
+        const ncClis = ncFiltroUnid ? ncClisAll.filter(c => c.unidade === ncFiltroUnid) : ncClisAll;
+        if (tagDet) {
+          tagDet.textContent = ncFiltroUnid
+            ? `${ncFiltroUnid} · ${fmtInt(ncClis.length)} clientes`
+            : `${fmtInt(ncClis.length)} clientes no período`;
+        }
+        document.getElementById('tbodyRmrNovosClientes').innerHTML = ncClis.length
+          ? ncClis.map(c => `
+              <tr>
+                <td><strong>${esc(c.cliente)}</strong></td>
+                <td>${esc(c.unidade)}</td>
+                <td>${esc(c.executivo)}</td>
+                <td><span class="metric-pill ${c.tipo === 'Novo na Base' ? 'is-good' : 'is-info'}">${esc(c.tipo)}</span></td>
+                <td>${esc(fmtDataBr(c.primeiraEmissao))}</td>
+                <td class="num">${fmtMoedaExata(c.fatMes)}</td>
+                <td class="num"><strong>${fmtMoedaExata(c.fatYtd)}</strong></td>
+                <td class="num">${fmtInt(c.qtdNfsYtd)}</td>
+              </tr>`).join('')
+          : '<tr><td colspan="8" class="contracts-empty">Sem novos clientes convertidos neste recorte.</td></tr>';
+      };
+
+      const btnLimparNc = document.getElementById('rmrNovosBtnLimpar');
+      if (btnLimparNc) {
+        btnLimparNc.onclick = () => {
+          ncFiltroUnid = null;
+          renderNovosClientesVisao();
+        };
+      }
+      renderNovosClientesVisao();
     }
 
     // Aba Margem de Contribuição (Protheus · Margens A e B)
