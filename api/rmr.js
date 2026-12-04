@@ -259,12 +259,10 @@ export default async function handler(req, res) {
       executivos_agg AS (
         SELECT
           CASE
-            WHEN COALESCE(NULLIF(TRIM(cod_vendedor), ''), '000016') IN ('000016', 'SEM_COD') AND unidade = 'Norte' THEN '000056'
             WHEN COALESCE(NULLIF(TRIM(cod_vendedor), ''), 'SEM_COD') IN ('000056', '000036', '000057', '000058', '0050', '059') THEN TRIM(cod_vendedor)
             ELSE '000016'
           END AS cod_vendedor,
           CASE
-            WHEN COALESCE(NULLIF(TRIM(cod_vendedor), ''), '000016') IN ('000016', 'SEM_COD') AND unidade = 'Norte' THEN 'CRISTIANO ASSIS'
             WHEN COALESCE(NULLIF(TRIM(cod_vendedor), ''), 'SEM_COD') IN ('000056', '000036', '000057', '000058', '0050', '059') THEN executivo
             ELSE 'CORDEIRO GUINDASTES (Institucional)'
           END AS executivo,
@@ -394,7 +392,6 @@ export default async function handler(req, res) {
       exec_clientes_agg AS (
         SELECT
           CASE
-            WHEN COALESCE(NULLIF(TRIM(fb.cod_vendedor), ''), '000016') IN ('000016', 'SEM_COD') AND fb.unidade = 'Norte' THEN '000056'
             WHEN COALESCE(NULLIF(TRIM(fb.cod_vendedor), ''), 'SEM_COD') IN ('000056', '000036', '000057', '000058', '0050', '059') THEN TRIM(fb.cod_vendedor)
             ELSE '000016'
           END AS cod_vendedor,
@@ -411,7 +408,6 @@ export default async function handler(req, res) {
       exec_contratos_agg AS (
         SELECT
           CASE
-            WHEN COALESCE(NULLIF(TRIM(fb.cod_vendedor), ''), '000016') IN ('000016', 'SEM_COD') AND fb.unidade = 'Norte' THEN '000056'
             WHEN COALESCE(NULLIF(TRIM(fb.cod_vendedor), ''), 'SEM_COD') IN ('000056', '000036', '000057', '000058', '0050', '059') THEN TRIM(fb.cod_vendedor)
             ELSE '000016'
           END AS cod_vendedor,
@@ -430,12 +426,10 @@ export default async function handler(req, res) {
       exec_itens_agg AS (
         SELECT
           CASE
-            WHEN COALESCE(NULLIF(TRIM(fb.cod_vendedor), ''), '000016') IN ('000016', 'SEM_COD') AND fb.unidade = 'Norte' THEN '000056'
             WHEN COALESCE(NULLIF(TRIM(fb.cod_vendedor), ''), 'SEM_COD') IN ('000056', '000036', '000057', '000058', '0050', '059') THEN TRIM(fb.cod_vendedor)
             ELSE '000016'
           END AS cod_vendedor,
           CASE
-            WHEN COALESCE(NULLIF(TRIM(fb.cod_vendedor), ''), '000016') IN ('000016', 'SEM_COD') AND fb.unidade = 'Norte' THEN 'CRISTIANO ASSIS'
             WHEN COALESCE(NULLIF(TRIM(fb.cod_vendedor), ''), 'SEM_COD') IN ('000056', '000036', '000057', '000058', '0050', '059') THEN fb.executivo
             ELSE 'CORDEIRO GUINDASTES (Institucional)'
           END AS executivo,

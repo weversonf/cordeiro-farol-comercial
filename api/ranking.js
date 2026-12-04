@@ -104,10 +104,7 @@ export default async function handler(req, res) {
       pool.query(`
         ${buildBillingBaseCte({ startParam: '$1', endParam: '$2', escopo: 'pbix' })}
         SELECT
-          CASE
-            WHEN COALESCE(NULLIF(TRIM(cod_vendedor), ''), '000016') IN ('000016', 'SEM_COD') AND unidade = 'Norte' THEN '000056'
-            ELSE COALESCE(NULLIF(TRIM(cod_vendedor), ''), 'SEM_COD')
-          END AS cod_vendedor,
+          COALESCE(NULLIF(TRIM(cod_vendedor), ''), 'SEM_COD') AS cod_vendedor,
           COUNT(DISTINCT CASE WHEN mes_iso = $3 AND NOT is_expurgo THEN (cod_filial || '-' || numero_documento || '-' || serie) END) AS notas_mes,
           COALESCE(SUM(CASE WHEN mes_iso = $3 AND NOT is_expurgo THEN valor_total ELSE 0 END), 0) AS realizado_mes,
           COUNT(DISTINCT CASE WHEN NOT is_expurgo THEN (cod_filial || '-' || numero_documento || '-' || serie) END) AS notas_ano,

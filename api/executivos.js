@@ -678,7 +678,6 @@ export default async function handler(req, res) {
           fat_norm AS (
             SELECT
               CASE
-                WHEN COALESCE(NULLIF(TRIM(cod_vendedor), ''), '000016') IN ('000016', 'SEM_COD') AND unidade = 'Norte' THEN '000056'
                 WHEN COALESCE(NULLIF(TRIM(cod_vendedor), ''), 'SEM_COD') IN ('000056', '000036', '000057', '000058', '0050', '059') THEN TRIM(cod_vendedor)
                 ELSE '000016_GRUPO'
               END AS cod_vendedor,
@@ -708,7 +707,6 @@ export default async function handler(req, res) {
           fat_norm AS (
             SELECT
               CASE
-                WHEN COALESCE(NULLIF(TRIM(cod_vendedor), ''), '000016') IN ('000016', 'SEM_COD') AND unidade = 'Norte' THEN '000056'
                 WHEN COALESCE(NULLIF(TRIM(cod_vendedor), ''), 'SEM_COD') IN ('000056', '000036', '000057', '000058', '0050', '059') THEN TRIM(cod_vendedor)
                 ELSE '000016_GRUPO'
               END AS cod_vendedor,
@@ -743,7 +741,6 @@ export default async function handler(req, res) {
           fat_norm AS (
             SELECT
               CASE
-                WHEN COALESCE(NULLIF(TRIM(cod_vendedor), ''), '000016') IN ('000016', 'SEM_COD') AND unidade = 'Norte' THEN '000056'
                 WHEN COALESCE(NULLIF(TRIM(cod_vendedor), ''), 'SEM_COD') IN ('000056', '000036', '000057', '000058', '0050', '059') THEN TRIM(cod_vendedor)
                 ELSE '000016_GRUPO'
               END AS cod_vendedor,
@@ -777,7 +774,6 @@ export default async function handler(req, res) {
         fat_norm AS (
           SELECT
             CASE
-              WHEN COALESCE(NULLIF(TRIM(cod_vendedor), ''), '000016') IN ('000016', 'SEM_COD') AND unidade = 'Norte' THEN '000056'
               WHEN COALESCE(NULLIF(TRIM(cod_vendedor), ''), 'SEM_COD') IN ('000056', '000036', '000057', '000058', '0050', '059') THEN TRIM(cod_vendedor)
               ELSE '000016_GRUPO'
             END AS cod_norm,
