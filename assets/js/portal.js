@@ -613,6 +613,7 @@ function showAppScreen() {
 
   // Apenas Weverson Feitosa tem acesso à aba de Gestão de Perfis & Acessos
   const tabGestaoBtn = document.getElementById('tabGestaoBtn');
+  const navRelatoriosWrap = document.getElementById('navRelatoriosWrap');
   const tabRelatoriosBtn = document.getElementById('tabRelatoriosBtn');
   const tabRankingBtn = document.getElementById('tabRankingBtn');
   const tabExecutivosBtn = document.getElementById('tabExecutivosBtn');
@@ -624,8 +625,10 @@ function showAppScreen() {
   const podeExec = podeAcessarPainelExecutivos(currentUser);
 
   tabGestaoBtn.style.display = isMasterAdmin ? 'flex' : 'none';
+  if (navRelatoriosWrap) navRelatoriosWrap.style.display = podeCentral ? 'flex' : 'none';
   if (tabRelatoriosBtn) tabRelatoriosBtn.style.display = podeCentral ? 'flex' : 'none';
   if (cardRelatorios) cardRelatorios.style.display = podeCentral ? 'flex' : 'none';
+  filtrarLinksRelatoriosNavegacao();
   if (tabRankingBtn) tabRankingBtn.style.display = isMasterAdmin ? 'flex' : 'none';
   if (cardRanking) cardRanking.style.display = isMasterAdmin ? 'flex' : 'none';
   if (tabExecutivosBtn) tabExecutivosBtn.style.display = podeExec ? 'flex' : 'none';
@@ -712,6 +715,9 @@ function setupEventListeners() {
       if (rep && podeAcessarCentralRelatorios(currentUser)) {
         relatorioAtivo = rep;
         switchTab('relatorios');
+        if (document.activeElement && typeof document.activeElement.blur === 'function') {
+          document.activeElement.blur();
+        }
       }
     });
   });
@@ -1127,6 +1133,19 @@ function switchTab(tab, options = {}) {
     renderizarRodapeSync();
     sincronizarUrlNavegador('/', options);
   }
+}
+
+function filtrarLinksRelatoriosNavegacao() {
+  document.querySelectorAll('[data-launcher-report]').forEach(link => {
+    const key = String(link.dataset.launcherReport || '').trim().toLowerCase();
+    const permitido = podeAcessarRelatorio(currentUser, key);
+    const li = link.closest('li');
+    if (li) {
+      li.style.display = permitido ? '' : 'none';
+    } else {
+      link.style.display = permitido ? '' : 'none';
+    }
+  });
 }
 
 function filtrarCatalogoRelatorios() {

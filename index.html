@@ -21,7 +21,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
   
   <!-- Estilos Principais -->
-  <link rel="stylesheet" href="/assets/css/portal.css?v=20261203d">
+  <link rel="stylesheet" href="/assets/css/portal.css?v=20261204a">
 
   <!-- Pre-paint anti-flicker: resolve sessão e evita flash do login ou da home -->
   <style id="farolBootStyle">
@@ -143,11 +143,32 @@
             <span>Gestão de Perfis &amp; Acessos</span>
             <span class="badge-admin">Admin</span>
           </a>
-          <a id="tabRelatoriosBtn" href="/relatorios" class="nav-tab-btn" style="display: none;">
-            <i class="ph ph-chart-bar"></i>
-            <span>Relatórios</span>
-            <span class="badge-private">Pessoal</span>
-          </a>
+          <div id="navRelatoriosWrap" class="nav-dropdown" style="display: none;">
+            <a id="tabRelatoriosBtn" href="/relatorios" class="nav-tab-btn">
+              <i class="ph ph-chart-bar"></i>
+              <span>Relatórios</span>
+              <span class="badge-private">Pessoal</span>
+              <i class="ph ph-caret-down nav-dropdown-caret" aria-hidden="true"></i>
+            </a>
+            <div class="nav-dropdown-menu" role="menu" aria-label="Relatórios">
+              <a href="/relatorios/contratos" class="nav-dropdown-item" data-launcher-report="contratos" role="menuitem">
+                <i class="ph ph-files"></i>
+                <span>Gestão de Contratos Ativos (180 dias)</span>
+              </a>
+              <a href="/relatorios/rmr-comercial" class="nav-dropdown-item is-rmr" data-launcher-report="rmr" role="menuitem">
+                <i class="ph ph-presentation-chart"></i>
+                <span>RMR Comercial</span>
+              </a>
+              <a href="/relatorios/inadimplencia" class="nav-dropdown-item" data-launcher-report="inadimplencia" role="menuitem">
+                <i class="ph ph-warning-octagon"></i>
+                <span>Inadimplência por Executivo, Margem &amp; Cliente</span>
+              </a>
+              <a href="/relatorios/faturamento" class="nav-dropdown-item" data-launcher-report="faturamento" role="menuitem">
+                <i class="ph ph-receipt"></i>
+                <span>Prévia de Faturamento (SD2)</span>
+              </a>
+            </div>
+          </div>
           <a id="tabRankingBtn" href="/ranking" class="nav-tab-btn" style="display: none;">
             <i class="ph ph-trophy"></i>
             <span>Ranking</span>
@@ -301,11 +322,31 @@
                 <h3>Relatórios</h3>
                 <div class="app-subtitle">Central de Análises · Links Diretos</div>
                 <p>Acesse a central ou abra diretamente qualquer um dos relatórios corporativos pelo link dedicado:</p>
-                <ul class="app-features-list">
-                  <li><i class="ph ph-link-simple"></i> <a href="/relatorios/contratos" class="launcher-report-link" data-launcher-report="contratos">Gestão de Contratos Ativos (180 dias)</a></li>
-                  <li><i class="ph ph-link-simple"></i> <a href="/relatorios/rmr-comercial" class="launcher-report-link" data-launcher-report="rmr">RMR Comercial</a></li>
-                  <li><i class="ph ph-link-simple"></i> <a href="/relatorios/inadimplencia" class="launcher-report-link" data-launcher-report="inadimplencia">Inadimplência por Executivo, Margem &amp; Cliente</a></li>
-                  <li><i class="ph ph-link-simple"></i> <a href="/relatorios/faturamento" class="launcher-report-link" data-launcher-report="faturamento">Prévia de Faturamento (SD2)</a></li>
+                <ul class="app-features-list launcher-reports-list">
+                  <li>
+                    <a href="/relatorios/contratos" class="launcher-report-link" data-launcher-report="contratos">
+                      <span class="launcher-report-label"><i class="ph ph-files"></i> Gestão de Contratos Ativos (180 dias)</span>
+                      <i class="ph ph-arrow-right launcher-report-arrow" aria-hidden="true"></i>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="/relatorios/rmr-comercial" class="launcher-report-link is-rmr" data-launcher-report="rmr">
+                      <span class="launcher-report-label"><i class="ph ph-presentation-chart"></i> RMR Comercial</span>
+                      <i class="ph ph-arrow-right launcher-report-arrow" aria-hidden="true"></i>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="/relatorios/inadimplencia" class="launcher-report-link" data-launcher-report="inadimplencia">
+                      <span class="launcher-report-label"><i class="ph ph-warning-octagon"></i> Inadimplência por Executivo, Margem &amp; Cliente</span>
+                      <i class="ph ph-arrow-right launcher-report-arrow" aria-hidden="true"></i>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="/relatorios/faturamento" class="launcher-report-link" data-launcher-report="faturamento">
+                      <span class="launcher-report-label"><i class="ph ph-receipt"></i> Prévia de Faturamento (SD2)</span>
+                      <i class="ph ph-arrow-right launcher-report-arrow" aria-hidden="true"></i>
+                    </a>
+                  </li>
                 </ul>
               </div>
             </div>
@@ -3225,7 +3266,7 @@
   <div id="toastContainer" class="toast-container"></div>
 
   <!-- Script Principal -->
-  <script src="/assets/js/portal.js?v=20261203c"></script>
+  <script src="/assets/js/portal.js?v=20261204a"></script>
   <script src="/assets/js/reports-extra.js?v=20261203d"></script>
   <script src="/assets/js/executivos.js?v=20261203b"></script>
   <script src="/assets/js/ranking.js?v=20261203b"></script>

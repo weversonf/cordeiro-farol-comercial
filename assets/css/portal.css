@@ -4193,18 +4193,133 @@ a.reports-breadcrumb-link {
   text-decoration: none;
 }
 
-.app-features-list a.launcher-report-link {
+/* Dropdown de Relatórios no cabeçalho + lista destacada no launcher */
+.nav-dropdown {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+}
+.nav-dropdown-caret {
+  font-size: 11px;
+  opacity: 0.72;
+  transition: transform 0.16s ease;
+}
+.nav-dropdown:hover .nav-dropdown-caret,
+.nav-dropdown:focus-within .nav-dropdown-caret {
+  transform: rotate(180deg);
+}
+.nav-dropdown-menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  min-width: 280px;
+  padding: 6px;
+  background: #ffffff;
+  border: 1px solid #d5e0ea;
+  border-radius: 10px;
+  box-shadow: 0 14px 32px rgba(14, 41, 66, 0.22);
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 220;
+}
+.nav-dropdown:hover .nav-dropdown-menu,
+.nav-dropdown:focus-within .nav-dropdown-menu {
+  display: flex;
+}
+.nav-dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 11px;
+  border-radius: 7px;
+  color: #1f3347;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+.nav-dropdown-item i {
+  font-size: 15px;
+  color: #604d9a;
+  flex-shrink: 0;
+}
+.nav-dropdown-item:hover {
+  background: #f2eefb;
+  color: #45337d;
+}
+.nav-dropdown-item.is-rmr {
+  background: #f7f4fd;
+  color: #45337d;
+}
+.nav-dropdown-item.is-rmr:hover {
+  background: #ebe4fb;
+}
+
+.launcher-reports-list {
+  gap: 6px;
+  margin-bottom: 18px;
+}
+.launcher-reports-list li {
+  display: block;
+}
+.launcher-reports-list a.launcher-report-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 7px;
+  background: #f6f4fc;
+  border: 1px solid #e2daf6;
+  color: #26394c;
+  font-size: 12px;
+  font-weight: 650;
+  text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.launcher-reports-list a.launcher-report-link .launcher-report-label {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  color: inherit;
-  text-decoration: none;
-  font-weight: 600;
-  transition: color 0.15s ease;
+  gap: 7px;
+  min-width: 0;
 }
-.app-features-list a.launcher-report-link:hover {
-  color: #4e3c85;
-  text-decoration: underline;
+.launcher-reports-list a.launcher-report-link .launcher-report-label i {
+  color: #604d9a;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+.launcher-reports-list a.launcher-report-link .launcher-report-arrow {
+  color: #7c69b4;
+  font-size: 13px;
+  flex-shrink: 0;
+  transition: transform 0.15s ease;
+}
+.launcher-reports-list a.launcher-report-link:hover {
+  background: #ece6fb;
+  border-color: #c5b6ed;
+  color: #412f75;
+  text-decoration: none;
+}
+.launcher-reports-list a.launcher-report-link:hover .launcher-report-arrow {
+  transform: translateX(2px);
+}
+.launcher-reports-list a.launcher-report-link.is-rmr {
+  background: #efeafc;
+  border-color: #cabcf0;
+  color: #3f2d74;
+}
+
+@media (max-width: 720px) {
+  .nav-dropdown-menu,
+  .nav-dropdown:hover .nav-dropdown-menu,
+  .nav-dropdown:focus-within .nav-dropdown-menu {
+    display: none;
+  }
+  .nav-dropdown-caret {
+    display: none;
+  }
 }
 
 .report-card-actions {
