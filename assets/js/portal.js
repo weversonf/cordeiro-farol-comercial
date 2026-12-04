@@ -592,7 +592,7 @@ function checkSession() {
 
 function showLoginScreen() {
   const root = document.documentElement;
-  root.classList.remove('farol-boot-auth', 'farol-hydrating');
+  root.classList.remove('farol-boot-auth', 'farol-hydrating', 'farol-is-master');
   root.classList.add('farol-boot-guest');
   document.getElementById('telaLogin').style.display = 'flex';
   document.getElementById('portalApp').style.display = 'none';
@@ -601,8 +601,10 @@ function showLoginScreen() {
 
 function showAppScreen() {
   const root = document.documentElement;
-  root.classList.remove('farol-boot-guest');
+  const isMasterAdmin = isAdminMaster(currentUser.email);
+  root.classList.remove('farol-boot-guest', 'farol-hydrating');
   root.classList.add('farol-boot-auth');
+  root.classList.toggle('farol-is-master', isMasterAdmin);
   document.getElementById('telaLogin').style.display = 'none';
   document.getElementById('portalApp').style.display = 'block';
 
@@ -618,7 +620,6 @@ function showAppScreen() {
   const cardRanking = document.getElementById('cardRanking');
   const cardExecutivos = document.getElementById('cardExecutivos');
   const badgeExec = document.getElementById('badgeStatusExecutivos');
-  const isMasterAdmin = isAdminMaster(currentUser.email);
   const podeCentral = podeAcessarCentralRelatorios(currentUser);
   const podeExec = podeAcessarPainelExecutivos(currentUser);
 

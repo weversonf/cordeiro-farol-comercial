@@ -4275,3 +4275,16 @@ a.reports-breadcrumb-link {
   align-items: center;
   gap: 8px;
 }
+
+/* Notas técnicas, fontes de dados, reconciliações e avisos de competência visíveis apenas para o Admin Master */
+html:not(.farol-is-master) .reports-source-bar,
+html:not(.farol-is-master) .reports-meta-bar,
+html:not(.farol-is-master) .reports-disclaimer,
+html:not(.farol-is-master) .report-status-banner:not(#relatoriosAuthBanner),
+html:not(.farol-is-master) .report-pendencias-stack,
+html:not(.farol-is-master) .exec-banners-stack,
+html:not(.farol-is-master) #farolGlobalFooter,
+html:not(.farol-is-master) .rk-fonte-info,
+html:not(.farol-is-master) #relatorioFaturamentoSd2 details {
+  display: none !important;
+}
