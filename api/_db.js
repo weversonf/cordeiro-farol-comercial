@@ -12,7 +12,7 @@ export function getPool() {
       user: process.env.PGUSER || process.env.DB_USER,
       password: process.env.PGPASSWORD || process.env.DB_PASS,
       ssl: { rejectUnauthorized: false },
-      max: 4,
+      max: 8,
       connectionTimeoutMillis: 25000
     });
   }

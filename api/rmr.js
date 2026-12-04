@@ -52,7 +52,7 @@ function sortByUnitOrder(list, key = 'unidade') {
 let cacheBitrixTempC4 = { ts: 0, map: {} };
 async function getBitrixTemperaturasC4() {
   const agora = Date.now();
-  if (agora - cacheBitrixTempC4.ts < 90 * 1000 && Object.keys(cacheBitrixTempC4.map).length > 0) {
+  if (agora - cacheBitrixTempC4.ts < 5 * 60 * 1000 && Object.keys(cacheBitrixTempC4.map).length > 0) {
     return cacheBitrixTempC4.map;
   }
   const webhook = process.env.BITRIX_WEBHOOK_URL || 'https://grupocordeiro.bitrix24.com.br/rest/15605/83aqgne7c875cvkz';
@@ -61,7 +61,7 @@ async function getBitrixTemperaturasC4() {
     let start = 0;
     while (true) {
       const url = `${webhook.replace(/\/$/, '')}/crm.deal.list.json?filter[CATEGORY_ID]=19&filter[STAGE_SEMANTIC_ID]=P&select[]=ID&select[]=UF_CRM_1793185794697&start=${start}`;
-      const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+      const res = await fetch(url, { signal: AbortSignal.timeout(4000) });
       if (!res.ok) break;
       const data = await res.json();
       if (!data.result || !Array.isArray(data.result) || !data.result.length) break;
@@ -157,6 +157,15 @@ export default async function handler(req, res) {
 
   const escopo = req.query?.escopo === 'all' ? 'all' : 'pbix';
   const incluirExpurgos = req.query?.incluirExpurgos === '1';
+  const forceRefresh = req.query?.refresh === '1';
+
+  const cacheKey = `${year}-${month}-${escopo}-${incluirExpurgos ? '1' : '0'}`;
+  const RMR_CACHE_TTL_MS = 3 * 60 * 1000;
+  if (!globalThis.__rmrResponseCache) globalThis.__rmrResponseCache = new Map();
+  const cachedEntry = !forceRefresh ? globalThis.__rmrResponseCache.get(cacheKey) : null;
+  if (cachedEntry && (Date.now() - cachedEntry.ts) < RMR_CACHE_TTL_MS) {
+    return res.status(200).json(cachedEntry.payload);
+  }
 
   const mesRefIso = `${year}-${String(month).padStart(2, '0')}`;
   const prevM = addMonths(year, month, -1);
@@ -176,25 +185,33 @@ export default async function handler(req, res) {
 
     const baseCte = buildBillingBaseCte({ startParam: '$1', endParam: '$2', escopo });
 
-    const privBatchRes = await pool.query(`
-      SELECT
-        n.nspname || '.' || c.relname AS obj,
-        (has_schema_privilege(current_user, n.nspname, 'USAGE')
-         AND pg_catalog.has_table_privilege(current_user, c.oid, 'SELECT')) AS can_select
-      FROM pg_class c
-      JOIN pg_namespace n ON n.oid = c.relnamespace
-      WHERE (n.nspname = 'comercial' AND c.relname IN (
-        'protheus_gold_medicoes_pendentes',
-        'contratos_operacional',
-        'fato_apropriacao_receita_mensal',
-        'fato_tempo_etapa_negocio',
-        'dim_motivo_perda',
-        'fato_negocios'
-      ))
-      OR (n.nspname = 'stage_bitrix' AND c.relname = 'b_crm_deal')
-      OR (n.nspname = 'stage_protheus' AND c.relname = 'se1010')
-    `);
-    const privMap = Object.fromEntries(privBatchRes.rows.map(r => [r.obj, Boolean(r.can_select)]));
+    const PRIV_CACHE_TTL_MS = 10 * 60 * 1000;
+    let privMap = globalThis.__rmrPrivCache && (Date.now() - globalThis.__rmrPrivCache.ts) < PRIV_CACHE_TTL_MS
+      ? globalThis.__rmrPrivCache.map
+      : null;
+
+    if (!privMap) {
+      const privBatchRes = await pool.query(`
+        SELECT
+          n.nspname || '.' || c.relname AS obj,
+          (has_schema_privilege(current_user, n.nspname, 'USAGE')
+           AND pg_catalog.has_table_privilege(current_user, c.oid, 'SELECT')) AS can_select
+        FROM pg_class c
+        JOIN pg_namespace n ON n.oid = c.relnamespace
+        WHERE (n.nspname = 'comercial' AND c.relname IN (
+          'protheus_gold_medicoes_pendentes',
+          'contratos_operacional',
+          'fato_apropriacao_receita_mensal',
+          'fato_tempo_etapa_negocio',
+          'dim_motivo_perda',
+          'fato_negocios'
+        ))
+        OR (n.nspname = 'stage_bitrix' AND c.relname = 'b_crm_deal')
+        OR (n.nspname = 'stage_protheus' AND c.relname = 'se1010')
+      `);
+      privMap = Object.fromEntries(privBatchRes.rows.map(r => [r.obj, Boolean(r.can_select)]));
+      globalThis.__rmrPrivCache = { ts: Date.now(), map: privMap };
+    }
     const permMedicoes = { canSelect: Boolean(privMap['comercial.protheus_gold_medicoes_pendentes']) };
     const permContratosOp = { canSelect: Boolean(privMap['comercial.contratos_operacional']) };
     const permAprop = { canSelect: Boolean(privMap['comercial.fato_apropriacao_receita_mensal']) };
@@ -443,6 +460,21 @@ export default async function handler(req, res) {
         GROUP BY 1, 2, 3
         HAVING COALESCE(SUM(${valorExpr}), 0) > 0
         ORDER BY 1, valor_ytd DESC
+      ),
+      clientes_ano_novos AS (
+        SELECT
+          TRIM(COALESCE(fb.cod_cliente, '')) AS cod_cliente,
+          fb.cliente,
+          MODE() WITHIN GROUP (ORDER BY fb.unidade) AS unidade,
+          MODE() WITHIN GROUP (ORDER BY fb.executivo) AS executivo,
+          TO_CHAR(MIN(fb.emissao), 'YYYY-MM-DD') AS primeira_emissao_ano,
+          COALESCE(SUM(CASE WHEN fb.mes_iso = $3 THEN ${valorExpr} ELSE 0 END), 0) AS fat_mes,
+          COALESCE(SUM(${valorExpr}), 0) AS fat_ytd,
+          COUNT(DISTINCT (fb.cod_filial || '-' || fb.numero_documento || '-' || fb.serie))::int AS qtd_nfs_ytd
+        FROM faturamento_base fb
+        WHERE fb.mes_iso <= $3
+        GROUP BY 1, 2
+        HAVING COALESCE(SUM(${valorExpr}), 0) > 0
       )
       SELECT
         COALESCE((SELECT JSON_AGG(mensal_agg) FROM mensal_agg), '[]'::json) AS mensal,
@@ -459,8 +491,21 @@ export default async function handler(req, res) {
         COALESCE((SELECT JSON_AGG(exec_clientes_agg) FROM exec_clientes_agg), '[]'::json) AS exec_clientes,
         COALESCE((SELECT JSON_AGG(exec_contratos_agg) FROM exec_contratos_agg), '[]'::json) AS exec_contratos,
         COALESCE((SELECT JSON_AGG(exec_itens_agg) FROM exec_itens_agg), '[]'::json) AS exec_itens,
-        COALESCE((SELECT JSON_AGG(ctr_itens_all_agg) FROM ctr_itens_all_agg), '[]'::json) AS ctr_itens_all
+        COALESCE((SELECT JSON_AGG(ctr_itens_all_agg) FROM ctr_itens_all_agg), '[]'::json) AS ctr_itens_all,
+        COALESCE((SELECT JSON_AGG(clientes_ano_novos) FROM clientes_ano_novos), '[]'::json) AS clientes_ano_novos
     `;
+
+    const tesSql = COMMERCIAL_TES.map(t => `'${t}'`).join(',');
+    const cfopSql = REVENUE_CFOPS.map(c => `'${c}'`).join(',');
+    const expurgoFilialSql = EXPURGO_FILIAIS.map(f => `'${f}'`).join(',');
+    const { start: mesRefStart, endExclusive: mesRefEndExcl } = monthRangeDates(year, month, month);
+    const unitFromSd2Cc3Sql = UNIT_FROM_CC3_SQL.replace(/f\.cod_centro_custo/g, 'sd.d2_ccusto');
+    const sdStart = String(mesRefStart || '').replace(/-/g, '');
+    const sdEnd = String(mesRefEndExcl || '').replace(/-/g, '');
+    const unitSqlDeal = permBitrixDeal.canSelect ? normalizeDealUnitSql('d', 'uf') : "''";
+    const oppSqlDeal = permBitrixDeal.canSelect ? safeNumericDealSql('d."OPPORTUNITY"') : '0::numeric';
+    const lookbackSdStart = `${year - 2}0101`;
+    const yearSdStart = `${year}0101`;
 
     const [
       protheusAggRes,
@@ -468,7 +513,16 @@ export default async function handler(req, res) {
       metasUnidadesRes,
       metasExecRes,
       freshnessRes,
-      prevMesRes
+      prevMesRes,
+      apropResult,
+      contratosOpResult,
+      medicoesOpResult,
+      backlogRealResult,
+      inadResult,
+      bitrixBundleResult,
+      margemRes,
+      prazoRes,
+      priorClientsRes
     ] = await Promise.all([
       pool.query(rmrProtheusAggQuery, [yearStart, yearEndExcl, mesRefIso, `${year}-07`]),
       pool.query(`
@@ -519,7 +573,6 @@ export default async function handler(req, res) {
           (SELECT MAX("DATE_MODIFY") FROM stage_bitrix.b_crm_deal) AS max_modify_bitrix,
           (SELECT MAX(atualizado_em) FROM stage_bitrix._controle_extracao) AS max_extracao_bitrix
       `),
-      // Caso o mês de referência seja Janeiro, o mês anterior cai em Dezembro do ano anterior
       prevM.year < year
         ? pool.query(`
             ${buildBillingBaseCte({ startParam: '$1', endParam: '$2', escopo })}
@@ -530,31 +583,7 @@ export default async function handler(req, res) {
           `, monthRangeDates(prevM.year, prevM.month, prevM.month).start
             ? [monthRangeDates(prevM.year, prevM.month, prevM.month).start, monthRangeDates(prevM.year, prevM.month, prevM.month).endExclusive]
             : [`${prevM.year}-12-01`, `${year}-01-01`])
-        : Promise.resolve({ rows: [] })
-    ]);
-
-    const rmrAgg = protheusAggRes.rows[0] || {};
-    const mensalAtualRes = { rows: rmrAgg.mensal || [] };
-    const unidadesAtualRes = { rows: rmrAgg.unidades || [] };
-    const unidadesMesAtualRes = { rows: rmrAgg.unidades_mes || [] };
-    const executivosAtualRes = { rows: rmrAgg.executivos || [] };
-    const clientesAtualRes = { rows: rmrAgg.clientes || [] };
-    const contratosAtualRes = { rows: rmrAgg.contratos || [] };
-
-    // 2) Bitrix CRM + Apropriação + Funil + Perdas + Pipeline + Backlog Protheus + Inadimplência SE1010
-    let apropMensal = [];
-    let apropPorUnidade = [];
-    let apropBacklogResumo = { noAno: 0, noMesRef: 0, futurosProximoAno: 0, qtdContratosMes: 0, qtdContratosAno: 0 };
-    let contratosProtheusOp = { resumo: null, itens: [] };
-    let medicoesProtheusInfo = { resumoPorSituacao: [], maxEmissao: null };
-    let backlogProtheusReal = { disponivel: false, resumo: null, porUnidade: [], contratos: [] };
-    let inadimplencia = { disponivel: false, resumo: null, porFaixa: [], topClientes: [] };
-
-    const tesSql = COMMERCIAL_TES.map(t => `'${t}'`).join(',');
-    const cfopSql = REVENUE_CFOPS.map(c => `'${c}'`).join(',');
-    const expurgoFilialSql = EXPURGO_FILIAIS.map(f => `'${f}'`).join(',');
-
-    const [apropResult, contratosOpResult, medicoesOpResult, backlogRealResult, inadResult] = await Promise.all([
+        : Promise.resolve({ rows: [] }),
       permAprop.canSelect
         ? Promise.all([
             pool.query(`
@@ -732,8 +761,288 @@ export default async function handler(req, res) {
             corte: new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10),
             regras: REGRAS_PADRAO
           }).catch(() => null)
-        : Promise.resolve(null)
+        : Promise.resolve(null),
+      permBitrixDeal.canSelect
+        ? Promise.all([
+            pool.query(`
+              SELECT
+                d."ID"::text AS id,
+                d."CATEGORY_ID"::text AS category_id,
+                d."STAGE_ID"::text AS stage_id,
+                COALESCE(st."NAME", d."STAGE_ID"::text) AS stage_name,
+                COALESCE(NULLIF(TRIM(d."TITLE"), ''), 'Sem título') AS negocio,
+                COALESCE(NULLIF(TRIM(c."TITLE"), ''), 'Cliente não identificado') AS cliente,
+                COALESCE(NULLIF(TRIM(CONCAT(u."NAME", ' ', COALESCE(u."LAST_NAME", ''))), ''), 'Sem executivo') AS executivo,
+                ${unitSqlDeal} AS unidade,
+                ${oppSqlDeal} AS valor,
+                LEFT(COALESCE(uf."UF_CRM_1704904017946"::text, d."BEGINDATE"::text, ''), 10) AS data_inicio,
+                LEFT(COALESCE(uf."UF_CRM_1704904033370"::text, d."CLOSEDATE"::text, ''), 10) AS data_fechamento,
+                LEFT(COALESCE(d."DATE_CREATE"::text, ''), 10) AS data_criacao
+              FROM stage_bitrix.b_crm_deal d
+              LEFT JOIN stage_bitrix.b_crm_deal_uf uf ON uf."ID"::text = d."ID"::text
+              LEFT JOIN stage_bitrix.b_user u ON u."ID"::text = d."ASSIGNED_BY_ID"::text
+              LEFT JOIN stage_bitrix.b_crm_company c ON c."ID"::text = d."COMPANY_ID"::text
+              LEFT JOIN stage_bitrix.b_crm_status st
+                ON st."STATUS_ID"::text = d."STAGE_ID"::text
+               AND st."ENTITY_ID" = 'DEAL_STAGE_19'
+              WHERE d."CATEGORY_ID" = '19'
+                AND d."STAGE_SEMANTIC_ID" = 'P'
+                AND COALESCE(d."TITLE", '') NOT ILIKE '%ORÇAMENTO ORIENTATIVO%'
+                AND COALESCE(d."TITLE", '') NOT ILIKE '%ORCAMENTO ORIENTATIVO%'
+              ORDER BY valor DESC
+            `),
+            pool.query(`
+              SELECT
+                d."ID"::text AS id,
+                d."STAGE_ID"::text AS stage_id,
+                COALESCE(st."NAME", d."STAGE_ID"::text) AS etapa,
+                COALESCE(NULLIF(TRIM(d."TITLE"), ''), 'Sem título') AS titulo,
+                COALESCE(NULLIF(TRIM(c."TITLE"), ''), 'Cliente não identificado') AS cliente,
+                COALESCE(NULLIF(TRIM(CONCAT(u."NAME", ' ', COALESCE(u."LAST_NAME", ''))), ''), 'Sem executivo') AS executivo,
+                ${unitSqlDeal} AS unidade,
+                ${oppSqlDeal} AS valor,
+                LEFT(COALESCE(uf."UF_CRM_1704904017946"::text, d."BEGINDATE"::text, ''), 10) AS data_inicio,
+                LEFT(COALESCE(uf."UF_CRM_1704904033370"::text, d."CLOSEDATE"::text, ''), 10) AS data_termino
+              FROM stage_bitrix.b_crm_deal d
+              LEFT JOIN stage_bitrix.b_crm_deal_uf uf ON uf."ID"::text = d."ID"::text
+              LEFT JOIN stage_bitrix.b_user u ON u."ID"::text = d."ASSIGNED_BY_ID"::text
+              LEFT JOIN stage_bitrix.b_crm_company c ON c."ID"::text = d."COMPANY_ID"::text
+              LEFT JOIN stage_bitrix.b_crm_status st
+                ON st."STATUS_ID"::text = d."STAGE_ID"::text
+               AND st."ENTITY_ID" = 'DEAL_STAGE_4'
+              WHERE d."STAGE_ID" IN ('C4:UC_2ZQLVL', 'C4:UC_RPFFJU', 'C4:UC_JDNYZT', 'C4:UC_FOYMHF', 'C4:UC_VHKW1X')
+              ORDER BY valor DESC
+              LIMIT 60
+            `),
+            pool.query(`
+              SELECT
+                d."ID"::text AS id,
+                d."CATEGORY_ID"::text AS category_id,
+                d."STAGE_ID"::text AS stage_id,
+                d."STAGE_SEMANTIC_ID"::text AS semantic_id,
+                COALESCE(NULLIF(TRIM(d."TITLE"), ''), 'Sem título') AS negocio,
+                COALESCE(NULLIF(TRIM(c."TITLE"), ''), 'Cliente não identificado') AS cliente,
+                COALESCE(NULLIF(TRIM(CONCAT(u."NAME", ' ', COALESCE(u."LAST_NAME", ''))), ''), 'Sem executivo') AS executivo,
+                ${unitSqlDeal} AS unidade,
+                ${oppSqlDeal} AS valor,
+                COALESCE(
+                  NULLIF(TRIM(uf."UF_CRM_1728564440301"::text), ''),
+                  ${permNegocios.canSelect ? "NULLIF(TRIM(fn.id_motivo_perda), '')," : ''}
+                  'Não informado'
+                ) AS motivo_perda,
+                ${permNegocios.canSelect ? 'fn.dias_ciclo_venda' : 'NULL::integer'} AS dias_ciclo,
+                LEFT(COALESCE(d."CLOSEDATE"::text, d."MOVED_TIME"::text, d."DATE_MODIFY"::text, ''), 10) AS data_evento
+              FROM stage_bitrix.b_crm_deal d
+              LEFT JOIN stage_bitrix.b_crm_deal_uf uf ON uf."ID"::text = d."ID"::text
+              LEFT JOIN stage_bitrix.b_user u ON u."ID"::text = d."ASSIGNED_BY_ID"::text
+              LEFT JOIN stage_bitrix.b_crm_company c ON c."ID"::text = d."COMPANY_ID"::text
+              ${permNegocios.canSelect ? 'LEFT JOIN comercial.fato_negocios fn ON fn.id_negocio::text = d."ID"::text' : ''}
+              WHERE d."CATEGORY_ID" IN ('4', '19')
+                AND d."STAGE_SEMANTIC_ID" IN ('S', 'F')
+                AND LEFT(COALESCE(d."CLOSEDATE"::text, d."MOVED_TIME"::text, ''), 7) = $1
+                AND TRIM(CONCAT(COALESCE(u."NAME", ''), ' ', COALESCE(u."LAST_NAME", ''))) NOT ILIKE '%Weverson%'
+            `, [mesRefIso]),
+            permTempoEtapa.canSelect
+              ? pool.query(`
+                  SELECT
+                    nome_funil,
+                    nome_etapa,
+                    COUNT(*)::int AS passagens,
+                    ROUND(AVG(COALESCE(dias_na_etapa, 0))::numeric, 1) AS media_dias
+                  FROM comercial.fato_tempo_etapa_negocio
+                  WHERE EXTRACT(YEAR FROM data_entrada)::int = $1
+                    AND id_categoria_funil = 19
+                  GROUP BY 1, 2
+                  ORDER BY passagens DESC
+                  LIMIT 12
+                `, [year]).catch(() => ({ rows: [] }))
+              : Promise.resolve({ rows: [] }),
+            pool.query(`
+              SELECT
+                d."ID"::text AS deal_id,
+                COALESCE(NULLIF(TRIM(CONCAT(u."NAME", ' ', COALESCE(u."LAST_NAME", ''))), ''), 'Sem executivo') AS executivo,
+                COALESCE(NULLIF(TRIM(pr."PRODUCT_NAME"), ''), NULLIF(TRIM(pr."ORIGINAL_PRODUCT_NAME"), ''), 'Equipamento não especificado') AS produto,
+                COALESCE(SUM(COALESCE(NULLIF(pr."QUANTITY"::numeric, 0), 1)), 0)::numeric AS quantidade,
+                COALESCE(SUM(COALESCE(pr."PRICE_ACCOUNT"::numeric, pr."PRICE"::numeric, 0) * COALESCE(NULLIF(pr."QUANTITY"::numeric, 0), 1)), 0)::numeric AS valor_total
+              FROM stage_bitrix.b_crm_product_row pr
+              JOIN stage_bitrix.b_crm_deal d ON d."ID"::text = pr."OWNER_ID"::text
+              LEFT JOIN stage_bitrix.b_user u ON u."ID"::text = d."ASSIGNED_BY_ID"::text
+              WHERE pr."OWNER_TYPE" = 'D'
+                AND d."CATEGORY_ID" = '19'
+                AND d."STAGE_SEMANTIC_ID" = 'P'
+                AND COALESCE(d."TITLE", '') NOT ILIKE '%ORÇAMENTO ORIENTATIVO%'
+                AND COALESCE(d."TITLE", '') NOT ILIKE '%ORCAMENTO ORIENTATIVO%'
+              GROUP BY 1, 2, 3
+              HAVING COALESCE(SUM(COALESCE(pr."PRICE_ACCOUNT"::numeric, pr."PRICE"::numeric, 0) * COALESCE(NULLIF(pr."QUANTITY"::numeric, 0), 1)), 0) > 0
+              ORDER BY valor_total DESC
+            `).catch(() => ({ rows: [] })),
+            getBitrixTemperaturasC4().catch(() => ({}))
+          ])
+        : Promise.resolve(null),
+      pool.query(`
+        WITH fiv_vend_nf AS (
+          SELECT DISTINCT ON (
+            TRIM(COALESCE(cod_filial::text, '')),
+            TRIM(COALESCE(numero_documento::text, '')),
+            TRIM(COALESCE(serie::text, ''))
+          )
+            TRIM(COALESCE(cod_filial::text, '')) AS cod_filial,
+            TRIM(COALESCE(numero_documento::text, '')) AS numero_documento,
+            TRIM(COALESCE(serie::text, '')) AS serie,
+            TRIM(COALESCE(cod_vendedor::text, '')) AS cod_vendedor
+          FROM comercial.fato_itens_vendas
+          WHERE emissao >= ($1::date - INTERVAL '14 days')
+            AND emissao < ($2::date + INTERVAL '14 days')
+          ORDER BY
+            TRIM(COALESCE(cod_filial::text, '')),
+            TRIM(COALESCE(numero_documento::text, '')),
+            TRIM(COALESCE(serie::text, '')),
+            data_criacao DESC NULLS LAST,
+            id DESC
+        ),
+        dim_cli AS (
+          SELECT DISTINCT ON (TRIM(cod_cliente))
+            TRIM(cod_cliente) AS cod_cliente,
+            NULLIF(TRIM(nome_cliente), '') AS nome_cliente
+          FROM comercial.dim_clientes
+          ORDER BY TRIM(cod_cliente), data_modificacao DESC NULLS LAST, id DESC
+        ),
+        dim_vend AS (
+          SELECT DISTINCT ON (TRIM(cod_vendedor))
+            TRIM(cod_vendedor) AS cod_vendedor,
+            NULLIF(TRIM(nome_vendedor), '') AS nome_vendedor
+          FROM comercial.dim_vendedor
+          ORDER BY TRIM(cod_vendedor), id DESC
+        )
+        SELECT
+          TRIM(sd.d2_ynumctr::text) AS numero_contrato,
+          TRIM(sd.d2_ymargct::text) AS margem,
+          COALESCE(
+            MODE() WITHIN GROUP (ORDER BY c.nome_cliente),
+            MAX(TRIM(sd.d2_cliente::text)),
+            'Cliente não identificado'
+          ) AS cliente,
+          COALESCE(
+            MODE() WITHIN GROUP (ORDER BY ${unitFromSd2Cc3Sql}),
+            'Outras / Controladoria'
+          ) AS unidade,
+          COALESCE(
+            MODE() WITHIN GROUP (ORDER BY v.nome_vendedor),
+            'Sem executivo'
+          ) AS executivo,
+          COALESCE(SUM(COALESCE(sd.d2_total::numeric, 0)), 0)::numeric AS valor_contrato
+        FROM stage_protheus.sd2010 sd
+        LEFT JOIN fiv_vend_nf fv
+          ON fv.cod_filial = TRIM(COALESCE(sd.d2_filial::text, ''))
+         AND fv.numero_documento = TRIM(COALESCE(sd.d2_doc::text, ''))
+         AND fv.serie = TRIM(COALESCE(sd.d2_serie::text, ''))
+        LEFT JOIN dim_cli c ON c.cod_cliente = TRIM(COALESCE(sd.d2_cliente::text, ''))
+        LEFT JOIN dim_vend v ON v.cod_vendedor = fv.cod_vendedor
+        WHERE TRIM(COALESCE(sd.d_e_l_e_t_, '')) = ''
+          AND sd.d2_emissao >= $3
+          AND sd.d2_emissao < $4
+          AND TRIM(COALESCE(sd.d2_ymargct::text, '')) IN ('A', 'B')
+          AND NULLIF(TRIM(COALESCE(sd.d2_ynumctr::text, '')), '') IS NOT NULL
+          AND TRIM(COALESCE(sd.d2_tes::text, '')) = ANY($5)
+          AND TRIM(COALESCE(sd.d2_cf::text, '')) = ANY($6)
+          AND ($7::boolean OR TRIM(COALESCE(sd.d2_filial::text, '')) = ANY($8))
+          AND (
+            $9::boolean
+            OR NOT (
+              TRIM(COALESCE(sd.d2_filial::text, '')) = ANY($10)
+              OR TRIM(COALESCE(fv.cod_vendedor, '')) = ANY($11)
+              OR LEFT(TRIM(COALESCE(sd.d2_ccusto::text, '')), 2) = '32'
+              OR LEFT(TRIM(COALESCE(sd.d2_ccusto::text, '')), 3) IN ('330', '421')
+              OR (
+                TRIM(COALESCE(sd.d2_ynumctr::text, '')) = '${EXPURGO_CONTRATO_SERIE.numero}'
+                AND TRIM(COALESCE(sd.d2_serie::text, '')) = '${EXPURGO_CONTRATO_SERIE.serie}'
+              )
+            )
+          )
+        GROUP BY TRIM(sd.d2_ynumctr::text), TRIM(sd.d2_ymargct::text)
+        HAVING COALESCE(SUM(COALESCE(sd.d2_total::numeric, 0)), 0) > 0
+        ORDER BY valor_contrato DESC
+      `, [
+        mesRefStart,
+        mesRefEndExcl,
+        sdStart,
+        sdEnd,
+        COMMERCIAL_TES,
+        REVENUE_CFOPS,
+        escopo === 'all',
+        PBIX_FILIAIS,
+        incluirExpurgos,
+        EXPURGO_FILIAIS,
+        EXPURGO_VENDEDORES
+      ]).catch(() => ({ rows: [] })),
+      permBitrixDeal.canSelect
+        ? pool.query(`
+            SELECT
+              d."ID"::text AS id,
+              d."STAGE_SEMANTIC_ID"::text AS semantic_id,
+              COALESCE(NULLIF(TRIM(d."TITLE"), ''), 'Sem título') AS negocio,
+              COALESCE(NULLIF(TRIM(c."TITLE"), ''), 'Cliente não identificado') AS cliente,
+              COALESCE(NULLIF(TRIM(CONCAT(u."NAME", ' ', COALESCE(u."LAST_NAME", ''))), ''), 'Sem executivo') AS executivo,
+              ${unitSqlDeal} AS unidade,
+              ${oppSqlDeal} AS valor,
+              LEFT(COALESCE(d."DATE_CREATE"::text, ''), 10) AS data_criacao,
+              LEFT(COALESCE(d."CLOSEDATE"::text, d."MOVED_TIME"::text, ''), 10) AS data_fechamento,
+              GREATEST(0, (COALESCE(d."CLOSEDATE"::date, d."MOVED_TIME"::date, CURRENT_DATE) - d."DATE_CREATE"::date))::int AS dias_negociacao
+            FROM stage_bitrix.b_crm_deal d
+            LEFT JOIN stage_bitrix.b_crm_deal_uf uf ON uf."ID"::text = d."ID"::text
+            LEFT JOIN stage_bitrix.b_user u ON u."ID"::text = d."ASSIGNED_BY_ID"::text
+            LEFT JOIN stage_bitrix.b_crm_company c ON c."ID"::text = d."COMPANY_ID"::text
+            WHERE d."CATEGORY_ID" IN ('4', '19')
+              AND d."DATE_CREATE" IS NOT NULL
+              AND COALESCE(d."TITLE", '') NOT ILIKE '%ORÇAMENTO ORIENTATIVO%'
+              AND COALESCE(d."TITLE", '') NOT ILIKE '%ORCAMENTO ORIENTATIVO%'
+              AND (
+                (d."STAGE_SEMANTIC_ID" IN ('S', 'F') AND LEFT(COALESCE(d."CLOSEDATE"::text, d."MOVED_TIME"::text, ''), 4) = $1)
+                OR (d."STAGE_SEMANTIC_ID" = 'P' AND d."CATEGORY_ID" = '19')
+              )
+              AND TRIM(CONCAT(COALESCE(u."NAME", ''), ' ', COALESCE(u."LAST_NAME", ''))) NOT ILIKE '%Weverson%'
+          `, [String(year)]).catch(() => ({ rows: [] }))
+        : Promise.resolve({ rows: [] }),
+      pool.query(`
+        SELECT
+          TRIM(COALESCE(d2_cliente::text, '')) AS cod_cliente,
+          TO_CHAR(MAX(TO_DATE(TRIM(d2_emissao::text), 'YYYYMMDD')), 'YYYY-MM-DD') AS ultima_emissao_ant
+        FROM stage_protheus.sd2010
+        WHERE COALESCE(TRIM(d_e_l_e_t_), '') <> '*'
+          AND TRIM(COALESCE(d2_emissao::text, '')) ~ '^\\d{8}$'
+          AND TRIM(d2_emissao::text) >= $1
+          AND TRIM(d2_emissao::text) < $2
+          AND TRIM(COALESCE(d2_tes::text, '')) = ANY($3)
+          AND TRIM(COALESCE(d2_cf::text, '')) = ANY($4)
+          AND ($5::boolean OR TRIM(COALESCE(d2_filial::text, '')) = ANY($6))
+          AND (
+            $7::boolean
+            OR NOT (
+              TRIM(COALESCE(d2_filial::text, '')) = ANY($8)
+              OR LEFT(TRIM(COALESCE(d2_ccusto::text, '')), 2) = '32'
+              OR LEFT(TRIM(COALESCE(d2_ccusto::text, '')), 3) IN ('330', '421')
+            )
+          )
+        GROUP BY 1
+      `, [lookbackSdStart, yearSdStart, COMMERCIAL_TES, REVENUE_CFOPS, escopo === 'all', PBIX_FILIAIS, incluirExpurgos, EXPURGO_FILIAIS]).catch(() => ({ rows: [] }))
     ]);
+
+    const rmrAgg = protheusAggRes.rows[0] || {};
+    const mensalAtualRes = { rows: rmrAgg.mensal || [] };
+    const unidadesAtualRes = { rows: rmrAgg.unidades || [] };
+    const unidadesMesAtualRes = { rows: rmrAgg.unidades_mes || [] };
+    const executivosAtualRes = { rows: rmrAgg.executivos || [] };
+    const clientesAtualRes = { rows: rmrAgg.clientes || [] };
+    const contratosAtualRes = { rows: rmrAgg.contratos || [] };
+
+    // 2) Bitrix CRM + Apropriação + Funil + Perdas + Pipeline + Backlog Protheus + Inadimplência SE1010
+    let apropMensal = [];
+    let apropPorUnidade = [];
+    let apropBacklogResumo = { noAno: 0, noMesRef: 0, futurosProximoAno: 0, qtdContratosMes: 0, qtdContratosAno: 0 };
+    let contratosProtheusOp = { resumo: null, itens: [] };
+    let medicoesProtheusInfo = { resumoPorSituacao: [], maxEmissao: null };
+    let backlogProtheusReal = { disponivel: false, resumo: null, porUnidade: [], contratos: [] };
+    let inadimplencia = { disponivel: false, resumo: null, porFaixa: [], topClientes: [] };
 
     let apropRestantePorUnidadeMes = [];
     if (apropResult) {
@@ -938,7 +1247,7 @@ export default async function handler(req, res) {
       };
     }
 
-    // Pipeline aberto + Contratos Ativos Bitrix + Ganhos/Perdas Bitrix + Produtos Funil
+    // Pipeline aberto + Contratos Ativos Bitrix + Ganhos/Perdas Bitrix + Produtos Funil (já buscados em paralelo)
     let pipelineRows = [];
     let activeContractsBitrix = [];
     let closedDealsRows = [];
@@ -946,128 +1255,8 @@ export default async function handler(req, res) {
     let funilProdRows = [];
     let bitrixTempMap = {};
 
-    if (permBitrixDeal.canSelect) {
-      const unitSql = normalizeDealUnitSql('d', 'uf');
-      const oppSql = safeNumericDealSql('d."OPPORTUNITY"');
-
-      const [pipeRes, activeCtrRes, closedRes, tempoRes, funilProdRes, tempRes] = await Promise.all([
-        pool.query(`
-          SELECT
-            d."ID"::text AS id,
-            d."CATEGORY_ID"::text AS category_id,
-            d."STAGE_ID"::text AS stage_id,
-            COALESCE(st."NAME", d."STAGE_ID"::text) AS stage_name,
-            COALESCE(NULLIF(TRIM(d."TITLE"), ''), 'Sem título') AS negocio,
-            COALESCE(NULLIF(TRIM(c."TITLE"), ''), 'Cliente não identificado') AS cliente,
-            COALESCE(NULLIF(TRIM(CONCAT(u."NAME", ' ', COALESCE(u."LAST_NAME", ''))), ''), 'Sem executivo') AS executivo,
-            ${unitSql} AS unidade,
-            ${oppSql} AS valor,
-            LEFT(COALESCE(uf."UF_CRM_1704904017946"::text, d."BEGINDATE"::text, ''), 10) AS data_inicio,
-            LEFT(COALESCE(uf."UF_CRM_1704904033370"::text, d."CLOSEDATE"::text, ''), 10) AS data_fechamento,
-            LEFT(COALESCE(d."DATE_CREATE"::text, ''), 10) AS data_criacao
-          FROM stage_bitrix.b_crm_deal d
-          LEFT JOIN stage_bitrix.b_crm_deal_uf uf ON uf."ID"::text = d."ID"::text
-          LEFT JOIN stage_bitrix.b_user u ON u."ID"::text = d."ASSIGNED_BY_ID"::text
-          LEFT JOIN stage_bitrix.b_crm_company c ON c."ID"::text = d."COMPANY_ID"::text
-          LEFT JOIN stage_bitrix.b_crm_status st
-            ON st."STATUS_ID"::text = d."STAGE_ID"::text
-           AND st."ENTITY_ID" = 'DEAL_STAGE_19'
-          WHERE d."CATEGORY_ID" = '19'
-            AND d."STAGE_SEMANTIC_ID" = 'P'
-            AND COALESCE(d."TITLE", '') NOT ILIKE '%ORÇAMENTO ORIENTATIVO%'
-            AND COALESCE(d."TITLE", '') NOT ILIKE '%ORCAMENTO ORIENTATIVO%'
-          ORDER BY valor DESC
-        `),
-        pool.query(`
-          SELECT
-            d."ID"::text AS id,
-            d."STAGE_ID"::text AS stage_id,
-            COALESCE(st."NAME", d."STAGE_ID"::text) AS etapa,
-            COALESCE(NULLIF(TRIM(d."TITLE"), ''), 'Sem título') AS titulo,
-            COALESCE(NULLIF(TRIM(c."TITLE"), ''), 'Cliente não identificado') AS cliente,
-            COALESCE(NULLIF(TRIM(CONCAT(u."NAME", ' ', COALESCE(u."LAST_NAME", ''))), ''), 'Sem executivo') AS executivo,
-            ${unitSql} AS unidade,
-            ${oppSql} AS valor,
-            LEFT(COALESCE(uf."UF_CRM_1704904017946"::text, d."BEGINDATE"::text, ''), 10) AS data_inicio,
-            LEFT(COALESCE(uf."UF_CRM_1704904033370"::text, d."CLOSEDATE"::text, ''), 10) AS data_termino
-          FROM stage_bitrix.b_crm_deal d
-          LEFT JOIN stage_bitrix.b_crm_deal_uf uf ON uf."ID"::text = d."ID"::text
-          LEFT JOIN stage_bitrix.b_user u ON u."ID"::text = d."ASSIGNED_BY_ID"::text
-          LEFT JOIN stage_bitrix.b_crm_company c ON c."ID"::text = d."COMPANY_ID"::text
-          LEFT JOIN stage_bitrix.b_crm_status st
-            ON st."STATUS_ID"::text = d."STAGE_ID"::text
-           AND st."ENTITY_ID" = 'DEAL_STAGE_4'
-          WHERE (
-            d."STAGE_ID" IN ('C4:UC_2ZQLVL', 'C4:UC_RPFFJU', 'C4:UC_JDNYZT', 'C4:UC_FOYMHF', 'C4:UC_VHKW1X')
-          )
-          ORDER BY valor DESC
-          LIMIT 60
-        `),
-        pool.query(`
-          SELECT
-            d."ID"::text AS id,
-            d."CATEGORY_ID"::text AS category_id,
-            d."STAGE_ID"::text AS stage_id,
-            d."STAGE_SEMANTIC_ID"::text AS semantic_id,
-            COALESCE(NULLIF(TRIM(d."TITLE"), ''), 'Sem título') AS negocio,
-            COALESCE(NULLIF(TRIM(c."TITLE"), ''), 'Cliente não identificado') AS cliente,
-            COALESCE(NULLIF(TRIM(CONCAT(u."NAME", ' ', COALESCE(u."LAST_NAME", ''))), ''), 'Sem executivo') AS executivo,
-            ${unitSql} AS unidade,
-            ${oppSql} AS valor,
-            COALESCE(
-              NULLIF(TRIM(uf."UF_CRM_1728564440301"::text), ''),
-              ${permNegocios.canSelect ? "NULLIF(TRIM(fn.id_motivo_perda), '')," : ''}
-              'Não informado'
-            ) AS motivo_perda,
-            ${permNegocios.canSelect ? 'fn.dias_ciclo_venda' : 'NULL::integer'} AS dias_ciclo,
-            LEFT(COALESCE(d."CLOSEDATE"::text, d."MOVED_TIME"::text, d."DATE_MODIFY"::text, ''), 10) AS data_evento
-          FROM stage_bitrix.b_crm_deal d
-          LEFT JOIN stage_bitrix.b_crm_deal_uf uf ON uf."ID"::text = d."ID"::text
-          LEFT JOIN stage_bitrix.b_user u ON u."ID"::text = d."ASSIGNED_BY_ID"::text
-          LEFT JOIN stage_bitrix.b_crm_company c ON c."ID"::text = d."COMPANY_ID"::text
-          ${permNegocios.canSelect ? 'LEFT JOIN comercial.fato_negocios fn ON fn.id_negocio::text = d."ID"::text' : ''}
-          WHERE d."CATEGORY_ID" IN ('4', '19')
-            AND d."STAGE_SEMANTIC_ID" IN ('S', 'F')
-            AND LEFT(COALESCE(d."CLOSEDATE"::text, d."MOVED_TIME"::text, ''), 7) = $1
-            AND TRIM(CONCAT(COALESCE(u."NAME", ''), ' ', COALESCE(u."LAST_NAME", ''))) NOT ILIKE '%Weverson%'
-        `, [mesRefIso]),
-        permTempoEtapa.canSelect
-          ? pool.query(`
-              SELECT
-                nome_funil,
-                nome_etapa,
-                COUNT(*)::int AS passagens,
-                ROUND(AVG(COALESCE(dias_na_etapa, 0))::numeric, 1) AS media_dias
-              FROM comercial.fato_tempo_etapa_negocio
-              WHERE EXTRACT(YEAR FROM data_entrada)::int = $1
-                AND id_categoria_funil = 19
-              GROUP BY 1, 2
-              ORDER BY passagens DESC
-              LIMIT 12
-            `, [year]).catch(() => ({ rows: [] }))
-          : Promise.resolve({ rows: [] }),
-        pool.query(`
-          SELECT
-            d."ID"::text AS deal_id,
-            COALESCE(NULLIF(TRIM(CONCAT(u."NAME", ' ', COALESCE(u."LAST_NAME", ''))), ''), 'Sem executivo') AS executivo,
-            COALESCE(NULLIF(TRIM(pr."PRODUCT_NAME"), ''), NULLIF(TRIM(pr."ORIGINAL_PRODUCT_NAME"), ''), 'Equipamento não especificado') AS produto,
-            COALESCE(SUM(COALESCE(NULLIF(pr."QUANTITY"::numeric, 0), 1)), 0)::numeric AS quantidade,
-            COALESCE(SUM(COALESCE(pr."PRICE_ACCOUNT"::numeric, pr."PRICE"::numeric, 0) * COALESCE(NULLIF(pr."QUANTITY"::numeric, 0), 1)), 0)::numeric AS valor_total
-          FROM stage_bitrix.b_crm_product_row pr
-          JOIN stage_bitrix.b_crm_deal d ON d."ID"::text = pr."OWNER_ID"::text
-          LEFT JOIN stage_bitrix.b_user u ON u."ID"::text = d."ASSIGNED_BY_ID"::text
-          WHERE pr."OWNER_TYPE" = 'D'
-            AND d."CATEGORY_ID" = '19'
-            AND d."STAGE_SEMANTIC_ID" = 'P'
-            AND COALESCE(d."TITLE", '') NOT ILIKE '%ORÇAMENTO ORIENTATIVO%'
-            AND COALESCE(d."TITLE", '') NOT ILIKE '%ORCAMENTO ORIENTATIVO%'
-          GROUP BY 1, 2, 3
-          HAVING COALESCE(SUM(COALESCE(pr."PRICE_ACCOUNT"::numeric, pr."PRICE"::numeric, 0) * COALESCE(NULLIF(pr."QUANTITY"::numeric, 0), 1)), 0) > 0
-          ORDER BY valor_total DESC
-        `).catch(() => ({ rows: [] })),
-        getBitrixTemperaturasC4().catch(() => ({}))
-      ]);
-
+    if (bitrixBundleResult) {
+      const [pipeRes, activeCtrRes, closedRes, tempoRes, funilProdRes, tempRes] = bitrixBundleResult;
       pipelineRows = pipeRes.rows;
       activeContractsBitrix = activeCtrRes.rows;
       closedDealsRows = closedRes.rows;
@@ -2265,108 +2454,7 @@ function isExecutivoComercialOficial(nome) {
       contratos: []
     };
     try {
-      const { start: mesRefStart, endExclusive: mesRefEndExcl } = monthRangeDates(year, month, month);
-      const unitFromSd2Cc3Sql = UNIT_FROM_CC3_SQL.replace(/f\.cod_centro_custo/g, 'sd.d2_ccusto');
-      const sdStart = String(mesRefStart || '').replace(/-/g, '');
-      const sdEnd = String(mesRefEndExcl || '').replace(/-/g, '');
-      const margemRes = await pool.query(`
-        WITH fiv_vend_nf AS (
-          SELECT DISTINCT ON (
-            TRIM(COALESCE(cod_filial::text, '')),
-            TRIM(COALESCE(numero_documento::text, '')),
-            TRIM(COALESCE(serie::text, ''))
-          )
-            TRIM(COALESCE(cod_filial::text, '')) AS cod_filial,
-            TRIM(COALESCE(numero_documento::text, '')) AS numero_documento,
-            TRIM(COALESCE(serie::text, '')) AS serie,
-            TRIM(COALESCE(cod_vendedor::text, '')) AS cod_vendedor
-          FROM comercial.fato_itens_vendas
-          WHERE emissao >= ($1::date - INTERVAL '14 days')
-            AND emissao < ($2::date + INTERVAL '14 days')
-          ORDER BY
-            TRIM(COALESCE(cod_filial::text, '')),
-            TRIM(COALESCE(numero_documento::text, '')),
-            TRIM(COALESCE(serie::text, '')),
-            data_criacao DESC NULLS LAST,
-            id DESC
-        ),
-        dim_cli AS (
-          SELECT DISTINCT ON (TRIM(cod_cliente))
-            TRIM(cod_cliente) AS cod_cliente,
-            NULLIF(TRIM(nome_cliente), '') AS nome_cliente
-          FROM comercial.dim_clientes
-          ORDER BY TRIM(cod_cliente), data_modificacao DESC NULLS LAST, id DESC
-        ),
-        dim_vend AS (
-          SELECT DISTINCT ON (TRIM(cod_vendedor))
-            TRIM(cod_vendedor) AS cod_vendedor,
-            NULLIF(TRIM(nome_vendedor), '') AS nome_vendedor
-          FROM comercial.dim_vendedor
-          ORDER BY TRIM(cod_vendedor), id DESC
-        )
-        SELECT
-          TRIM(sd.d2_ynumctr::text) AS numero_contrato,
-          TRIM(sd.d2_ymargct::text) AS margem,
-          COALESCE(
-            MODE() WITHIN GROUP (ORDER BY c.nome_cliente),
-            MAX(TRIM(sd.d2_cliente::text)),
-            'Cliente não identificado'
-          ) AS cliente,
-          COALESCE(
-            MODE() WITHIN GROUP (ORDER BY ${unitFromSd2Cc3Sql}),
-            'Outras / Controladoria'
-          ) AS unidade,
-          COALESCE(
-            MODE() WITHIN GROUP (ORDER BY v.nome_vendedor),
-            'Sem executivo'
-          ) AS executivo,
-          COALESCE(SUM(COALESCE(sd.d2_total::numeric, 0)), 0)::numeric AS valor_contrato
-        FROM stage_protheus.sd2010 sd
-        LEFT JOIN fiv_vend_nf fv
-          ON fv.cod_filial = TRIM(COALESCE(sd.d2_filial::text, ''))
-         AND fv.numero_documento = TRIM(COALESCE(sd.d2_doc::text, ''))
-         AND fv.serie = TRIM(COALESCE(sd.d2_serie::text, ''))
-        LEFT JOIN dim_cli c ON c.cod_cliente = TRIM(COALESCE(sd.d2_cliente::text, ''))
-        LEFT JOIN dim_vend v ON v.cod_vendedor = fv.cod_vendedor
-        WHERE TRIM(COALESCE(sd.d_e_l_e_t_, '')) = ''
-          AND sd.d2_emissao >= $3
-          AND sd.d2_emissao < $4
-          AND TRIM(COALESCE(sd.d2_ymargct::text, '')) IN ('A', 'B')
-          AND NULLIF(TRIM(COALESCE(sd.d2_ynumctr::text, '')), '') IS NOT NULL
-          AND TRIM(COALESCE(sd.d2_tes::text, '')) = ANY($5)
-          AND TRIM(COALESCE(sd.d2_cf::text, '')) = ANY($6)
-          AND ($7::boolean OR TRIM(COALESCE(sd.d2_filial::text, '')) = ANY($8))
-          AND (
-            $9::boolean
-            OR NOT (
-              TRIM(COALESCE(sd.d2_filial::text, '')) = ANY($10)
-              OR TRIM(COALESCE(fv.cod_vendedor, '')) = ANY($11)
-              OR LEFT(TRIM(COALESCE(sd.d2_ccusto::text, '')), 2) = '32'
-              OR LEFT(TRIM(COALESCE(sd.d2_ccusto::text, '')), 3) IN ('330', '421')
-              OR (
-                TRIM(COALESCE(sd.d2_ynumctr::text, '')) = '${EXPURGO_CONTRATO_SERIE.numero}'
-                AND TRIM(COALESCE(sd.d2_serie::text, '')) = '${EXPURGO_CONTRATO_SERIE.serie}'
-              )
-            )
-          )
-        GROUP BY TRIM(sd.d2_ynumctr::text), TRIM(sd.d2_ymargct::text)
-        HAVING COALESCE(SUM(COALESCE(sd.d2_total::numeric, 0)), 0) > 0
-        ORDER BY valor_contrato DESC
-      `, [
-        mesRefStart,
-        mesRefEndExcl,
-        sdStart,
-        sdEnd,
-        COMMERCIAL_TES,
-        REVENUE_CFOPS,
-        escopo === 'all',
-        PBIX_FILIAIS,
-        incluirExpurgos,
-        EXPURGO_FILIAIS,
-        EXPURGO_VENDEDORES
-      ]);
-
-      const contratosMargem = (margemRes.rows || []).map(r => ({
+      const contratosMargem = (margemRes?.rows || []).map(r => ({
         numeroContrato: r.numero_contrato,
         cliente: r.cliente || 'Cliente não identificado',
         unidade: r.unidade || 'Outras / Controladoria',
@@ -2392,10 +2480,10 @@ function isExecutivoComercialOficial(nome) {
         contratos: contratosMargem
       };
     } catch (eMargem) {
-      console.warn('Falha ao consultar Margem de Contribuição:', eMargem.message);
+      console.warn('Falha ao processar Margem de Contribuição:', eMargem.message);
     }
 
-    // --- Montagem 9: Prazo Médio de Negociação & Novos Clientes Convertidos ---
+    // --- Montagem 9: Prazo Médio de Negociação & Novos Clientes Convertidos (já buscados em paralelo) ---
     let prazoNegociacao = {
       resumo: {
         mediaDiasGanhosYtd: null,
@@ -2414,36 +2502,7 @@ function isExecutivoComercialOficial(nome) {
 
     if (permBitrixDeal.canSelect) {
       try {
-        const unitSql = normalizeDealUnitSql('d', 'uf');
-        const oppSql = safeNumericDealSql('d."OPPORTUNITY"');
-        const prazoRes = await pool.query(`
-          SELECT
-            d."ID"::text AS id,
-            d."STAGE_SEMANTIC_ID"::text AS semantic_id,
-            COALESCE(NULLIF(TRIM(d."TITLE"), ''), 'Sem título') AS negocio,
-            COALESCE(NULLIF(TRIM(c."TITLE"), ''), 'Cliente não identificado') AS cliente,
-            COALESCE(NULLIF(TRIM(CONCAT(u."NAME", ' ', COALESCE(u."LAST_NAME", ''))), ''), 'Sem executivo') AS executivo,
-            ${unitSql} AS unidade,
-            ${oppSql} AS valor,
-            LEFT(COALESCE(d."DATE_CREATE"::text, ''), 10) AS data_criacao,
-            LEFT(COALESCE(d."CLOSEDATE"::text, d."MOVED_TIME"::text, ''), 10) AS data_fechamento,
-            GREATEST(0, (COALESCE(d."CLOSEDATE"::date, d."MOVED_TIME"::date, CURRENT_DATE) - d."DATE_CREATE"::date))::int AS dias_negociacao
-          FROM stage_bitrix.b_crm_deal d
-          LEFT JOIN stage_bitrix.b_crm_deal_uf uf ON uf."ID"::text = d."ID"::text
-          LEFT JOIN stage_bitrix.b_user u ON u."ID"::text = d."ASSIGNED_BY_ID"::text
-          LEFT JOIN stage_bitrix.b_crm_company c ON c."ID"::text = d."COMPANY_ID"::text
-          WHERE d."CATEGORY_ID" IN ('4', '19')
-            AND d."DATE_CREATE" IS NOT NULL
-            AND COALESCE(d."TITLE", '') NOT ILIKE '%ORÇAMENTO ORIENTATIVO%'
-            AND COALESCE(d."TITLE", '') NOT ILIKE '%ORCAMENTO ORIENTATIVO%'
-            AND (
-              (d."STAGE_SEMANTIC_ID" IN ('S', 'F') AND LEFT(COALESCE(d."CLOSEDATE"::text, d."MOVED_TIME"::text, ''), 4) = $1)
-              OR (d."STAGE_SEMANTIC_ID" = 'P' AND d."CATEGORY_ID" = '19')
-            )
-            AND TRIM(CONCAT(COALESCE(u."NAME", ''), ' ', COALESCE(u."LAST_NAME", ''))) NOT ILIKE '%Weverson%'
-        `, [String(year)]);
-
-        const dealsPrazo = prazoRes.rows || [];
+        const dealsPrazo = prazoRes?.rows || [];
         const ganhosYtd = dealsPrazo.filter(r => r.semantic_id === 'S' && String(r.data_fechamento || '').slice(0, 7) <= mesRefIso);
         const ganhosMes = ganhosYtd.filter(r => String(r.data_fechamento || '').slice(0, 7) === mesRefIso);
         const perdidosYtd = dealsPrazo.filter(r => r.semantic_id === 'F' && String(r.data_fechamento || '').slice(0, 7) <= mesRefIso);
@@ -2538,58 +2597,42 @@ function isExecutivoComercialOficial(nome) {
       clientes: []
     };
     try {
-      const lookbackStart = `${year - 2}-01-01`;
-      const mesRefEndExcl = month < 12 ? `${year}-${String(month + 1).padStart(2, '0')}-01` : `${year + 1}-01-01`;
-      const novosRes = await pool.query(`
-        ${baseCte},
-        cli_agg AS (
-          SELECT
-            cliente,
-            MIN(emissao) FILTER (WHERE emissao >= $3 AND emissao < $2 AND (NOT is_expurgo OR $4::boolean)) AS primeira_emissao_ano,
-            MAX(emissao) FILTER (WHERE emissao < $3 AND (NOT is_expurgo OR $4::boolean)) AS ultima_antes_ano,
-            COALESCE(SUM(CASE WHEN mes_iso = $5 AND (NOT is_expurgo OR $4::boolean) THEN valor_total ELSE 0 END), 0) AS fat_mes,
-            COALESCE(SUM(CASE WHEN emissao >= $3 AND emissao < $2 AND (NOT is_expurgo OR $4::boolean) THEN valor_total ELSE 0 END), 0) AS fat_ytd,
-            COUNT(DISTINCT CASE WHEN emissao >= $3 AND emissao < $2 AND (NOT is_expurgo OR $4::boolean) THEN (cod_filial || '-' || numero_documento || '-' || serie) END)::int AS qtd_nfs_ytd,
-            MAX(unidade) FILTER (WHERE emissao >= $3 AND emissao < $2) AS unidade,
-            MAX(executivo) FILTER (WHERE emissao >= $3 AND emissao < $2) AS executivo
-          FROM faturamento_base
-          GROUP BY 1
-        )
-        SELECT
-          cliente,
-          unidade,
-          executivo,
-          TO_CHAR(primeira_emissao_ano, 'YYYY-MM-DD') AS primeira_emissao_ano,
-          TO_CHAR(ultima_antes_ano, 'YYYY-MM-DD') AS ultima_antes_ano,
-          fat_mes,
-          fat_ytd,
-          qtd_nfs_ytd
-        FROM cli_agg
-        WHERE primeira_emissao_ano IS NOT NULL
-          AND fat_ytd > 0
-          AND (
-            ultima_antes_ano IS NULL
-            OR ultima_antes_ano < (primeira_emissao_ano::date - INTERVAL '12 months')::date
-          )
-        ORDER BY fat_ytd DESC
-      `, [lookbackStart, mesRefEndExcl, yearStart, incluirExpurgos, mesRefIso]);
+      const priorMap = new Map();
+      for (const pr of priorClientsRes?.rows || []) {
+        const codCli = String(pr.cod_cliente || '').trim();
+        if (codCli) priorMap.set(codCli, String(pr.ultima_emissao_ant || '').slice(0, 10));
+      }
 
-      const rowsNovos = (novosRes.rows || []).map(r => {
-        const prim = String(r.primeira_emissao_ano || '').slice(0, 10);
-        const un = r.unidade || 'Não informado';
-        return {
-          cliente: r.cliente,
-          unidade: un,
-          executivo: r.executivo || 'Sem executivo',
-          primeiraEmissao: prim,
-          ultimaAntesAno: r.ultima_antes_ano ? String(r.ultima_antes_ano).slice(0, 10) : null,
-          tipo: r.ultima_antes_ano ? 'Reativado (>12m)' : 'Novo na Base',
-          noMesRef: prim.slice(0, 7) === mesRefIso,
-          fatMes: toNumber(r.fat_mes),
-          fatYtd: toNumber(r.fat_ytd),
-          qtdNfsYtd: Number(r.qtd_nfs_ytd || 0)
-        };
-      });
+      const subtract12MonthsIso = iso => {
+        const parts = String(iso || '').split('-').map(Number);
+        if (parts.length !== 3 || !parts[0]) return '';
+        const dt = new Date(Date.UTC(parts[0] - 1, parts[1] - 1, parts[2]));
+        return dt.toISOString().slice(0, 10);
+      };
+
+      const rowsNovos = (rmrAgg.clientes_ano_novos || [])
+        .map(r => {
+          const codCli = String(r.cod_cliente || '').trim();
+          const prim = String(r.primeira_emissao_ano || '').slice(0, 10);
+          const ultimaAnt = priorMap.get(codCli) || null;
+          const cutoff12m = subtract12MonthsIso(prim);
+          const isNovo = !ultimaAnt || (cutoff12m && ultimaAnt < cutoff12m);
+          if (!isNovo || !prim) return null;
+          return {
+            cliente: r.cliente,
+            unidade: r.unidade || 'Não informado',
+            executivo: r.executivo || 'Sem executivo',
+            primeiraEmissao: prim,
+            ultimaAntesAno: ultimaAnt,
+            tipo: ultimaAnt ? 'Reativado (>12m)' : 'Novo na Base',
+            noMesRef: prim.slice(0, 7) === mesRefIso,
+            fatMes: toNumber(r.fat_mes),
+            fatYtd: toNumber(r.fat_ytd),
+            qtdNfsYtd: Number(r.qtd_nfs_ytd || 0)
+          };
+        })
+        .filter(Boolean)
+        .sort((a, b) => b.fatYtd - a.fatYtd);
 
       const novosUnidMap = {};
       for (const u of ORDEM_UNIDADES_RMR) {
@@ -2619,10 +2662,10 @@ function isExecutivoComercialOficial(nome) {
         clientes: rowsNovos.slice(0, 60)
       };
     } catch (eNovos) {
-      console.warn('Falha ao consultar Novos Clientes Convertidos:', eNovos.message);
+      console.warn('Falha ao processar Novos Clientes Convertidos:', eNovos.message);
     }
 
-    return res.status(200).json({
+    const responsePayload = {
       ok: true,
       geradoEm: new Date().toISOString(),
       parametros: { year, month, mesRefIso, escopo, incluirExpurgos },
@@ -2662,7 +2705,10 @@ function isExecutivoComercialOficial(nome) {
       margemContribuicao,
       prazoNegociacao,
       novosClientes
-    });
+    };
+
+    globalThis.__rmrResponseCache.set(cacheKey, { ts: Date.now(), payload: responsePayload });
+    return res.status(200).json(responsePayload);
   } catch (error) {
     console.error('Falha ao consultar painel RMR Comercial:', error);
     return res.status(500).json({ ok: false, error: 'Não foi possível carregar os indicadores do RMR Comercial agora.' });

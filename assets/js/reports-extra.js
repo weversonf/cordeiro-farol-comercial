@@ -218,14 +218,36 @@
       });
     });
 
-    const reload = () => carregarRmr(true);
+    const reload = () => carregarRmr(true, false);
+    const forceServerReload = () => carregarRmr(true, true);
     selPeriodo?.addEventListener('change', reload);
     document.getElementById('rmrIncluirExpurgos')?.addEventListener('change', reload);
-    document.getElementById('btnAtualizarRmr')?.addEventListener('click', reload);
+    document.getElementById('btnAtualizarRmr')?.addEventListener('click', forceServerReload);
     document.getElementById('btnExportarRmrCsv')?.addEventListener('click', exportarRmrCsv);
   }
 
-  async function carregarRmr(forcar = false) {
+  const RMR_CLIENT_FRESH_MS = 3 * 60 * 1000;
+  const RMR_CLIENT_STALE_MS = 30 * 60 * 1000;
+
+  function lerCacheRmrLocal(reqKey) {
+    try {
+      const raw = sessionStorage.getItem(`farol_rmr_cache_v2_${reqKey}`);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !parsed.payload || !parsed.ts) return null;
+      return { age: Date.now() - Number(parsed.ts), payload: parsed.payload };
+    } catch {
+      return null;
+    }
+  }
+
+  function salvarCacheRmrLocal(reqKey, payload) {
+    try {
+      sessionStorage.setItem(`farol_rmr_cache_v2_${reqKey}`, JSON.stringify({ ts: Date.now(), payload }));
+    } catch (_) {}
+  }
+
+  async function carregarRmr(forcar = false, forceServerRefresh = false) {
     setupRmrControls();
     if (!core().podeAcessarRelatorios()) return;
 
@@ -242,6 +264,20 @@
     const conteudo = document.getElementById('rmrConteudo');
     const erro = document.getElementById('rmrErro');
     const btn = document.getElementById('btnAtualizarRmr');
+
+    if (!forcar) {
+      const cached = lerCacheRmrLocal(reqKey);
+      if (cached && cached.age < RMR_CLIENT_STALE_MS) {
+        rmrPayload = cached.payload;
+        rmrCarregadoKey = reqKey;
+        renderizarRmr(cached.payload);
+        conteudo.style.display = 'block';
+        loading.style.display = 'none';
+        erro.style.display = 'none';
+        if (cached.age < RMR_CLIENT_FRESH_MS) return;
+      }
+    }
+
     const jaVisivel = conteudo.style.display === 'block';
 
     if (!jaVisivel) {
@@ -254,10 +290,13 @@
     if (btn) btn.disabled = true;
 
     try {
-      const qs = new URLSearchParams({ year, month, escopo, incluirExpurgos }).toString();
+      const qsObj = { year, month, escopo, incluirExpurgos };
+      if (forceServerRefresh) qsObj.refresh = '1';
+      const qs = new URLSearchParams(qsObj).toString();
       const dados = await core().fetchRelatorioAutenticado(`/api/rmr?${qs}`);
       rmrPayload = dados;
       rmrCarregadoKey = reqKey;
+      salvarCacheRmrLocal(reqKey, dados);
       renderizarRmr(dados);
       conteudo.style.display = 'block';
     } catch (ex) {
