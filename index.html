@@ -2356,50 +2356,28 @@
                 <div id="fatSd2Mensal" class="monthly-bars"></div>
               </article>
 
-              <article class="report-panel">
-                <div class="report-panel-header">
-                  <h3>Faturamento por cliente</h3>
-                  <span class="report-panel-tag" id="fatSd2ClientesTag">—</span>
-                </div>
-                <div class="table-responsive">
-                  <table class="contracts-table">
-                    <thead>
-                      <tr><th>Cliente</th><th class="num">Contratos</th><th class="num">NFs</th><th class="num">Faturado</th></tr>
-                    </thead>
-                    <tbody id="tbodyFatSd2Clientes"></tbody>
-                  </table>
-                </div>
-              </article>
-
-              <article class="report-panel">
-                <div class="report-panel-header">
-                  <h3>Cliente × contrato/negócio</h3>
-                  <span class="report-panel-tag" id="fatSd2ContratosTag">—</span>
-                </div>
-                <div class="table-responsive">
-                  <table class="contracts-table">
-                    <thead>
-                      <tr><th>Cliente</th><th>Contrato</th><th>Unidade / Executivo</th><th class="num">NFs</th><th class="num">Faturado</th></tr>
-                    </thead>
-                    <tbody id="tbodyFatSd2Contratos"></tbody>
-                  </table>
-                </div>
-              </article>
-
               <article class="report-panel wide">
                 <div class="report-panel-header">
-                  <h3>Notas fiscais estratificadas</h3>
-                  <span class="report-panel-tag" id="fatSd2NfsTag">—</span>
+                  <h3>Detalhamento do faturamento</h3>
+                  <span class="report-panel-tag" id="fatSd2DetalheTag">—</span>
+                </div>
+                <div class="fat-detalhe-toolbar">
+                  <div class="rmr-view-toggle" id="fatSd2DetalheViewToggle" role="tablist" aria-label="Modo de agrupamento">
+                    <button type="button" class="rmr-bl-view-btn is-active" data-fat-sd2-view="clientes">Por cliente</button>
+                    <button type="button" class="rmr-bl-view-btn" data-fat-sd2-view="contratos">Cliente × contrato</button>
+                    <button type="button" class="rmr-bl-view-btn" data-fat-sd2-view="unidades">Por unidade</button>
+                    <button type="button" class="rmr-bl-view-btn" data-fat-sd2-view="executivos">Por executivo</button>
+                    <button type="button" class="rmr-bl-view-btn" data-fat-sd2-view="nfs">Nota fiscal (1 a 1)</button>
+                  </div>
+                  <div class="filter-search-wrap">
+                    <i class="ph ph-magnifying-glass"></i>
+                    <input type="search" id="fatSd2DetalheBusca" placeholder="Filtrar cliente, contrato, NF, unidade ou executivo..." />
+                  </div>
                 </div>
                 <div class="table-responsive">
                   <table class="contracts-table">
-                    <thead>
-                      <tr>
-                        <th>Data</th><th>NF / Série</th><th>Cliente</th><th>Contrato</th>
-                        <th>Unidade</th><th>Executivo</th><th class="num">Itens</th><th class="num">Faturado</th>
-                      </tr>
-                    </thead>
-                    <tbody id="tbodyFatSd2Nfs"></tbody>
+                    <thead id="theadFatSd2Detalhe"></thead>
+                    <tbody id="tbodyFatSd2Detalhe"></tbody>
                   </table>
                 </div>
               </article>

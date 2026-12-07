@@ -2667,6 +2667,31 @@ body {
   color: #fff;
   box-shadow: 0 1px 3px rgba(15, 41, 66, 0.18);
 }
+.fat-detalhe-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.fat-detalhe-toolbar .rmr-view-toggle {
+  flex-wrap: wrap;
+}
+.fat-detalhe-toolbar .filter-search-wrap {
+  flex: 1 1 240px;
+  max-width: 340px;
+}
+.fat-detalhe-toolbar .filter-search-wrap input {
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid #cbd5df;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  padding-right: 10px;
+}
 
 .reports-kpis {
   display: grid;

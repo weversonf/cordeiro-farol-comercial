@@ -4065,6 +4065,8 @@
   let fatSd2Detalhe = [];
   let fatSd2Carregado = false;
   let fatSd2Binded = false;
+  let fatSd2ViewMode = 'clientes';
+  let fatSd2SearchQuery = '';
 
   function mesesFatSd2(qtd = 24) {
     const hoje = new Date();
@@ -4276,120 +4278,198 @@
     });
   }
 
-  function renderizarEstratificacaoFatSd2() {
-    const linhas = (fatSd2Detalhe || []).filter(l => l.isReceita && !l.motivo);
-    const clientes = new Map();
-    const contratos = new Map();
-    const nfs = new Map();
+  function normalizarBuscaFatSd2(txt) {
+    return String(txt || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  }
 
-    const criarAcumulador = () => ({
-      valor: 0,
-      itens: 0,
-      nfs: new Set(),
-      contratos: new Set(),
-      unidades: new Set(),
-      executivos: new Set()
+  function atualizarBotoesViewFatSd2() {
+    document.querySelectorAll('#fatSd2DetalheViewToggle [data-fat-sd2-view]').forEach(btn => {
+      btn.classList.toggle('is-active', btn.dataset.fatSd2View === fatSd2ViewMode);
     });
+  }
+
+  function renderizarEstratificacaoFatSd2() {
+    const thead = document.getElementById('theadFatSd2Detalhe');
+    const tbody = document.getElementById('tbodyFatSd2Detalhe');
+    const tag = document.getElementById('fatSd2DetalheTag');
+    if (!thead || !tbody) return;
+
+    atualizarBotoesViewFatSd2();
+
+    const termo = normalizarBuscaFatSd2(fatSd2SearchQuery);
+    const linhasBase = (fatSd2Detalhe || []).filter(l => l.isReceita && !l.motivo);
+    const linhas = termo
+      ? linhasBase.filter(l => {
+          const alvo = normalizarBuscaFatSd2([
+            l.cliente,
+            l.codCliente,
+            l.loja,
+            l.numeroContrato || 'Sem contrato',
+            l.numeroDocumento,
+            l.codFilial,
+            l.unidade,
+            l.executivo
+          ].join(' '));
+          return alvo.includes(termo);
+        })
+      : linhasBase;
+
+    const acumular = (map, key, extra) => {
+      if (!map.has(key)) {
+        map.set(key, {
+          valor: 0,
+          itens: 0,
+          nfs: new Set(),
+          clientes: new Set(),
+          contratos: new Set(),
+          unidades: new Set(),
+          executivos: new Set(),
+          ...extra
+        });
+      }
+      return map.get(key);
+    };
+
+    const registrarLinha = (acc, l, chaveNf, chaveCliente, contrato) => {
+      acc.valor += Number(l.valor || 0);
+      acc.itens += 1;
+      acc.nfs.add(chaveNf);
+      acc.clientes.add(chaveCliente);
+      acc.contratos.add(contrato);
+      if (l.unidade) acc.unidades.add(l.unidade);
+      if (l.executivo) acc.executivos.add(l.executivo);
+    };
+
+    const modo = fatSd2ViewMode || 'clientes';
+    const grupos = new Map();
 
     for (const l of linhas) {
       const codCliente = String(l.codCliente || '').trim();
       const loja = String(l.loja || '').trim();
       const cliente = l.cliente || `Cliente ${codCliente}${loja ? `/${loja}` : ''}`;
       const contrato = String(l.numeroContrato || '').trim() || 'Sem contrato';
+      const unidade = l.unidade || 'Sem unidade';
+      const executivo = l.executivo || 'Sem executivo';
       const chaveNf = `${l.codFilial}|${l.numeroDocumento}|${l.serie}`;
       const chaveCliente = `${codCliente}|${loja}`;
-      const chaveContrato = `${chaveCliente}|${contrato}`;
-      const valor = Number(l.valor || 0);
 
-      if (!clientes.has(chaveCliente)) {
-        clientes.set(chaveCliente, { ...criarAcumulador(), codCliente, loja, cliente });
-      }
-      const cli = clientes.get(chaveCliente);
-      cli.valor += valor;
-      cli.itens += 1;
-      cli.nfs.add(chaveNf);
-      cli.contratos.add(contrato);
-
-      if (!contratos.has(chaveContrato)) {
-        contratos.set(chaveContrato, {
-          ...criarAcumulador(),
-          codCliente,
-          loja,
-          cliente,
-          contrato
-        });
-      }
-      const ctr = contratos.get(chaveContrato);
-      ctr.valor += valor;
-      ctr.itens += 1;
-      ctr.nfs.add(chaveNf);
-      if (l.unidade) ctr.unidades.add(l.unidade);
-      if (l.executivo) ctr.executivos.add(l.executivo);
-
-      if (!nfs.has(chaveNf)) {
-        nfs.set(chaveNf, {
-          ...criarAcumulador(),
+      let key = chaveCliente;
+      let extra = { codCliente, loja, cliente };
+      if (modo === 'contratos') {
+        key = `${chaveCliente}|${contrato}`;
+        extra = { codCliente, loja, cliente, contrato };
+      } else if (modo === 'unidades') {
+        key = unidade;
+        extra = { unidade };
+      } else if (modo === 'executivos') {
+        key = executivo;
+        extra = { executivo };
+      } else if (modo === 'nfs') {
+        key = chaveNf;
+        extra = {
           filial: l.codFilial || '',
           nf: l.numeroDocumento || '',
           serie: l.serie || '',
           emissao: l.emissao || '',
-          cliente,
-          contratos: new Set()
-        });
+          codCliente,
+          loja,
+          cliente
+        };
       }
-      const nf = nfs.get(chaveNf);
-      nf.valor += valor;
-      nf.itens += 1;
-      nf.contratos.add(contrato);
-      if (l.unidade) nf.unidades.add(l.unidade);
-      if (l.executivo) nf.executivos.add(l.executivo);
+
+      registrarLinha(acumular(grupos, key, extra), l, chaveNf, chaveCliente, contrato);
     }
 
-    const clientesLista = [...clientes.values()]
-      .sort((a, b) => b.valor - a.valor || a.cliente.localeCompare(b.cliente, 'pt-BR'));
-    const contratosLista = [...contratos.values()]
-      .sort((a, b) => b.valor - a.valor || a.cliente.localeCompare(b.cliente, 'pt-BR'));
-    const nfsLista = [...nfs.values()]
-      .sort((a, b) => b.emissao.localeCompare(a.emissao) || b.valor - a.valor);
+    const lista = [...grupos.values()].sort((a, b) => (
+      modo === 'nfs'
+        ? (b.emissao.localeCompare(a.emissao) || b.valor - a.valor)
+        : (b.valor - a.valor)
+    ));
+    const totalValor = lista.reduce((s, x) => s + x.valor, 0);
 
-    document.getElementById('fatSd2ClientesTag').textContent = `${fmtInt(clientesLista.length)} clientes`;
-    document.getElementById('fatSd2ContratosTag').textContent = `${fmtInt(contratosLista.length)} negócios`;
-    document.getElementById('fatSd2NfsTag').textContent = `${fmtInt(nfsLista.length)} NFs`;
-
-    document.getElementById('tbodyFatSd2Clientes').innerHTML = clientesLista.length
-      ? clientesLista.map(c => `
+    const configs = {
+      clientes: {
+        rotulo: 'clientes',
+        headers: '<tr><th>Cliente</th><th>Unidade / Executivo</th><th class="num">Contratos</th><th class="num">NFs</th><th class="num">Itens</th><th class="num">Faturado</th></tr>',
+        colspan: 6,
+        render: c => `
           <tr>
             <td><strong>${esc(c.cliente)}</strong><br><small>${esc(c.codCliente)}${c.loja ? `/${esc(c.loja)}` : ''}</small></td>
+            <td>${esc([...c.unidades].join(' | ') || '—')}<br><small>${esc([...c.executivos].join(' | ') || '—')}</small></td>
             <td class="num">${fmtInt(c.contratos.size)}</td>
             <td class="num">${fmtInt(c.nfs.size)}</td>
+            <td class="num">${fmtInt(c.itens)}</td>
             <td class="num"><strong>${fmtMoedaExata(c.valor)}</strong></td>
-          </tr>`).join('')
-      : '<tr><td colspan="4">Sem faturamento comercial no recorte.</td></tr>';
-
-    document.getElementById('tbodyFatSd2Contratos').innerHTML = contratosLista.length
-      ? contratosLista.map(c => `
+          </tr>`
+      },
+      contratos: {
+        rotulo: 'negócios',
+        headers: '<tr><th>Cliente</th><th>Contrato</th><th>Unidade / Executivo</th><th class="num">NFs</th><th class="num">Itens</th><th class="num">Faturado</th></tr>',
+        colspan: 6,
+        render: c => `
           <tr>
             <td><strong>${esc(c.cliente)}</strong><br><small>${esc(c.codCliente)}${c.loja ? `/${esc(c.loja)}` : ''}</small></td>
             <td><strong>${esc(c.contrato)}</strong></td>
             <td>${esc([...c.unidades].join(' | ') || '—')}<br><small>${esc([...c.executivos].join(' | ') || '—')}</small></td>
             <td class="num">${fmtInt(c.nfs.size)}</td>
+            <td class="num">${fmtInt(c.itens)}</td>
             <td class="num"><strong>${fmtMoedaExata(c.valor)}</strong></td>
-          </tr>`).join('')
-      : '<tr><td colspan="5">Sem contratos faturados no recorte.</td></tr>';
-
-    document.getElementById('tbodyFatSd2Nfs').innerHTML = nfsLista.length
-      ? nfsLista.map(n => `
+          </tr>`
+      },
+      unidades: {
+        rotulo: 'unidades',
+        headers: '<tr><th>Unidade</th><th class="num">Clientes</th><th class="num">Contratos</th><th class="num">NFs</th><th class="num">Itens</th><th class="num">Faturado</th></tr>',
+        colspan: 6,
+        render: u => `
+          <tr>
+            <td><strong>${esc(u.unidade)}</strong></td>
+            <td class="num">${fmtInt(u.clientes.size)}</td>
+            <td class="num">${fmtInt(u.contratos.size)}</td>
+            <td class="num">${fmtInt(u.nfs.size)}</td>
+            <td class="num">${fmtInt(u.itens)}</td>
+            <td class="num"><strong>${fmtMoedaExata(u.valor)}</strong></td>
+          </tr>`
+      },
+      executivos: {
+        rotulo: 'executivos',
+        headers: '<tr><th>Executivo</th><th>Unidades</th><th class="num">Clientes</th><th class="num">Contratos</th><th class="num">NFs</th><th class="num">Faturado</th></tr>',
+        colspan: 6,
+        render: e => `
+          <tr>
+            <td><strong>${esc(e.executivo)}</strong></td>
+            <td>${esc([...e.unidades].join(' | ') || '—')}</td>
+            <td class="num">${fmtInt(e.clientes.size)}</td>
+            <td class="num">${fmtInt(e.contratos.size)}</td>
+            <td class="num">${fmtInt(e.nfs.size)}</td>
+            <td class="num"><strong>${fmtMoedaExata(e.valor)}</strong></td>
+          </tr>`
+      },
+      nfs: {
+        rotulo: 'NFs',
+        headers: '<tr><th>Data</th><th>NF / Série</th><th>Cliente</th><th>Contrato</th><th>Unidade</th><th>Executivo</th><th class="num">Itens</th><th class="num">Faturado</th></tr>',
+        colspan: 8,
+        render: n => `
           <tr>
             <td>${n.emissao ? core().formatarDataBr(n.emissao) : '—'}</td>
             <td><strong>${esc(n.nf)}</strong> / ${esc(n.serie || '—')}<br><small>Filial ${esc(n.filial)}</small></td>
-            <td>${esc(n.cliente)}</td>
+            <td><strong>${esc(n.cliente)}</strong><br><small>${esc(n.codCliente)}${n.loja ? `/${esc(n.loja)}` : ''}</small></td>
             <td>${esc([...n.contratos].join(' | '))}</td>
             <td>${esc([...n.unidades].join(' | ') || '—')}</td>
             <td>${esc([...n.executivos].join(' | ') || '—')}</td>
             <td class="num">${fmtInt(n.itens)}</td>
             <td class="num"><strong>${fmtMoedaExata(n.valor)}</strong></td>
-          </tr>`).join('')
-      : '<tr><td colspan="8">Sem notas fiscais no recorte.</td></tr>';
+          </tr>`
+      }
+    };
+
+    const cfg = configs[modo] || configs.clientes;
+    if (tag) {
+      tag.textContent = `${fmtInt(lista.length)} ${cfg.rotulo} · ${fmtMoedaExata(totalValor)}`;
+    }
+    thead.innerHTML = cfg.headers;
+    tbody.innerHTML = lista.length
+      ? lista.map(cfg.render).join('')
+      : `<tr><td colspan="${cfg.colspan}">Sem faturamento comercial no recorte.</td></tr>`;
   }
 
   async function exportarBaseSd2Xlsx() {
@@ -4792,6 +4872,18 @@
     });
     document.getElementById('btnAtualizarFaturamentoSd2')?.addEventListener('click', () => carregarFaturamentoSd2(true));
     document.getElementById('btnExportarFaturamentoSd2Base')?.addEventListener('click', exportarBaseSd2Xlsx);
+    document.querySelectorAll('#fatSd2DetalheViewToggle [data-fat-sd2-view]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const nextMode = btn.dataset.fatSd2View || 'clientes';
+        if (fatSd2ViewMode === nextMode) return;
+        fatSd2ViewMode = nextMode;
+        renderizarEstratificacaoFatSd2();
+      });
+    });
+    document.getElementById('fatSd2DetalheBusca')?.addEventListener('input', ev => {
+      fatSd2SearchQuery = ev.target?.value || '';
+      renderizarEstratificacaoFatSd2();
+    });
   }
 
   window.FarolReportsExtra = {
@@ -4818,6 +4910,10 @@
       fatCarregado = false;
       fatSd2Payload = null;
       fatSd2Carregado = false;
+      fatSd2ViewMode = 'clientes';
+      fatSd2SearchQuery = '';
+      const buscaFatSd2 = document.getElementById('fatSd2DetalheBusca');
+      if (buscaFatSd2) buscaFatSd2.value = '';
       inadPayload = null;
       inadCarregado = false;
       inadFiliaisSelecionadas = new Set();
