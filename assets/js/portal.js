@@ -1340,6 +1340,7 @@ function configurarControlesRelatorios() {
 
   [
     'filtroContratoBusca',
+    'filtroContratoOrigem',
     'filtroContratoUnidade',
     'filtroContratoConsultor',
     'filtroContratoEtapa',
@@ -1347,12 +1348,15 @@ function configurarControlesRelatorios() {
     'filtroOcultarSpot'
   ].forEach(id => {
     const el = document.getElementById(id);
+    if (!el) return;
     const evt = el.tagName === 'INPUT' && el.type === 'text' ? 'input' : 'change';
     el.addEventListener(evt, renderizarContratos);
   });
 
   document.getElementById('btnLimparFiltrosContratos').addEventListener('click', () => {
     document.getElementById('filtroContratoBusca').value = '';
+    const origemEl = document.getElementById('filtroContratoOrigem');
+    if (origemEl) origemEl.value = '';
     document.getElementById('filtroContratoUnidade').value = '';
     document.getElementById('filtroContratoConsultor').value = '';
     document.getElementById('filtroContratoEtapa').value = '';
@@ -1720,6 +1724,7 @@ function preencherSelectFiltro(selectId, opcoes, rotuloPadrao) {
 function obterContratosFiltrados(ignorarPrazo = false) {
   const lista = contratosPayload?.contratos || [];
   const busca = document.getElementById('filtroContratoBusca').value.trim().toLowerCase();
+  const origem = document.getElementById('filtroContratoOrigem')?.value || '';
   const unidade = document.getElementById('filtroContratoUnidade').value;
   const consultor = document.getElementById('filtroContratoConsultor').value;
   const etapa = document.getElementById('filtroContratoEtapa').value;
@@ -1727,6 +1732,9 @@ function obterContratosFiltrados(ignorarPrazo = false) {
   const ocultarSpot = document.getElementById('filtroOcultarSpot').checked;
 
   return lista.filter(item => {
+    if (origem === 'planilha' && !item.emPlanilha) return false;
+    if (origem === 'protheus' && !item.noProtheus) return false;
+    if (origem === 'somente_protheus' && (item.emPlanilha || !item.noProtheus)) return false;
     if (ocultarSpot && item.tipoContrato === 'Contrato Spot') return false;
     if (unidade) {
       const unidadesItem = String(item.unidade || '').split(',').map(u => u.trim());
@@ -1822,8 +1830,11 @@ function renderizarContratos() {
   document.getElementById('kpiContratosSemData').textContent = String(semDataCount);
   document.getElementById('kpiContratosVencidosDetalhe').textContent = `Vencidos (sem baixa/aditivo): ${vencidoCount}`;
 
+  const origInfo = contratosPayload.protheusDisponivel
+    ? ` (Planilha: ${contratosPayload.origens?.totalPlanilha ?? '—'} · Protheus 90d: ${contratosPayload.origens?.totalProtheus90d ?? '—'})`
+    : ' da planilha';
   document.getElementById('contratosResumoTabela').textContent =
-    `Exibindo ${filtrados.length} de ${contratosPayload.contratos.length} contratos da planilha`;
+    `Exibindo ${filtrados.length} de ${contratosPayload.contratos.length} contratos${origInfo}`;
 
   const tbody = document.getElementById('tbodyContratos');
   if (!filtrados.length) {
@@ -1838,14 +1849,22 @@ function renderizarContratos() {
     const cardCell = item.bitrixUrl
       ? `<a href="${escaparHtml(item.bitrixUrl)}" target="_blank" rel="noopener" class="contract-card-link" title="${cardTitle}">${escaparHtml(item.id)} <i class="ph ph-arrow-square-out"></i></a>`
       : `<span class="contract-card-id">${escaparHtml(item.id)}</span>`;
+    const origemBadge = item.emPlanilha && item.noProtheus
+      ? '<div class="contract-origin-row"><span class="contract-origin-tag is-both" title="Presente na planilha e faturado no Protheus (90d)">Planilha + SD2</span></div>'
+      : (item.emPlanilha
+        ? '<div class="contract-origin-row"><span class="contract-origin-tag is-sheet">Planilha</span></div>'
+        : `<div class="contract-origin-row"><span class="contract-origin-tag is-protheus" title="Contrato faturado no Protheus SD2 nos últimos 90 dias">Protheus${item.ultimaEmissaoProtheus ? ` · ${formatarDataBr(item.ultimaEmissaoProtheus)}` : ''}</span></div>`);
 
     const etapaClass = item.assinaturaPendente ? 'stage-pending' : 'stage-active';
-    const vigenciaTexto = `${formatarDataBr(item.dataInicio)} → ${formatarDataBr(item.dataFim)}`;
+    const vigenciaTexto = (item.dataInicio || item.dataFim)
+      ? `${formatarDataBr(item.dataInicio)} → ${formatarDataBr(item.dataFim)}`
+      : (item.ultimaEmissaoProtheus ? `Últ. NF ${formatarDataBr(item.ultimaEmissaoProtheus)}` : '—');
     const extrasContrato = [
       item.contratoAssinado ? `Assinado: ${item.contratoAssinado}` : '',
-      item.aditivoPdf ? 'Aditivo PDF' : ''
+      item.aditivoPdf ? 'Aditivo PDF' : '',
+      !item.emPlanilha && item.qtdNfsProtheus90d ? `${item.qtdNfsProtheus90d} NF(s) 90d` : ''
     ].filter(Boolean);
-    const tipoReajusteTexto = item.indiceReajuste || 'Não informado';
+    const tipoReajusteTexto = item.indiceReajuste || (item.emPlanilha ? 'Não informado' : '—');
     const naoPreveReajuste = /^n[aã]o\s+(prev[eê]|se\s+aplica)/i.test(tipoReajusteTexto);
     const dataReajusteHtml = item.dataReajuste
       ? `<span class="contract-reajuste-date">${escaparHtml(item.dataReajuste)}</span>`
@@ -1853,7 +1872,7 @@ function renderizarContratos() {
 
     return `
       <tr>
-        <td class="contract-cell-card" data-label="Contrato">${cardCell}</td>
+        <td class="contract-cell-card" data-label="Contrato">${cardCell}${origemBadge}</td>
         <td class="contract-cell-main" data-label="Cliente / Negócio">
           <div class="contract-client">${escaparHtml(item.cliente)}</div>
           <div class="contract-title" title="${escaparHtml(item.titulo)}">${escaparHtml(item.titulo)}</div>
@@ -1965,14 +1984,15 @@ function exportarContratosCsv() {
   }
 
   const cabecalho = [
-    'Card Bitrix', 'Cliente', 'Negocio', 'Unidade', 'Executivo',
+    'Contrato', 'Origem', 'Cliente', 'Negocio', 'Unidade', 'Executivo',
     'Etapa', 'Tipo Contrato', 'Contrato Assinado', 'Data Reajuste', 'Indice Reajuste', 'Aditivo PDF',
-    'Equipamentos', 'Inicio', 'Fim', 'Faltam (dias)', 'Status Prazo', 'Valor'
+    'Equipamentos', 'Inicio', 'Fim', 'Faltam (dias)', 'Status Prazo', 'Ultima Emissao Protheus'
   ];
 
   const escaparCsv = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const linhas = filtrados.map(item => [
     item.id,
+    item.emPlanilha && item.noProtheus ? 'Planilha + Protheus' : (item.emPlanilha ? 'Planilha' : 'Protheus (SD2)'),
     item.cliente,
     item.titulo,
     item.unidade,
@@ -1988,7 +2008,7 @@ function exportarContratosCsv() {
     formatarDataBr(item.dataFim),
     item.faltamDias === null ? '' : item.faltamDias,
     item.statusPrazo,
-    Number(item.valor || 0).toFixed(2).replace('.', ',')
+    item.ultimaEmissaoProtheus ? formatarDataBr(item.ultimaEmissaoProtheus) : ''
   ].map(escaparCsv).join(';'));
 
   const csv = '\uFEFF' + [cabecalho.map(escaparCsv).join(';'), ...linhas].join('\r\n');

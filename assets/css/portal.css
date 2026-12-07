@@ -1936,6 +1936,29 @@ body {
   font-size: 11px;
   color: #7b8c9d;
 }
+.contract-origin-row {
+  margin-top: 4px;
+}
+.contract-origin-tag {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.contract-origin-tag.is-both {
+  background: #e8f6ef;
+  color: #1c6e4d;
+}
+.contract-origin-tag.is-sheet {
+  background: #eef2f5;
+  color: #4f6275;
+}
+.contract-origin-tag.is-protheus {
+  background: #fff4e5;
+  color: #9a5b0c;
+}
 .contract-cell-reajuste-tipo {
   font-size: 11px;
   line-height: 1.35;
