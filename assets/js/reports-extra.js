@@ -4210,29 +4210,8 @@
 
     document.getElementById('fatSd2KpiComercial').textContent = fmtMoeda(res.comercial);
     document.getElementById('fatSd2KpiTicket').textContent = `Ticket médio/NF: ${fmtMoeda(res.ticketMedioNf)}`;
-    document.getElementById('fatSd2KpiExpurgos').textContent = fmtMoeda(res.expurgos);
-    document.getElementById('fatSd2KpiExpurgosNota').textContent = `Fora do escopo de receita: ${fmtMoeda(res.foraEscopo)}`;
     document.getElementById('fatSd2KpiVolume').textContent = `${fmtInt(res.qtdNfs)} NFs`;
     document.getElementById('fatSd2KpiClientes').textContent = `${fmtInt(res.qtdClientes)} clientes · ${fmtInt(res.qtdItens)} itens`;
-
-    const tag = document.getElementById('fatSd2ConciliacaoTag');
-    if (tag) tag.textContent = `Regras v${d.regrasVersao || ''}`;
-
-    const linhas = [
-      ['Faturamento SD2 bruto (todas as linhas do período)', res.bruto, ''],
-      ['(−) Fora do escopo de receita (TES/CFOP)', -Math.abs(res.foraEscopo || 0), ''],
-      ['(=) Receita comercial (TES/CFOP homologados)', res.receita, 'total'],
-      ...(d.expurgos || [])
-        .filter(e => e.motivo !== 'fora_escopo')
-        .map(e => [`(−) ${e.rotulo}`, -Math.abs(e.valor || 0), '']),
-      ['(=) Faturamento comercial da prévia', res.comercial, 'total']
-    ];
-
-    document.getElementById('tbodyFatSd2Conciliacao').innerHTML = linhas.map(([rotulo, valor, tipo]) => `
-      <tr${tipo === 'total' ? ' style="font-weight:600;"' : ''}>
-        <td>${esc(rotulo)}</td>
-        <td class="num">${fmtMoedaExata(valor)}</td>
-      </tr>`).join('');
 
     document.getElementById('tbodyFatSd2Unidades').innerHTML = (d.porUnidade || [])
       .filter(u => Math.abs(u.comercial) > 0.004)

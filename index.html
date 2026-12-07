@@ -2321,11 +2321,6 @@
                 <span id="fatSd2KpiTicket" class="kpi-note">—</span>
               </article>
               <article class="kpi-card">
-                <span class="kpi-label">Expurgos aplicados</span>
-                <strong id="fatSd2KpiExpurgos" class="kpi-value">—</strong>
-                <span id="fatSd2KpiExpurgosNota" class="kpi-note">—</span>
-              </article>
-              <article class="kpi-card">
                 <span class="kpi-label">Volume</span>
                 <strong id="fatSd2KpiVolume" class="kpi-value">—</strong>
                 <span id="fatSd2KpiClientes" class="kpi-note">—</span>
@@ -2333,29 +2328,6 @@
             </div>
 
             <div class="reports-grid">
-              <article class="report-panel wide">
-                <div class="report-panel-header">
-                  <h3>Conciliação do faturamento no período</h3>
-                  <span class="report-panel-tag" id="fatSd2ConciliacaoTag">—</span>
-                </div>
-                <div class="table-responsive">
-                  <table class="contracts-table">
-                    <thead><tr><th>Etapa</th><th class="num">Valor (R$)</th></tr></thead>
-                    <tbody id="tbodyFatSd2Conciliacao"></tbody>
-                  </table>
-                </div>
-
-                <details style="margin-top:14px;">
-                  <summary style="cursor:pointer;font-weight:600;">Como este número é calculado (TES e CFOP)</summary>
-                  <div style="margin-top:10px;font-size:.9rem;line-height:1.55;">
-                    <p><strong>TES</strong> (Tipo de Saída, 3 dígitos) diz o que aconteceu com o estoque/produto: venda, remessa, transferência, devolução. Fica em <code>SD2.D2_TES</code>.</p>
-                    <p><strong>CFOP</strong> (Código Fiscal de Operações e Prestações, 4 dígitos) diz como a operação é tratada fiscalmente. O primeiro dígito indica a abrangência: <code>5</code> dentro do estado, <code>6</code> interestadual. Fica em <code>SD2.D2_CF</code>.</p>
-                    <p>A SD2 registra <em>todo</em> movimento de saída, não só venda. Por isso o relatório mantém apenas as combinações de TES e CFOP homologadas como receita. Sem esse filtro, outubro/2026 iria de <strong>R$ 9,5 mi</strong> de receita para <strong>R$ 28,0 mi</strong> de movimentação total — incluindo transferências, remessas e devoluções que não são faturamento.</p>
-                    <p>Depois do escopo de receita, permanecem as unidades comerciais pelos centros de custo <strong>413, 414, 415, 416, 417 e 423</strong>. São expurgados <strong>CM Máquinas</strong> (CC 421), <strong>Central ADM</strong> (CC 321/330), demais unidades não comerciais e a <strong>locação T&amp;A</strong> (contrato 68673, série 4).</p>
-                  </div>
-                </details>
-              </article>
-
               <article class="report-panel">
                 <div class="report-panel-header"><h3>Por unidade</h3></div>
                 <div class="table-responsive">
