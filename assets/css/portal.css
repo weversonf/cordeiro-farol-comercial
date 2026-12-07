@@ -1937,12 +1937,49 @@ body {
   color: #7b8c9d;
 }
 .contract-cell-reajuste-tipo {
-  min-width: 150px;
-  max-width: 230px;
   font-size: 11px;
   line-height: 1.35;
   color: var(--ink);
   font-weight: 600;
+  white-space: normal;
+  word-break: break-word;
+}
+@media (min-width: 721px) {
+  #relatorioContratos .contracts-table-scroll {
+    overflow-x: hidden;
+  }
+  #relatorioContratos .contracts-table {
+    width: 100%;
+    table-layout: fixed;
+  }
+  #relatorioContratos .contracts-table thead th,
+  #relatorioContratos .contracts-table tbody td {
+    padding: 9px 8px;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+  #relatorioContratos .contracts-table thead th {
+    white-space: normal;
+    line-height: 1.25;
+  }
+  #relatorioContratos .contracts-table th:nth-child(1) { width: 10%; }
+  #relatorioContratos .contracts-table th:nth-child(2) { width: 21%; }
+  #relatorioContratos .contracts-table th:nth-child(3) { width: 10%; }
+  #relatorioContratos .contracts-table th:nth-child(4) { width: 11%; }
+  #relatorioContratos .contracts-table th:nth-child(5) { width: 12%; }
+  #relatorioContratos .contracts-table th:nth-child(6) { width: 14%; }
+  #relatorioContratos .contracts-table th:nth-child(7) { width: 10%; }
+  #relatorioContratos .contracts-table th:nth-child(8) { width: 12%; }
+  #relatorioContratos .contract-title {
+    max-width: 100%;
+  }
+  #relatorioContratos .contract-type-sub,
+  #relatorioContratos .contract-dates,
+  #relatorioContratos .contract-unit-tag,
+  #relatorioContratos .contract-card-id,
+  #relatorioContratos .contract-card-link {
+    white-space: normal;
+  }
 }
 .contract-value { font-weight: 700; white-space: nowrap; color: var(--ink); }
 .contract-badge {
@@ -2230,10 +2267,10 @@ body {
   }
   .contracts-table tbody td.contract-cell-card {
     order: 1;
-    width: 50%;
+    width: 100%;
     justify-content: flex-start;
     border-bottom: 0;
-    padding: 0 0 6px;
+    padding: 0 0 4px;
   }
   .contracts-table tbody td.contract-cell-card::before { display: none; }
   .contracts-table tbody td.contract-cell-badge {
