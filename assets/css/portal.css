@@ -2693,6 +2693,101 @@ body {
   padding-right: 10px;
 }
 
+.fat-semanal-legenda {
+  font-size: 11px;
+  color: #5c6f82;
+}
+.fat-semanal-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.fat-semanal-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 11px 12px;
+  border-radius: 10px;
+  border: 1px solid #dce5ee;
+  background: #f8fbfd;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease, background-color .16s ease;
+}
+.fat-semanal-card:hover:not(:disabled) {
+  border-color: #1b6fa8;
+  background: #f1f7fc;
+  transform: translateY(-1px);
+  box-shadow: 0 3px 10px rgba(15, 41, 66, 0.08);
+}
+.fat-semanal-card:disabled {
+  cursor: default;
+  opacity: 0.72;
+}
+.fat-semanal-card.is-in-progress {
+  border-color: #d9a441;
+  background: #fffcf4;
+}
+.fat-semanal-card.is-selected {
+  border-color: var(--navy);
+  background: #eef5fb;
+  box-shadow: 0 0 0 1px var(--navy);
+}
+.fat-semanal-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.fat-semanal-card-val {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -.02em;
+  color: var(--ink);
+}
+.fat-semanal-card-sub {
+  font-size: 11px;
+  color: #5c6f82;
+  line-height: 1.35;
+}
+.fat-semanal-table tbody tr {
+  cursor: pointer;
+  transition: background-color .15s ease;
+}
+.fat-semanal-table tbody tr:hover {
+  background: #f5f9fc;
+}
+.fat-semanal-table tbody tr.is-active-mes {
+  background: #edf5fc;
+}
+.fat-semanal-table tbody tr.is-active-mes td:first-child {
+  box-shadow: inset 3px 0 0 #1b6fa8;
+}
+.fat-semanal-cell-val {
+  display: block;
+  font-weight: 700;
+  color: var(--ink);
+}
+.fat-semanal-cell-sub {
+  display: block;
+  font-size: 10px;
+  font-weight: 500;
+  color: #6b7d90;
+  margin-top: 2px;
+}
+.fat-semanal-table td.is-future .fat-semanal-cell-val {
+  color: #9aa9b8;
+  font-weight: 500;
+}
+.fat-semanal-table td.is-in-progress {
+  background: rgba(254, 243, 199, 0.35);
+}
+
 .reports-kpis {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));

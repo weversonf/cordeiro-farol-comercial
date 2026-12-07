@@ -4049,6 +4049,7 @@
   let fatSd2Binded = false;
   let fatSd2ViewMode = 'clientes';
   let fatSd2SearchQuery = '';
+  let fatSd2SemanalModo = 'acumulado';
 
   function mesesFatSd2(qtd = 24) {
     const hoje = new Date();
@@ -4197,17 +4198,6 @@
     document.getElementById('fatSd2KpiVolume').textContent = `${fmtInt(res.qtdNfs)} NFs`;
     document.getElementById('fatSd2KpiClientes').textContent = `${fmtInt(res.qtdClientes)} clientes · ${fmtInt(res.qtdItens)} itens`;
 
-    document.getElementById('tbodyFatSd2Unidades').innerHTML = (d.porUnidade || [])
-      .filter(u => Math.abs(u.comercial) > 0.004)
-      .map(u => `<tr><td>${esc(u.unidade)}</td><td class="num">${fmtMoedaExata(u.comercial)}</td><td class="num">${fmtInt(u.qtdNfs)}</td></tr>`)
-      .join('') || '<tr><td colspan="3">Sem faturamento no recorte.</td></tr>';
-
-    document.getElementById('tbodyFatSd2Executivos').innerHTML = (d.porExecutivo || [])
-      .filter(e => Math.abs(e.comercial) > 0.004)
-      .slice(0, 15)
-      .map(e => `<tr><td>${esc(e.executivo)}</td><td class="num">${fmtMoedaExata(e.comercial)}</td><td class="num">${fmtInt(e.qtdNfs)}</td></tr>`)
-      .join('') || '<tr><td colspan="3">Sem faturamento no recorte.</td></tr>';
-
     renderizarEstratificacaoFatSd2();
 
     const anoMensal = String(d.anoMensal || d.periodo?.endDate || d.periodo?.startDate || hojeLocalIso()).slice(0, 4);
@@ -4233,30 +4223,203 @@
       metaKey: '',
       closedKey: 'fechado',
       activeMes,
-      onClick: mesIso => {
-        const sel = document.getElementById('fatSd2Periodo');
-        if (sel && [...sel.options].some(o => o.value === mesIso)) {
-          if (sel.value === mesIso) return;
-          sel.value = mesIso;
-          alternarPeriodoPersonalizadoFatSd2();
-          carregarFaturamentoSd2(true);
-          return;
+      onClick: selecionarMesFatSd2
+    });
+
+    renderizarHistoricoSemanalFatSd2();
+  }
+
+  function aplicarPeriodoPersonalizadoFatSd2(startTarget, endTarget) {
+    const sel = document.getElementById('fatSd2Periodo');
+    const ini = document.getElementById('fatSd2Start');
+    const fim = document.getElementById('fatSd2End');
+    if (sel?.value === 'personalizado' && ini?.value === startTarget && fim?.value === endTarget) return false;
+    if (sel) sel.value = 'personalizado';
+    alternarPeriodoPersonalizadoFatSd2();
+    if (ini && fim) {
+      ini.value = startTarget;
+      fim.value = endTarget;
+      carregarFaturamentoSd2(true);
+      return true;
+    }
+    return false;
+  }
+
+  function selecionarMesFatSd2(mesIso) {
+    if (!mesIso) return;
+    const sel = document.getElementById('fatSd2Periodo');
+    if (sel && [...sel.options].some(o => o.value === mesIso)) {
+      if (sel.value === mesIso) return;
+      sel.value = mesIso;
+      alternarPeriodoPersonalizadoFatSd2();
+      carregarFaturamentoSd2(true);
+      return;
+    }
+    const [yy, mm] = mesIso.split('-').map(Number);
+    const ultimoDia = new Date(Date.UTC(yy, mm, 0)).getUTCDate();
+    aplicarPeriodoPersonalizadoFatSd2(`${mesIso}-01`, `${mesIso}-${String(ultimoDia).padStart(2, '0')}`);
+  }
+
+  function fmtDiaMesCurto(iso) {
+    if (!iso || String(iso).length < 10) return '—';
+    return `${String(iso).slice(8, 10)}/${String(iso).slice(5, 7)}`;
+  }
+
+  function fmtMesCurtoAno(mesIso) {
+    const [ano, mes] = String(mesIso || '').split('-');
+    const idx = Number(mes) - 1;
+    const nome = MESES_CURTO[idx] || mesIso;
+    return ano ? `${nome}/${ano.slice(-2)}` : nome;
+  }
+
+  function renderizarHistoricoSemanalFatSd2() {
+    const d = fatSd2Payload;
+    const cardsEl = document.getElementById('fatSd2SemanalCards');
+    const tbody = document.getElementById('tbodyFatSd2Sextas');
+    const tagEl = document.getElementById('fatSd2SemanalTag');
+    const legendaEl = document.getElementById('fatSd2SemanalLegenda');
+    if (!d || !cardsEl || !tbody) return;
+
+    document.querySelectorAll('#fatSd2SemanalModoToggle [data-fat-sd2-semanal-modo]').forEach(btn => {
+      btn.classList.toggle('is-active', btn.dataset.fatSd2SemanalModo === fatSd2SemanalModo);
+    });
+
+    const serie = d.historicoSemanal || [];
+    const anoMensal = String(d.anoMensal || d.periodo?.endDate || d.periodo?.startDate || hojeLocalIso()).slice(0, 4);
+    const selPeriodo = document.getElementById('fatSd2Periodo')?.value || '';
+    const activeMes = /^\d{4}-\d{2}$/.test(selPeriodo)
+      ? selPeriodo
+      : String(d.periodo?.endDate || d.periodo?.startDate || '').slice(0, 7);
+
+    const modoAcum = fatSd2SemanalModo !== 'semana';
+    if (tagEl) {
+      tagEl.textContent = `Ano ${anoMensal} · posição toda sexta-feira · clique no mês para filtrar`;
+    }
+    if (legendaEl) {
+      legendaEl.textContent = modoAcum
+        ? 'Acumulado do dia 01 até cada sexta-feira do mês (clique na sexta para filtrar o corte).'
+        : 'Valor emitido em cada semana fechada na sexta-feira (clique na semana para filtrar).';
+    }
+
+    const mesAtivo = serie.find(m => m.mesIso === activeMes) || serie.find(m => m.totalComercial > 0) || serie[0];
+    if (mesAtivo && mesAtivo.sextas?.length) {
+      const startAtual = d.periodo?.startDate || '';
+      const endAtual = d.periodo?.endDate || '';
+      const cardsSextas = mesAtivo.sextas.map(s => {
+        const val = modoAcum ? s.acumuladoMes : s.valorSemana;
+        const semDados = s.futura && !s.emAndamento;
+        const targetStart = modoAcum ? `${mesAtivo.mesIso}-01` : s.inicioSemanaIso;
+        const targetEnd = s.sextaIso;
+        const isSelected = startAtual === targetStart && endAtual === targetEnd;
+        const pctMes = !semDados && mesAtivo.totalComercial > 0
+          ? fmtPct((val / mesAtivo.totalComercial) * 100)
+          : '';
+        const badge = s.emAndamento
+          ? '<span class="metric-pill is-warn">Em aberto</span>'
+          : (s.futura
+            ? '<span class="metric-pill is-neutral">Futura</span>'
+            : (pctMes ? `<span class="metric-pill is-info">${pctMes}</span>` : ''));
+        const sub = semDados
+          ? `Semana ${fmtDiaMesCurto(s.inicioSemanaIso)} a ${fmtDiaMesCurto(s.sextaIso)}`
+          : (modoAcum
+            ? `Semana (${fmtDiaMesCurto(s.inicioSemanaIso)}–${fmtDiaMesCurto(s.sextaIso)}): ${fmtMoeda(s.valorSemana)} · ${fmtInt(s.qtdNfsAcumulado)} NFs`
+            : `${fmtDiaMesCurto(s.inicioSemanaIso)} a ${fmtDiaMesCurto(s.sextaIso)} · Acum.: ${fmtMoeda(s.acumuladoMes)} · ${fmtInt(s.qtdNfsSemana)} NFs`);
+        const cls = [
+          'fat-semanal-card',
+          s.emAndamento ? 'is-in-progress' : '',
+          isSelected ? 'is-selected' : ''
+        ].filter(Boolean).join(' ');
+        const tip = semDados
+          ? 'Sexta-feira futura'
+          : (isSelected ? 'Clique para voltar ao mês inteiro' : `Filtrar período ${core().formatarDataBr(targetStart)} a ${core().formatarDataBr(targetEnd)}`);
+        return `
+          <button type="button" class="${cls}" data-fat-sexta-start="${esc(targetStart)}" data-fat-sexta-end="${esc(targetEnd)}" data-fat-sexta-mes="${esc(mesAtivo.mesIso)}" ${semDados ? 'disabled' : ''} title="${esc(tip)}">
+            <span class="fat-semanal-card-head">
+              <span>${s.ordem}ª Sexta · ${fmtDiaMesCurto(s.sextaIso)}</span>
+              ${badge}
+            </span>
+            <strong class="fat-semanal-card-val">${semDados ? '—' : fmtMoedaExata(val)}</strong>
+            <span class="fat-semanal-card-sub">${esc(sub)}</span>
+          </button>`;
+      }).join('');
+
+      const posInfo = Math.abs(mesAtivo.posUltimaSexta || 0) > 0.004
+        ? `Pós-última sexta: ${fmtMoeda(mesAtivo.posUltimaSexta)}`
+        : 'Mês encerrado na última sexta';
+      const cardFechamento = `
+        <button type="button" class="fat-semanal-card" data-fat-sexta-mes-full="${esc(mesAtivo.mesIso)}" title="Ver mês completo (${esc(fmtMesCurtoAno(mesAtivo.mesIso))})">
+          <span class="fat-semanal-card-head">
+            <span>Fechamento ${esc(fmtMesCurtoAno(mesAtivo.mesIso))}</span>
+            <span class="metric-pill is-good">${fmtInt(mesAtivo.totalNfs)} NFs</span>
+          </span>
+          <strong class="fat-semanal-card-val">${fmtMoedaExata(mesAtivo.totalComercial)}</strong>
+          <span class="fat-semanal-card-sub">${esc(posInfo)}</span>
+        </button>`;
+
+      cardsEl.innerHTML = cardsSextas + cardFechamento;
+
+      cardsEl.querySelectorAll('[data-fat-sexta-start]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tStart = btn.dataset.fatSextaStart;
+          const tEnd = btn.dataset.fatSextaEnd;
+          const mesRef = btn.dataset.fatSextaMes;
+          if (btn.classList.contains('is-selected') && mesRef) {
+            selecionarMesFatSd2(mesRef);
+            return;
+          }
+          aplicarPeriodoPersonalizadoFatSd2(tStart, tEnd);
+        });
+      });
+      cardsEl.querySelectorAll('[data-fat-sexta-mes-full]').forEach(btn => {
+        btn.addEventListener('click', () => selecionarMesFatSd2(btn.dataset.fatSextaMesFull));
+      });
+    } else {
+      cardsEl.innerHTML = '';
+    }
+
+    if (!serie.length) {
+      tbody.innerHTML = '<tr><td colspan="7">Sem histórico semanal disponível no ano.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = serie.map(m => {
+      const cells = [];
+      for (let i = 0; i < 5; i += 1) {
+        const s = (m.sextas || [])[i];
+        if (!s) {
+          cells.push('<td class="num is-future"><span class="fat-semanal-cell-val">—</span><span class="fat-semanal-cell-sub">Sem 5ª sexta</span></td>');
+          continue;
         }
-        const [yy, mm] = mesIso.split('-').map(Number);
-        const ultimoDia = new Date(Date.UTC(yy, mm, 0)).getUTCDate();
-        const ini = document.getElementById('fatSd2Start');
-        const fim = document.getElementById('fatSd2End');
-        const startTarget = `${mesIso}-01`;
-        const endTarget = `${mesIso}-${String(ultimoDia).padStart(2, '0')}`;
-        if (sel?.value === 'personalizado' && ini?.value === startTarget && fim?.value === endTarget) return;
-        if (sel) sel.value = 'personalizado';
-        alternarPeriodoPersonalizadoFatSd2();
-        if (ini && fim) {
-          ini.value = startTarget;
-          fim.value = endTarget;
-          carregarFaturamentoSd2(true);
-        }
+        const semDados = s.futura && !s.emAndamento;
+        const val = modoAcum ? s.acumuladoMes : s.valorSemana;
+        const pctMes = !semDados && m.totalComercial > 0 ? fmtPct((val / m.totalComercial) * 100) : '';
+        const subTexto = semDados
+          ? fmtDiaMesCurto(s.sextaIso)
+          : `${fmtDiaMesCurto(s.sextaIso)}${s.emAndamento ? ' · parcial' : (pctMes ? ` · ${pctMes}` : '')}`;
+        const cls = ['num', semDados ? 'is-future' : '', s.emAndamento ? 'is-in-progress' : ''].filter(Boolean).join(' ');
+        const tip = semDados
+          ? `${s.ordem}ª sexta (${core().formatarDataBr(s.sextaIso)}) futura`
+          : `${s.ordem}ª sexta (${core().formatarDataBr(s.sextaIso)}) · Acumulado: ${fmtMoedaExata(s.acumuladoMes)} | Na semana: ${fmtMoedaExata(s.valorSemana)}`;
+        cells.push(`
+          <td class="${cls}" title="${esc(tip)}">
+            <span class="fat-semanal-cell-val">${semDados ? '—' : fmtMoedaExata(val)}</span>
+            <span class="fat-semanal-cell-sub">${esc(subTexto)}</span>
+          </td>`);
       }
+      const rowCls = m.mesIso === activeMes ? 'is-active-mes' : '';
+      return `
+        <tr class="${rowCls}" data-mes-iso="${esc(m.mesIso)}" title="Clique para selecionar ${esc(fmtMesCurtoAno(m.mesIso))}">
+          <td><strong>${esc(fmtMesCurtoAno(m.mesIso))}</strong></td>
+          ${cells.join('')}
+          <td class="num">
+            <span class="fat-semanal-cell-val">${fmtMoedaExata(m.totalComercial)}</span>
+            <span class="fat-semanal-cell-sub">${fmtInt(m.totalNfs)} NFs</span>
+          </td>
+        </tr>`;
+    }).join('');
+
+    tbody.querySelectorAll('tr[data-mes-iso]').forEach(tr => {
+      tr.addEventListener('click', () => selecionarMesFatSd2(tr.dataset.mesIso));
     });
   }
 
@@ -4822,6 +4985,39 @@
       ];
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(regras), 'REGRAS');
 
+      const historicoSemanal = dados.historicoSemanal || fatSd2Payload?.historicoSemanal || [];
+      if (historicoSemanal.length) {
+        const semAoa = [[
+          'Mês', 'Ordem Sexta', 'Início Semana', 'Data Sexta', 'Status',
+          'Faturado na Semana (R$)', 'NFs Semana', 'Acumulado até Sexta (R$)',
+          'NFs Acumulado', 'Fechamento Mês (R$)'
+        ]];
+        for (const m of historicoSemanal) {
+          for (const s of m.sextas || []) {
+            const status = s.emAndamento ? 'Em aberto' : (s.futura ? 'Futura' : 'Fechada');
+            semAoa.push([
+              m.mesIso,
+              `${s.ordem}ª Sexta`,
+              s.inicioSemanaIso,
+              s.sextaIso,
+              status,
+              Number(s.valorSemana || 0),
+              Number(s.qtdNfsSemana || 0),
+              Number(s.acumuladoMes || 0),
+              Number(s.qtdNfsAcumulado || 0),
+              Number(m.totalComercial || 0)
+            ]);
+          }
+        }
+        const wsSem = XLSX.utils.aoa_to_sheet(semAoa);
+        wsSem['!cols'] = [
+          { wch: 10 }, { wch: 12 }, { wch: 13 }, { wch: 12 }, { wch: 12 },
+          { wch: 22 }, { wch: 12 }, { wch: 24 }, { wch: 14 }, { wch: 20 }
+        ];
+        wsSem['!autofilter'] = { ref: `A1:J${Math.max(1, semAoa.length)}` };
+        XLSX.utils.book_append_sheet(wb, wsSem, 'SEXTAS-FEIRAS');
+      }
+
       const nome = `base-sd2-${startDate}-a-${endDate}.xlsx`;
       XLSX.writeFile(wb, nome);
       core().showToast(
@@ -4862,6 +5058,14 @@
         renderizarEstratificacaoFatSd2();
       });
     });
+    document.querySelectorAll('#fatSd2SemanalModoToggle [data-fat-sd2-semanal-modo]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const nextModo = btn.dataset.fatSd2SemanalModo || 'acumulado';
+        if (fatSd2SemanalModo === nextModo) return;
+        fatSd2SemanalModo = nextModo;
+        renderizarHistoricoSemanalFatSd2();
+      });
+    });
     document.getElementById('fatSd2DetalheBusca')?.addEventListener('input', ev => {
       fatSd2SearchQuery = ev.target?.value || '';
       renderizarEstratificacaoFatSd2();
@@ -4894,6 +5098,7 @@
       fatSd2Carregado = false;
       fatSd2ViewMode = 'clientes';
       fatSd2SearchQuery = '';
+      fatSd2SemanalModo = 'acumulado';
       const buscaFatSd2 = document.getElementById('fatSd2DetalheBusca');
       if (buscaFatSd2) buscaFatSd2.value = '';
       inadPayload = null;

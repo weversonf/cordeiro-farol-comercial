@@ -121,6 +121,123 @@ function buildFiltros({ unidade, executivo, cliente }, params) {
   return filtros.length ? `WHERE ${filtros.join(' AND ')}` : '';
 }
 
+function hojeSaoPauloIso() {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+}
+
+function listarSextasDoMes(anoNum, mesNum) {
+  const ultimoDia = new Date(Date.UTC(anoNum, mesNum, 0)).getUTCDate();
+  const mesStr = String(mesNum).padStart(2, '0');
+  const sextas = [];
+  for (let dia = 1; dia <= ultimoDia; dia += 1) {
+    const dt = new Date(Date.UTC(anoNum, mesNum - 1, dia));
+    if (dt.getUTCDay() === 5) {
+      sextas.push(`${anoNum}-${mesStr}-${String(dia).padStart(2, '0')}`);
+    }
+  }
+  return { sextas, ultimoDiaIso: `${anoNum}-${mesStr}-${String(ultimoDia).padStart(2, '0')}` };
+}
+
+function proximoDiaIso(isoDate) {
+  const [y, m, d] = isoDate.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
+}
+
+/**
+ * Consolida a série mensal (Jan–Dez) e o histórico semanal fechado toda sexta-feira
+ * dentro de cada mês a partir dos totais diários por emissão fiscal (d2_emissao).
+ */
+export function buildHistoricoMensalESemanal(diarioRows, anoRef, hojeIso = hojeSaoPauloIso()) {
+  const anoNum = Number(anoRef);
+  const diasPorMes = new Map();
+  for (const row of diarioRows || []) {
+    const emissaoIso = String(row.emissao_iso || '').slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(emissaoIso)) continue;
+    const mesIso = emissaoIso.slice(0, 7);
+    if (!diasPorMes.has(mesIso)) diasPorMes.set(mesIso, []);
+    diasPorMes.get(mesIso).push({
+      emissaoIso,
+      bruto: toNumber(row.bruto),
+      comercial: toNumber(row.comercial),
+      qtdNfs: Number(row.qtd_nfs || 0)
+    });
+  }
+
+  const mensal = [];
+  const historicoSemanal = [];
+
+  for (let idx = 0; idx < 12; idx += 1) {
+    const mesNum = idx + 1;
+    const mesIso = `${anoRef}-${String(mesNum).padStart(2, '0')}`;
+    const dias = diasPorMes.get(mesIso) || [];
+
+    let totalBruto = 0;
+    let totalComercial = 0;
+    let totalNfs = 0;
+    for (const d of dias) {
+      totalBruto += d.bruto;
+      totalComercial += d.comercial;
+      totalNfs += d.qtdNfs;
+    }
+
+    mensal.push({
+      mesIso,
+      bruto: totalBruto,
+      comercial: totalComercial
+    });
+
+    const { sextas, ultimoDiaIso } = listarSextasDoMes(anoNum, mesNum);
+    let inicioSemanaIso = `${mesIso}-01`;
+    let acumuladoMes = 0;
+    let qtdNfsAcumulado = 0;
+
+    const sextasDetalhe = sextas.map((sextaIso, sextaIdx) => {
+      let valorSemana = 0;
+      let qtdNfsSemana = 0;
+      for (const d of dias) {
+        if (d.emissaoIso >= inicioSemanaIso && d.emissaoIso <= sextaIso) {
+          valorSemana += d.comercial;
+          qtdNfsSemana += d.qtdNfs;
+        }
+      }
+      acumuladoMes += valorSemana;
+      qtdNfsAcumulado += qtdNfsSemana;
+
+      const futura = sextaIso > hojeIso;
+      const emAndamento = inicioSemanaIso <= hojeIso && sextaIso > hojeIso;
+      const item = {
+        ordem: sextaIdx + 1,
+        sextaIso,
+        inicioSemanaIso,
+        valorSemana,
+        acumuladoMes,
+        qtdNfsSemana,
+        qtdNfsAcumulado,
+        futura,
+        emAndamento
+      };
+      inicioSemanaIso = proximoDiaIso(sextaIso);
+      return item;
+    });
+
+    const ultimaSextaIso = sextas.length ? sextas[sextas.length - 1] : null;
+    const posUltimaSexta = totalComercial - acumuladoMes;
+
+    historicoSemanal.push({
+      mesIso,
+      totalBruto,
+      totalComercial,
+      totalNfs,
+      ultimaSextaIso,
+      ultimoDiaIso,
+      posUltimaSexta,
+      sextas: sextasDetalhe
+    });
+  }
+
+  return { mensal, historicoSemanal };
+}
+
 /**
  * Consulta a prévia de faturamento diretamente na SD2 do Protheus,
  * aplicando as regras de expurgo da planilha de premiação.
@@ -157,15 +274,18 @@ export async function queryFaturamentoSd2(pool, { startDate, endDate, unidade, e
       FROM f
     `;
 
-    // Série mensal sempre cobre Jan–Dez do ano de referência, respeitando unidade/executivo/cliente
-    const mensalQuery = `
+    // Série diária de Jan–Dez do ano de referência: alimenta mensal + histórico semanal por sexta-feira
+    const diarioAnoQuery = `
       WITH ${cteBase({ includeExecutivo: Boolean(executivo) })},
       f AS (SELECT * FROM classificado ${whereFiltroAno})
       SELECT
-        TO_CHAR(TO_DATE(emissao, 'YYYYMMDD'), 'YYYY-MM') AS mes_iso,
+        TO_CHAR(TO_DATE(emissao, 'YYYYMMDD'), 'YYYY-MM-DD') AS emissao_iso,
         COALESCE(SUM(valor), 0) AS bruto,
-        COALESCE(SUM(valor) FILTER (WHERE is_receita AND motivo IS NULL), 0) AS comercial
+        COALESCE(SUM(valor) FILTER (WHERE is_receita AND motivo IS NULL), 0) AS comercial,
+        COUNT(DISTINCT (cod_filial, numero_documento, serie))
+          FILTER (WHERE is_receita AND motivo IS NULL) AS qtd_nfs
       FROM f
+      WHERE emissao ~ '^\\d{8}$'
       GROUP BY 1
       ORDER BY 1
     `;
@@ -237,7 +357,7 @@ export async function queryFaturamentoSd2(pool, { startDate, endDate, unidade, e
     `;
 
     const resumo = await client.query(resumoQuery, params);
-    const mensal = await client.query(mensalQuery, paramsAno);
+    const diarioAno = await client.query(diarioAnoQuery, paramsAno);
     const unidades = await client.query(unidadeQuery, params);
     const executivos = await client.query(executivoQuery, params);
     const clientes = await client.query(clienteQuery, params);
@@ -252,18 +372,10 @@ export async function queryFaturamentoSd2(pool, { startDate, endDate, unidade, e
     const r = resumo.rows[0] || {};
     const comercial = toNumber(r.comercial);
     const nfs = Number(r.nfs || 0);
-    const mensalMap = new Map(
-      mensal.rows.map(x => [x.mes_iso, { bruto: toNumber(x.bruto), comercial: toNumber(x.comercial) }])
+    const { mensal: mensalSerie, historicoSemanal } = buildHistoricoMensalESemanal(
+      diarioAno.rows,
+      anoRef
     );
-    const mensalSerie = Array.from({ length: 12 }, (_, idx) => {
-      const mesIso = `${anoRef}-${String(idx + 1).padStart(2, '0')}`;
-      const item = mensalMap.get(mesIso);
-      return {
-        mesIso,
-        bruto: item ? item.bruto : 0,
-        comercial: item ? item.comercial : 0
-      };
-    });
 
     return {
       atualizacao: {
@@ -292,6 +404,7 @@ export async function queryFaturamentoSd2(pool, { startDate, endDate, unidade, e
       ],
       anoMensal: anoRef,
       mensal: mensalSerie,
+      historicoSemanal,
       porUnidade: unidades.rows.map(x => ({
         unidade: x.unidade,
         bruto: toNumber(x.bruto),

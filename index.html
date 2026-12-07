@@ -2305,32 +2305,43 @@
             </div>
 
             <div class="reports-grid">
-              <article class="report-panel">
-                <div class="report-panel-header"><h3>Por unidade</h3></div>
-                <div class="table-responsive">
-                  <table class="contracts-table">
-                    <thead><tr><th>Unidade</th><th class="num">Comercial</th><th class="num">NFs</th></tr></thead>
-                    <tbody id="tbodyFatSd2Unidades"></tbody>
-                  </table>
-                </div>
-              </article>
-
-              <article class="report-panel">
-                <div class="report-panel-header"><h3>Por executivo</h3></div>
-                <div class="table-responsive">
-                  <table class="contracts-table">
-                    <thead><tr><th>Executivo</th><th class="num">Comercial</th><th class="num">NFs</th></tr></thead>
-                    <tbody id="tbodyFatSd2Executivos"></tbody>
-                  </table>
-                </div>
-              </article>
-
               <article class="report-panel wide">
                 <div class="report-panel-header">
                   <h3>Evolução mensal do faturamento comercial</h3>
                   <span class="report-panel-tag" id="fatSd2MensalTag">Emissão fiscal</span>
                 </div>
                 <div id="fatSd2Mensal" class="monthly-bars"></div>
+              </article>
+
+              <article class="report-panel wide" id="fatSd2SemanalPanel">
+                <div class="report-panel-header">
+                  <h3>Histórico semanal (toda sexta-feira do mês)</h3>
+                  <span class="report-panel-tag" id="fatSd2SemanalTag">—</span>
+                </div>
+                <div class="fat-detalhe-toolbar">
+                  <div class="rmr-view-toggle" id="fatSd2SemanalModoToggle" role="tablist" aria-label="Modo de cálculo semanal">
+                    <button type="button" class="rmr-bl-view-btn is-active" data-fat-sd2-semanal-modo="acumulado">Acumulado até a sexta</button>
+                    <button type="button" class="rmr-bl-view-btn" data-fat-sd2-semanal-modo="semana">Faturado na semana</button>
+                  </div>
+                  <span class="fat-semanal-legenda" id="fatSd2SemanalLegenda"></span>
+                </div>
+                <div id="fatSd2SemanalCards" class="fat-semanal-cards"></div>
+                <div class="table-responsive">
+                  <table class="contracts-table fat-semanal-table">
+                    <thead>
+                      <tr>
+                        <th>Mês</th>
+                        <th class="num">1ª Sexta</th>
+                        <th class="num">2ª Sexta</th>
+                        <th class="num">3ª Sexta</th>
+                        <th class="num">4ª Sexta</th>
+                        <th class="num">5ª Sexta</th>
+                        <th class="num">Fechamento Mês</th>
+                      </tr>
+                    </thead>
+                    <tbody id="tbodyFatSd2Sextas"></tbody>
+                  </table>
+                </div>
               </article>
 
               <article class="report-panel wide">
