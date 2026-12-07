@@ -2656,7 +2656,7 @@ function isExecutivoComercialOficial(nome) {
         },
         porUnidade: sortByUnitOrder(Object.values(novosUnidMap), 'unidade'),
         clientesMes: noMesList,
-        clientes: rowsNovos.slice(0, 60)
+        clientes: noMesList
       };
     } catch (eNovos) {
       console.warn('Falha ao processar Novos Clientes Convertidos:', eNovos.message);

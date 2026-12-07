@@ -2424,9 +2424,16 @@
     const ncRes = nc.resumo || {};
     const elNcMes = document.getElementById('rmrNovosMesQtd');
     if (elNcMes) {
-      const ncClisAll = Array.isArray(nc.clientesMes)
-        ? nc.clientesMes
-        : (nc.clientes || []).filter(c => c.noMesRef);
+      const mesAnoTitulo = `${mName}/${ex.ano || d.parametros?.year || ''}`;
+      const elNcMesLbl = document.getElementById('rmrNovosMesLabel');
+      if (elNcMesLbl) elNcMesLbl.textContent = `Novos Clientes · ${mesAnoTitulo}`;
+      const elNcUnidTitle = document.getElementById('rmrNovosUnidTitle');
+      if (elNcUnidTitle) elNcUnidTitle.textContent = `Novos Clientes por Unidade (${mesAnoTitulo})`;
+      const elNcDetTitle = document.getElementById('rmrNovosDetalheTitle');
+      if (elNcDetTitle) elNcDetTitle.textContent = `Novos Clientes Convertidos · ${mesAnoTitulo}`;
+
+      const ncClisAll = (Array.isArray(nc.clientesMes) ? nc.clientesMes : (nc.clientes || []))
+        .filter(c => c.noMesRef !== false);
       const ncUnids = (nc.porUnidade || []).filter(u => Number(u.qtdMes || 0) > 0);
       const qtdMesTotal = Number(ncRes.qtdMes ?? ncClisAll.length ?? 0);
       const qtdBase = ncClisAll.filter(c => c.tipo === 'Novo na Base').length;
