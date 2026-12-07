@@ -77,6 +77,7 @@ export default async function handler(req, res) {
   if (!user) return;
 
   try {
+    const bitrixPortal = String(process.env.BITRIX_PORTAL_URL || 'https://grupocordeiro.bitrix24.com.br').trim().replace(/\/+$/, '');
     const raw = fs.readFileSync(DATA_FILE, 'utf8');
     const planilha = JSON.parse(raw);
     const hojeIso = getTodayIsoFortaleza();
@@ -89,9 +90,11 @@ export default async function handler(req, res) {
       const assinaturaPendente =
         contratoAssinado !== null &&
         ['não', 'nao'].includes(String(contratoAssinado).trim().toLowerCase());
+      const bitrixDealId = row.bitrixDealId ? String(row.bitrixDealId).trim() : null;
 
       return {
         id: row.id,
+        bitrixDealId,
         titulo: row.titulo,
         cliente: row.cliente,
         consultor: row.consultor,
@@ -113,7 +116,9 @@ export default async function handler(req, res) {
         statusPrazo,
         assinaturaPendente,
         dataAtualizacao: planilha.importadoEm || null,
-        bitrixUrl: null
+        bitrixUrl: bitrixDealId && bitrixPortal
+          ? `${bitrixPortal}/crm/deal/details/${encodeURIComponent(bitrixDealId)}/`
+          : null
       };
     });
 

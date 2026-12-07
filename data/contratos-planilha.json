@@ -20,7 +20,8 @@
       "equipamentos": "Empilhadeira 25T",
       "valor": 0,
       "dataInicio": "2025-10-27",
-      "dataFim": "2026-03-26"
+      "dataFim": "2026-03-26",
+      "bitrixDealId": "67779"
     },
     {
       "id": "2026.68763",
@@ -38,7 +39,8 @@
       "equipamentos": "2x Módulo Almoxarifado",
       "valor": 0,
       "dataInicio": "2026-03-19",
-      "dataFim": "2026-04-18"
+      "dataFim": "2026-04-18",
+      "bitrixDealId": "68763"
     },
     {
       "id": "2026.69399",
@@ -56,7 +58,8 @@
       "equipamentos": "GUINDAUTO 45.000",
       "valor": 0,
       "dataInicio": "2026-06-08",
-      "dataFim": "2026-07-08"
+      "dataFim": "2026-07-08",
+      "bitrixDealId": "69399"
     },
     {
       "id": "2020.1490",
@@ -74,7 +77,8 @@
       "equipamentos": "ARMAZENAGEM PÁS",
       "valor": 0,
       "dataInicio": "2020-07-25",
-      "dataFim": "2026-07-12"
+      "dataFim": "2026-07-12",
+      "bitrixDealId": null
     },
     {
       "id": "2026.69015",
@@ -92,7 +96,8 @@
       "equipamentos": "4x Container Almoxarifado 20' / 2x Container Escritório 20'",
       "valor": 0,
       "dataInicio": "2026-04-18",
-      "dataFim": "2026-07-17"
+      "dataFim": "2026-07-17",
+      "bitrixDealId": "69015"
     },
     {
       "id": "2024.21155993",
@@ -110,7 +115,8 @@
       "equipamentos": "LOCAÇÃO DE ÁREA",
       "valor": 0,
       "dataInicio": "2024-03-11",
-      "dataFim": "2026-07-25"
+      "dataFim": "2026-07-25",
+      "bitrixDealId": null
     },
     {
       "id": "2020.1468",
@@ -128,7 +134,8 @@
       "equipamentos": "LOCAÇÃO DE ÁREA",
       "valor": 0,
       "dataInicio": "2020-07-01",
-      "dataFim": "2026-07-31"
+      "dataFim": "2026-07-31",
+      "bitrixDealId": null
     },
     {
       "id": "2025.67841",
@@ -146,7 +153,8 @@
       "equipamentos": "CONTAINER 20 PÉS ESCRITÓRIO + CONTAINER 20 PÉS ALMOXARIFADO + LAUDOS HABITABILIDADE",
       "valor": 0,
       "dataInicio": "2025-11-01",
-      "dataFim": "2026-07-31"
+      "dataFim": "2026-07-31",
+      "bitrixDealId": "67841"
     },
     {
       "id": "2026.69407",
@@ -164,7 +172,8 @@
       "equipamentos": "GUINDASTE 500T GUINDASTE DE ESTEIRA 300T GUINDASTE KOBELCO 160T SINALEIRO TÉCNICO DE SEGURANÇA SUPERVISOR OPERACIONAL",
       "valor": 0,
       "dataInicio": "2026-06-12",
-      "dataFim": "2026-08-11"
+      "dataFim": "2026-08-11",
+      "bitrixDealId": "69407"
     },
     {
       "id": "2025.63637",
@@ -182,7 +191,8 @@
       "equipamentos": "CONTAINER 20 PÉS + CERCA + TENDA",
       "valor": 0,
       "dataInicio": "2024-12-18",
-      "dataFim": "2026-08-18"
+      "dataFim": "2026-08-18",
+      "bitrixDealId": "63637"
     },
     {
       "id": "2026.68803",
@@ -200,7 +210,8 @@
       "equipamentos": "Espaço Físico 28,30m",
       "valor": 0,
       "dataInicio": "2026-05-21",
-      "dataFim": "2026-08-19"
+      "dataFim": "2026-08-19",
+      "bitrixDealId": "68803"
     },
     {
       "id": "2026.68629",
@@ -218,7 +229,8 @@
       "equipamentos": "Módulo Banheiro / Módulo Escritório",
       "valor": 0,
       "dataInicio": "2026-02-25",
-      "dataFim": "2026-08-24"
+      "dataFim": "2026-08-24",
+      "bitrixDealId": "68629"
     },
     {
       "id": "2026.68759",
@@ -236,7 +248,8 @@
       "equipamentos": "Carreta Extensiva (Mob. Pás)",
       "valor": 0,
       "dataInicio": "2026-04-30",
-      "dataFim": "2026-08-27"
+      "dataFim": "2026-08-27",
+      "bitrixDealId": "68759"
     },
     {
       "id": "2025.67217",
@@ -254,7 +267,8 @@
       "equipamentos": "Guindaste 70Ton Guindaste 30Ton Guindauto 45.000",
       "valor": 0,
       "dataInicio": "2025-08-29",
-      "dataFim": "2026-08-29"
+      "dataFim": "2026-08-29",
+      "bitrixDealId": "67217"
     },
     {
       "id": "2026.67951",
@@ -272,7 +286,8 @@
       "equipamentos": "Coberta CDL",
       "valor": 0,
       "dataInicio": "2026-04-01",
-      "dataFim": "2026-08-29"
+      "dataFim": "2026-08-29",
+      "bitrixDealId": "67951"
     },
     {
       "id": "2022.13696492",
@@ -290,7 +305,8 @@
       "equipamentos": "GT 800T (500T) GT 600T GT220T - 01 GT220T - 02 GT220T - 03 GT220T - 04 GT 130T MUNCK MANIPULADOR CAVALO MECANICO (7 unidades)",
       "valor": 0,
       "dataInicio": "2022-10-01",
-      "dataFim": "2026-08-31"
+      "dataFim": "2026-08-31",
+      "bitrixDealId": "53661"
     },
     {
       "id": "2026.68831",
@@ -308,7 +324,8 @@
       "equipamentos": "2xGT 100T, GT 220T (Projeto Athenas)",
       "valor": 0,
       "dataInicio": "2026-03-09",
-      "dataFim": "2026-08-31"
+      "dataFim": "2026-08-31",
+      "bitrixDealId": "68831"
     },
     {
       "id": "2026.68391",
@@ -326,7 +343,8 @@
       "equipamentos": "Canteiro de obras",
       "valor": 0,
       "dataInicio": "2026-01-05",
-      "dataFim": "2026-09-02"
+      "dataFim": "2026-09-02",
+      "bitrixDealId": "68391"
     },
     {
       "id": "2026.69689",
@@ -344,7 +362,8 @@
       "equipamentos": "CAVALO RETARDER 6x4 + PRANCHA 3 EIXOS REBAIXADA",
       "valor": 0,
       "dataInicio": "2026-08-04",
-      "dataFim": "2026-09-04"
+      "dataFim": "2026-09-04",
+      "bitrixDealId": "69689"
     },
     {
       "id": "2026.69211",
@@ -362,7 +381,8 @@
       "equipamentos": "Armazenagem + Cross Doking",
       "valor": 0,
       "dataInicio": "2026-05-07",
-      "dataFim": "2026-09-07"
+      "dataFim": "2026-09-07",
+      "bitrixDealId": "69211"
     },
     {
       "id": "2025.67557",
@@ -380,7 +400,8 @@
       "equipamentos": "Guindaste 70Ton / Guindaste 30Ton Guindauto 48.000",
       "valor": 0,
       "dataInicio": "2025-09-09",
-      "dataFim": "2026-09-09"
+      "dataFim": "2026-09-09",
+      "bitrixDealId": "67557"
     },
     {
       "id": "2025.67141",
@@ -398,7 +419,8 @@
       "equipamentos": "Guindaste 70Ton Guindaste 100Ton",
       "valor": 0,
       "dataInicio": "2025-09-11",
-      "dataFim": "2026-09-11"
+      "dataFim": "2026-09-11",
+      "bitrixDealId": "67141"
     },
     {
       "id": "2026.69267",
@@ -416,7 +438,8 @@
       "equipamentos": "Armazenagem + Cross Doking",
       "valor": 0,
       "dataInicio": "2026-05-20",
-      "dataFim": "2026-09-17"
+      "dataFim": "2026-09-17",
+      "bitrixDealId": "69267"
     },
     {
       "id": "2024.63609",
@@ -434,7 +457,8 @@
       "equipamentos": "CONTAINER 40 PÉS",
       "valor": 0,
       "dataInicio": "2024-09-02",
-      "dataFim": "2026-10-03"
+      "dataFim": "2026-10-03",
+      "bitrixDealId": "63609"
     },
     {
       "id": "61709",
@@ -452,7 +476,8 @@
       "equipamentos": "Guindaste de 30 t + Operador Qualificado + Auxiliar Guindaste de 60 t + Operador Qualificado + Auxiliar Guindaste de 70 t + Operador Qualificado + Auxiliar Guindaste de 85 t + Operador Qualificado + Auxiliar Guindaste de 100 t + Operador Qualificado + Auxiliar Guindaste de 130 t + Operador Qualificado + Auxiliar + Plano de Rigging Guindaste de 160 t + Operador Qualificado + Auxiliar + Plano de Rigging Guindaste de 220 t + Operador Qualificado + Auxiliar + Plano de Rigging Guindaste de 250 t + Operador Qualificado + Auxiliar + Plano de Rigging) Guindaste de 300 t + Operador Qualificado + Auxiliar + Plano de Rigging Guindauto (Munck) de 10,0 t + Operador Qualificado + auxiliar Guindauto (Munck) de 11,8 t + Operador Qualificado + auxiliar Guindauto (Munck) de 15,0 t + Operador Qualificado + auxilia Empilhadeira de 2,5 t Empilhadeira de 3,0 t Empilhadeira de 3,5 t Empilhadeira de 4,0 t Carreta de 03 (três) eixos - prancha + operador Operador Qualificado de Guindaste PK de 30 t Operador Qualificado de Guindauto de 10 t (Munck) Auxiliar de Guindauto (sinaleiro) Plano de Rigging",
       "valor": 0,
       "dataInicio": "2024-10-29",
-      "dataFim": "2026-10-17"
+      "dataFim": "2026-10-17",
+      "bitrixDealId": "61709"
     },
     {
       "id": "2025.67879",
@@ -470,7 +495,8 @@
       "equipamentos": "Guindaste 70Ton",
       "valor": 0,
       "dataInicio": "2025-10-17",
-      "dataFim": "2026-10-17"
+      "dataFim": "2026-10-17",
+      "bitrixDealId": "67879"
     },
     {
       "id": "2025.67881",
@@ -488,7 +514,8 @@
       "equipamentos": "Empilhadeira 3,5T + Cross Docking",
       "valor": 0,
       "dataInicio": "2025-10-15",
-      "dataFim": "2026-10-17"
+      "dataFim": "2026-10-17",
+      "bitrixDealId": "67881"
     },
     {
       "id": "2026.68823",
@@ -506,7 +533,8 @@
       "equipamentos": "Guindaste MD 250ton sobre esteira Guindaste 100T",
       "valor": 0,
       "dataInicio": "2026-07-20",
-      "dataFim": "2026-10-18"
+      "dataFim": "2026-10-18",
+      "bitrixDealId": "68823"
     },
     {
       "id": "2026.69287",
@@ -524,7 +552,8 @@
       "equipamentos": "1 Guindaste de 250t ADM (SGG-0I78); 1 Guindaste de 160t ADM (Matriz); 1 Empilhadeira de 16t 24h; 1 Caminhão Munck de 15t 24h; 1 Caminhão Munck de 15t ADM; 1 Prancha 04 Eixos 24h;",
       "valor": 0,
       "dataInicio": "2026-06-20",
-      "dataFim": "2026-10-20"
+      "dataFim": "2026-10-20",
+      "bitrixDealId": "69287"
     },
     {
       "id": "2026.69847",
@@ -542,7 +571,8 @@
       "equipamentos": "2x Guindauto 45.000 2x Conj Transportador 6x4/Carga Seca",
       "valor": 0,
       "dataInicio": "2026-08-21",
-      "dataFim": "2026-10-20"
+      "dataFim": "2026-10-20",
+      "bitrixDealId": "69847"
     },
     {
       "id": "2025.66871",
@@ -560,7 +590,8 @@
       "equipamentos": "Guindaste 300t/500t + Equipamentos Price List",
       "valor": 0,
       "dataInicio": "2025-07-07",
-      "dataFim": "2026-10-24"
+      "dataFim": "2026-10-24",
+      "bitrixDealId": "66871"
     },
     {
       "id": "2023.17927159",
@@ -578,7 +609,8 @@
       "equipamentos": "Munck 15Ton Munck 30Ton Munck 40Ton Guindaste 60T, Guindaste 90T, Guindaste 200T, Guindaste 250T, Guindaste 500T Plano de Rigging Ajudante",
       "valor": 0,
       "dataInicio": "2023-10-25",
-      "dataFim": "2026-10-25"
+      "dataFim": "2026-10-25",
+      "bitrixDealId": "66511"
     },
     {
       "id": "2026.68673",
@@ -596,7 +628,8 @@
       "equipamentos": "Guindaste 60T Guindaste 30T",
       "valor": 0,
       "dataInicio": "2026-03-02",
-      "dataFim": "2026-10-28"
+      "dataFim": "2026-10-28",
+      "bitrixDealId": "68673"
     },
     {
       "id": "2026.69019",
@@ -614,7 +647,8 @@
       "equipamentos": "Desmontagem, transporte, armazenamento, manutenção, recondicionamento, montagem e suporte ao comissionamento dos braços de carregamento marítimo",
       "valor": 0,
       "dataInicio": "2026-04-30",
-      "dataFim": "2026-10-30"
+      "dataFim": "2026-10-30",
+      "bitrixDealId": "69019"
     },
     {
       "id": "2026.68753",
@@ -632,7 +666,8 @@
       "equipamentos": "Guindaste 70t, Carreta Prancha 3 Eixos",
       "valor": 0,
       "dataInicio": "2026-02-20",
-      "dataFim": "2026-10-31"
+      "dataFim": "2026-10-31",
+      "bitrixDealId": "68753"
     },
     {
       "id": "2026.69251",
@@ -650,7 +685,8 @@
       "equipamentos": "Container Almoxarifado 20' / Laudo Habitabilidade",
       "valor": 0,
       "dataInicio": "2026-05-14",
-      "dataFim": "2026-11-10"
+      "dataFim": "2026-11-10",
+      "bitrixDealId": "69251"
     },
     {
       "id": "2023.16125510",
@@ -668,7 +704,8 @@
       "equipamentos": "Munck 20k Munck 45k Munck 60k Guindauto 60.000 Guindauto 48.000 Guindaste 30ton Guindaste 60ton Guindaste 70ton Guindaste 85ton Guindaste 100ton Guindaste 130ton, Guindaste 220ton Guindaste 300ton Guindaste 500ton Caminhão Plataforma Carga Seca Carreta porta container Prancha de 2 eixos Prancha de 3 eixos Prancha de 4 eixos Prancha de 5 eixos Prancha de 6 eixos Linha de eixo s/mão de obra Linha de eixo c/mão de obra C.M. 6x4 + Prancha 4 eixos C.M. 4x2 + Carga Seca",
       "valor": 0,
       "dataInicio": "2023-11-30",
-      "dataFim": "2026-11-29"
+      "dataFim": "2026-11-29",
+      "bitrixDealId": "69897"
     },
     {
       "id": "2022.14639144",
@@ -686,7 +723,8 @@
       "equipamentos": "12x CONTAINER DE 40” PÉS TIPO ALMOXARIFADO (Base Pecém)",
       "valor": 0,
       "dataInicio": "2022-12-01",
-      "dataFim": "2026-11-30"
+      "dataFim": "2026-11-30",
+      "bitrixDealId": null
     },
     {
       "id": "2026.69437",
@@ -704,7 +742,8 @@
       "equipamentos": "Agosto: GT 70t, GT 160t, GT 220t Outubro: GT 100t, GT 160t, GT 220t Novembro: GT 100t, GT 160t, GT 220t",
       "valor": 0,
       "dataInicio": "2026-07-15",
-      "dataFim": "2026-12-07"
+      "dataFim": "2026-12-07",
+      "bitrixDealId": "69437"
     },
     {
       "id": "2023.202005385",
@@ -722,7 +761,8 @@
       "equipamentos": "CONTAINER DE 40\" PÉS TIPO: ALMOXARIFADO EM CONTAINER MODULAR, CONTAINER DE 20” PÉS TIPO ALMOXARIFADO (Qtd 3) (FMDS/FERRAMENTAR (Qtd 2)",
       "valor": 0,
       "dataInicio": "2020-06-22",
-      "dataFim": "2026-12-22"
+      "dataFim": "2026-12-22",
+      "bitrixDealId": null
     },
     {
       "id": "202005526",
@@ -740,7 +780,8 @@
       "equipamentos": "GUINDASTE DE 30 Toneladas + Operador qualificado + Auxiliar; GUINDASTE DE 60 Toneladas + Operador qualificado + Auxiliar; GUINDASTE DE 90 Toneladas + Operador qualificado + Auxiliar; GUINDASTE DE 130 Toneladas + Operador qualificado + Rigger + Auxiliar; GUINDASTE DE 220 Toneladas + Operador qualificado + Rigger + Auxiliar; GUINDAUTO DE 10 Toneladas + Operador qualificado + Auxiliar; EMPILHADEIRA 2,5 Toneladas + Operador; EMPILHADEIRA 4 Toneladas; CARRETA DE 3 EIXO – PRANCHA + Operador;",
       "valor": 0,
       "dataInicio": "2023-07-08",
-      "dataFim": "2026-12-31"
+      "dataFim": "2026-12-31",
+      "bitrixDealId": "51631"
     },
     {
       "id": "15985193",
@@ -758,7 +799,8 @@
       "equipamentos": "Guindaste 30 Ton até 200 Ton/ Munck 20 Ton, 44Ton, Emp. 2,5 e 5 Ton, Carreta carga seca, Carreta 03 e 04 eixos.",
       "valor": 0,
       "dataInicio": "2023-07-27",
-      "dataFim": "2026-12-31"
+      "dataFim": "2026-12-31",
+      "bitrixDealId": "68177"
     },
     {
       "id": "2024.64425",
@@ -776,7 +818,8 @@
       "equipamentos": "Guindaste 70Ton",
       "valor": 0,
       "dataInicio": "2025-01-20",
-      "dataFim": "2026-12-31"
+      "dataFim": "2026-12-31",
+      "bitrixDealId": "64425"
     },
     {
       "id": "2025.63313",
@@ -794,7 +837,8 @@
       "equipamentos": "Carreta Munck",
       "valor": 0,
       "dataInicio": "2024-11-23",
-      "dataFim": "2026-12-31"
+      "dataFim": "2026-12-31",
+      "bitrixDealId": "63313"
     },
     {
       "id": "2025.64425",
@@ -812,7 +856,8 @@
       "equipamentos": "Carretas Carga Seca",
       "valor": 0,
       "dataInicio": "2024-11-24",
-      "dataFim": "2026-12-31"
+      "dataFim": "2026-12-31",
+      "bitrixDealId": "64425"
     },
     {
       "id": "2025.64585",
@@ -830,7 +875,8 @@
       "equipamentos": "Manipulador",
       "valor": 0,
       "dataInicio": "2025-02-03",
-      "dataFim": "2026-12-31"
+      "dataFim": "2026-12-31",
+      "bitrixDealId": "64585"
     },
     {
       "id": "2024.68169",
@@ -848,7 +894,8 @@
       "equipamentos": "Sinaleiro",
       "valor": 0,
       "dataInicio": "2025-12-04",
-      "dataFim": "2026-12-31"
+      "dataFim": "2026-12-31",
+      "bitrixDealId": "68169"
     },
     {
       "id": "2026.69443",
@@ -866,7 +913,8 @@
       "equipamentos": "CONTAINER SANITÁRIO 20' COM 10 BOX",
       "valor": 0,
       "dataInicio": "2026-07-01",
-      "dataFim": "2027-01-01"
+      "dataFim": "2027-01-01",
+      "bitrixDealId": "69443"
     },
     {
       "id": "2023.20784340",
@@ -884,7 +932,8 @@
       "equipamentos": "CONTAINER 40 PÉS",
       "valor": 0,
       "dataInicio": "2023-11-06",
-      "dataFim": "2027-01-05"
+      "dataFim": "2027-01-05",
+      "bitrixDealId": "69061"
     },
     {
       "id": "2023.17422571",
@@ -902,7 +951,8 @@
       "equipamentos": "CONTAINER 20 PÉS",
       "valor": 0,
       "dataInicio": "2023-08-07",
-      "dataFim": "2027-01-06"
+      "dataFim": "2027-01-06",
+      "bitrixDealId": null
     },
     {
       "id": "2024.22911895",
@@ -920,7 +970,8 @@
       "equipamentos": "CONTAINER 20 PÉS ALMOXARIFADO",
       "valor": 0,
       "dataInicio": "2024-03-07",
-      "dataFim": "2027-01-06"
+      "dataFim": "2027-01-06",
+      "bitrixDealId": null
     },
     {
       "id": "2024.22919423",
@@ -938,7 +989,8 @@
       "equipamentos": "CARRETA DE PÁS + CHECK TORQUE",
       "valor": 0,
       "dataInicio": "2024-08-06",
-      "dataFim": "2027-01-31"
+      "dataFim": "2027-01-31",
+      "bitrixDealId": "46749"
     },
     {
       "id": "2026.68745",
@@ -956,7 +1008,8 @@
       "equipamentos": "Área Aberta / Coberta Containers",
       "valor": 0,
       "dataInicio": "2026-02-09",
-      "dataFim": "2027-02-04"
+      "dataFim": "2027-02-04",
+      "bitrixDealId": "68745"
     },
     {
       "id": "2026.69291",
@@ -974,7 +1027,8 @@
       "equipamentos": "Empilhadeira 16T",
       "valor": 0,
       "dataInicio": "2026-07-23",
-      "dataFim": "2027-02-18"
+      "dataFim": "2027-02-18",
+      "bitrixDealId": "69291"
     },
     {
       "id": "2026.69035",
@@ -992,7 +1046,8 @@
       "equipamentos": "Guindaste 85T, Guindaste 70T Guindaste 30T",
       "valor": 0,
       "dataInicio": "2026-03-27",
-      "dataFim": "2027-03-27"
+      "dataFim": "2027-03-27",
+      "bitrixDealId": "69035"
     },
     {
       "id": "2026.68343",
@@ -1010,7 +1065,8 @@
       "equipamentos": "LOCAÇÃO DE ÁREA",
       "valor": 0,
       "dataInicio": "2026-04-03",
-      "dataFim": "2027-04-03"
+      "dataFim": "2027-04-03",
+      "bitrixDealId": "68343"
     },
     {
       "id": "202005549",
@@ -1028,7 +1084,8 @@
       "equipamentos": "Guindauto capacidade de carga 5t (220h/mês) Guindauto capacidade de carga 10t Guindaste cap. 70 e/ou 85t (150h/mês) Guindaste 100T (com MO) por demanda Caminhão Prancha (com MO) C Locação de Barra de contra peso de Guindaste sobre Pneus com 10/15",
       "valor": 0,
       "dataInicio": "2024-04-23",
-      "dataFim": "2027-04-26"
+      "dataFim": "2027-04-26",
+      "bitrixDealId": "62745"
     },
     {
       "id": "2026.68817",
@@ -1046,7 +1103,8 @@
       "equipamentos": "ARMAZENAGEM PÁS",
       "valor": 0,
       "dataInicio": "2026-04-29",
-      "dataFim": "2027-04-29"
+      "dataFim": "2027-04-29",
+      "bitrixDealId": "68817"
     },
     {
       "id": "2026.69209",
@@ -1064,7 +1122,8 @@
       "equipamentos": "Empilhadeira 7T + Cross Docking",
       "valor": 0,
       "dataInicio": "2026-05-06",
-      "dataFim": "2027-05-06"
+      "dataFim": "2027-05-06",
+      "bitrixDealId": "69209"
     },
     {
       "id": "2026.69243",
@@ -1082,7 +1141,8 @@
       "equipamentos": "EMPILHADEIRA 3T",
       "valor": 0,
       "dataInicio": "2026-05-12",
-      "dataFim": "2027-05-12"
+      "dataFim": "2027-05-12",
+      "bitrixDealId": "69243"
     },
     {
       "id": "2026.69515",
@@ -1100,7 +1160,8 @@
       "equipamentos": "LOCAÇÃO DE ÁREA",
       "valor": 0,
       "dataInicio": "2026-07-01",
-      "dataFim": "2027-07-01"
+      "dataFim": "2027-07-01",
+      "bitrixDealId": "69515"
     },
     {
       "id": "2025.66611",
@@ -1118,7 +1179,8 @@
       "equipamentos": "CONTAINER ESCRITÓRIO + ENDEREÇO FISCAL",
       "valor": 0,
       "dataInicio": "2025-07-07",
-      "dataFim": "2027-07-03"
+      "dataFim": "2027-07-03",
+      "bitrixDealId": "66611"
     },
     {
       "id": "2025.66939",
@@ -1136,7 +1198,8 @@
       "equipamentos": "MESA ESCRITÓRIO + ENDEREÇO FISCAL",
       "valor": 0,
       "dataInicio": "2025-07-15",
-      "dataFim": "2027-07-12"
+      "dataFim": "2027-07-12",
+      "bitrixDealId": "66939"
     },
     {
       "id": "2024.19905782",
@@ -1154,7 +1217,8 @@
       "equipamentos": "Guindaste de 800t + Guindaste 130t Guindaste de 500t + Guindaste 70t Guindaste de 500t + Guindaste 70t Guindaste de 500t + Guindaste 70t Guindaste de 300t + Guindaste 70t Guindaste de 500t + Guindaste 70t Guindaste de 500t + Guindaste 70t Guindaste de 300t + Guindaste 70t",
       "valor": 0,
       "dataInicio": "2024-07-17",
-      "dataFim": "2027-07-17"
+      "dataFim": "2027-07-17",
+      "bitrixDealId": "47585"
     },
     {
       "id": "2025.66425",
@@ -1172,7 +1236,8 @@
       "equipamentos": "CONTAINER ESCRITÓRIO + ENDEREÇO FISCAL",
       "valor": 0,
       "dataInicio": "2025-06-17",
-      "dataFim": "2027-07-27"
+      "dataFim": "2027-07-27",
+      "bitrixDealId": "66425"
     },
     {
       "id": "2026.68527",
@@ -1190,7 +1255,8 @@
       "equipamentos": "GANGWAY",
       "valor": 0,
       "dataInicio": "2026-03-23",
-      "dataFim": "2027-08-15"
+      "dataFim": "2027-08-15",
+      "bitrixDealId": "68527"
     },
     {
       "id": "2024.23748375",
@@ -1208,7 +1274,8 @@
       "equipamentos": "ARMAZENAGEM",
       "valor": 0,
       "dataInicio": "2024-08-19",
-      "dataFim": "2027-08-19"
+      "dataFim": "2027-08-19",
+      "bitrixDealId": "61517"
     },
     {
       "id": "2026.69539",
@@ -1226,7 +1293,8 @@
       "equipamentos": "EMPILHADEIRA 3T",
       "valor": 0,
       "dataInicio": "2026-09-01",
-      "dataFim": "2027-09-01"
+      "dataFim": "2027-09-01",
+      "bitrixDealId": "69539"
     },
     {
       "id": "2026.69175",
@@ -1244,7 +1312,8 @@
       "equipamentos": "Sala Comercial",
       "valor": 0,
       "dataInicio": "2026-04-27",
-      "dataFim": "2027-10-26"
+      "dataFim": "2027-10-26",
+      "bitrixDealId": "69175"
     },
     {
       "id": "2026.68293",
@@ -1262,7 +1331,8 @@
       "equipamentos": "Galpão",
       "valor": 0,
       "dataInicio": "2026-04-27",
-      "dataFim": "2027-10-26"
+      "dataFim": "2027-10-26",
+      "bitrixDealId": "68293"
     },
     {
       "id": "2026.68445",
@@ -1280,7 +1350,8 @@
       "equipamentos": "Guindaste 100T, Guindaste 75T, Guindaste 30T",
       "valor": 0,
       "dataInicio": "2026-02-02",
-      "dataFim": "2028-01-23"
+      "dataFim": "2028-01-23",
+      "bitrixDealId": "68445"
     },
     {
       "id": "2026.67989",
@@ -1298,7 +1369,8 @@
       "equipamentos": "Transporte Rodoviário",
       "valor": 0,
       "dataInicio": "2026-04-01",
-      "dataFim": "2028-03-31"
+      "dataFim": "2028-03-31",
+      "bitrixDealId": "67989"
     },
     {
       "id": "2026.69481",
@@ -1316,7 +1388,8 @@
       "equipamentos": "LOCAÇÃO DE ÁREA COBERTA (Galpão de Lona), ÁREA DESCOBERTA 1000M² e INFRAESTRUTURA ELÉTRICA",
       "valor": 0,
       "dataInicio": "2026-07-20",
-      "dataFim": "2028-06-16"
+      "dataFim": "2028-06-16",
+      "bitrixDealId": "69481"
     },
     {
       "id": "2026.69655",
@@ -1334,7 +1407,8 @@
       "equipamentos": "EXECUÇÃO DE PISO DE CONCRETO ARMADO COM ESPESSURA DE 12 CM E FCK, 30 MPa, 61,8m x 102m",
       "valor": 0,
       "dataInicio": "2026-07-20",
-      "dataFim": "2028-06-16"
+      "dataFim": "2028-06-16",
+      "bitrixDealId": "69655"
     },
     {
       "id": "2026.68635",
@@ -1352,7 +1426,8 @@
       "equipamentos": "Empilhadeira 5T Guindauto 44.000",
       "valor": 0,
       "dataInicio": "2026-06-24",
-      "dataFim": "2028-06-23"
+      "dataFim": "2028-06-23",
+      "bitrixDealId": "68635"
     },
     {
       "id": "2025.67679",
@@ -1370,7 +1445,8 @@
       "equipamentos": "Locação de Plataformas Elevatórias",
       "valor": 0,
       "dataInicio": "2025-09-19",
-      "dataFim": "2028-09-18"
+      "dataFim": "2028-09-18",
+      "bitrixDealId": "67679"
     },
     {
       "id": "2026.68791",
@@ -1388,7 +1464,8 @@
       "equipamentos": "Manutenção Eletromecânica",
       "valor": 0,
       "dataInicio": "2026-04-28",
-      "dataFim": "2029-04-27"
+      "dataFim": "2029-04-27",
+      "bitrixDealId": "68791"
     },
     {
       "id": "2026.68797",
@@ -1406,7 +1483,8 @@
       "equipamentos": "Galpão Lonado CIPP",
       "valor": 0,
       "dataInicio": "2026-04-13",
-      "dataFim": "2031-04-12"
+      "dataFim": "2031-04-12",
+      "bitrixDealId": "68797"
     }
   ]
 }

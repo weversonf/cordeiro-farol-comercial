@@ -1832,8 +1832,11 @@ function renderizarContratos() {
   }
 
   tbody.innerHTML = filtrados.map(item => {
+    const cardTitle = item.bitrixDealId
+      ? `Abrir card #${escaparHtml(item.bitrixDealId)} no Bitrix24`
+      : 'Abrir card no Bitrix24';
     const cardCell = item.bitrixUrl
-      ? `<a href="${escaparHtml(item.bitrixUrl)}" target="_blank" rel="noopener" class="contract-card-link">#${escaparHtml(item.id)} <i class="ph ph-arrow-square-out"></i></a>`
+      ? `<a href="${escaparHtml(item.bitrixUrl)}" target="_blank" rel="noopener" class="contract-card-link" title="${cardTitle}">${escaparHtml(item.id)} <i class="ph ph-arrow-square-out"></i></a>`
       : `<span class="contract-card-id">${escaparHtml(item.id)}</span>`;
 
     const etapaClass = item.assinaturaPendente ? 'stage-pending' : 'stage-active';
