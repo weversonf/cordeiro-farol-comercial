@@ -8,7 +8,46 @@ import {
   unidadeSql
 } from './_fat_rules.js';
 
-function cteBase() {
+function cteBase({ includeExecutivo = true } = {}) {
+  const vendedorCtes = includeExecutivo ? `,
+    nf_vendedor AS MATERIALIZED (
+      SELECT DISTINCT ON (cod_filial, numero_documento, serie)
+        TRIM(COALESCE(f.cod_filial, '')) AS cod_filial,
+        TRIM(COALESCE(f.numero_documento, '')) AS numero_documento,
+        TRIM(COALESCE(f.serie, '')) AS serie,
+        TRIM(COALESCE(f.cod_vendedor, '')) AS cod_vendedor
+      FROM comercial.fato_itens_vendas f
+      WHERE f.emissao >= TO_DATE($1, 'YYYYMMDD')
+        AND f.emissao <= TO_DATE($2, 'YYYYMMDD')
+      ORDER BY
+        TRIM(COALESCE(f.cod_filial, '')),
+        TRIM(COALESCE(f.numero_documento, '')),
+        TRIM(COALESCE(f.serie, '')),
+        TRIM(COALESCE(f.cod_vendedor, ''))
+    ),
+    vend_nome AS (
+      SELECT DISTINCT ON (TRIM(COALESCE(v.cod_vendedor, '')))
+        TRIM(COALESCE(v.cod_vendedor, '')) AS cod_vendedor,
+        NULLIF(TRIM(v.nome_vendedor), '') AS nome_vendedor
+      FROM comercial.dim_vendedor v
+      ORDER BY TRIM(COALESCE(v.cod_vendedor, '')), v.id DESC
+    )` : '';
+
+  const vendedorCols = includeExecutivo
+    ? `COALESCE(nv.cod_vendedor, '') AS cod_vendedor,
+        COALESCE(vn.nome_vendedor, NULLIF(nv.cod_vendedor, ''), 'Sem executivo') AS executivo,`
+    : `''::text AS cod_vendedor,
+        'Sem executivo'::text AS executivo,`;
+
+  const vendedorJoins = includeExecutivo
+    ? `LEFT JOIN nf_vendedor nv
+        ON nv.cod_filial = r.cod_filial
+       AND nv.numero_documento = r.numero_documento
+       AND nv.serie = r.serie
+      LEFT JOIN vend_nome vn
+        ON vn.cod_vendedor = nv.cod_vendedor`
+    : '';
+
   return `
     sd_raw AS MATERIALIZED (
       SELECT
@@ -34,29 +73,7 @@ function cteBase() {
       WHERE COALESCE(TRIM(sd.d_e_l_e_t_), '') <> '*'
         AND TRIM(COALESCE(sd.d2_emissao, '')) >= $1
         AND TRIM(COALESCE(sd.d2_emissao, '')) <= $2
-    ),
-    nf_vendedor AS MATERIALIZED (
-      SELECT DISTINCT ON (cod_filial, numero_documento, serie)
-        TRIM(COALESCE(f.cod_filial, '')) AS cod_filial,
-        TRIM(COALESCE(f.numero_documento, '')) AS numero_documento,
-        TRIM(COALESCE(f.serie, '')) AS serie,
-        TRIM(COALESCE(f.cod_vendedor, '')) AS cod_vendedor
-      FROM comercial.fato_itens_vendas f
-      WHERE f.emissao >= TO_DATE($1, 'YYYYMMDD')
-        AND f.emissao <= TO_DATE($2, 'YYYYMMDD')
-      ORDER BY
-        TRIM(COALESCE(f.cod_filial, '')),
-        TRIM(COALESCE(f.numero_documento, '')),
-        TRIM(COALESCE(f.serie, '')),
-        TRIM(COALESCE(f.cod_vendedor, ''))
-    ),
-    vend_nome AS (
-      SELECT DISTINCT ON (TRIM(COALESCE(v.cod_vendedor, '')))
-        TRIM(COALESCE(v.cod_vendedor, '')) AS cod_vendedor,
-        NULLIF(TRIM(v.nome_vendedor), '') AS nome_vendedor
-      FROM comercial.dim_vendedor v
-      ORDER BY TRIM(COALESCE(v.cod_vendedor, '')), v.id DESC
-    ),
+    )${vendedorCtes},
     classificado AS MATERIALIZED (
       SELECT
         r.cod_filial,
@@ -77,18 +94,12 @@ function cteBase() {
         r.cfop,
         r.emissao,
         r.valor,
-        COALESCE(nv.cod_vendedor, '') AS cod_vendedor,
-        COALESCE(vn.nome_vendedor, NULLIF(nv.cod_vendedor, ''), 'Sem executivo') AS executivo,
+        ${vendedorCols}
         ${unidadeSql('r')} AS unidade,
         (r.tes = ANY($3::text[]) AND r.cfop = ANY($4::text[])) AS is_receita,
         ${motivoExpurgoSql('r')} AS motivo
       FROM sd_raw r
-      LEFT JOIN nf_vendedor nv
-        ON nv.cod_filial = r.cod_filial
-       AND nv.numero_documento = r.numero_documento
-       AND nv.serie = r.serie
-      LEFT JOIN vend_nome vn
-        ON vn.cod_vendedor = nv.cod_vendedor
+      ${vendedorJoins}
     )
   `;
 }
@@ -118,6 +129,10 @@ export async function queryFaturamentoSd2(pool, { startDate, endDate, unidade, e
   const params = [paraProtheus(startDate), paraProtheus(endDate), TES_COMERCIAIS, CFOPS_RECEITA];
   const whereFiltro = buildFiltros({ unidade, executivo, cliente }, params);
 
+  const anoRef = String(endDate || startDate).slice(0, 4);
+  const paramsAno = [`${anoRef}0101`, `${anoRef}1231`, TES_COMERCIAIS, CFOPS_RECEITA];
+  const whereFiltroAno = buildFiltros({ unidade, executivo, cliente }, paramsAno);
+
   const client = await pool.connect();
   try {
     await client.query('BEGIN READ ONLY');
@@ -142,9 +157,10 @@ export async function queryFaturamentoSd2(pool, { startDate, endDate, unidade, e
       FROM f
     `;
 
+    // Série mensal sempre cobre Jan–Dez do ano de referência, respeitando unidade/executivo/cliente
     const mensalQuery = `
-      WITH ${cteBase()},
-      f AS (SELECT * FROM classificado ${whereFiltro})
+      WITH ${cteBase({ includeExecutivo: Boolean(executivo) })},
+      f AS (SELECT * FROM classificado ${whereFiltroAno})
       SELECT
         TO_CHAR(TO_DATE(emissao, 'YYYYMMDD'), 'YYYY-MM') AS mes_iso,
         COALESCE(SUM(valor), 0) AS bruto,
@@ -221,7 +237,7 @@ export async function queryFaturamentoSd2(pool, { startDate, endDate, unidade, e
     `;
 
     const resumo = await client.query(resumoQuery, params);
-    const mensal = await client.query(mensalQuery, params);
+    const mensal = await client.query(mensalQuery, paramsAno);
     const unidades = await client.query(unidadeQuery, params);
     const executivos = await client.query(executivoQuery, params);
     const clientes = await client.query(clienteQuery, params);
@@ -236,6 +252,18 @@ export async function queryFaturamentoSd2(pool, { startDate, endDate, unidade, e
     const r = resumo.rows[0] || {};
     const comercial = toNumber(r.comercial);
     const nfs = Number(r.nfs || 0);
+    const mensalMap = new Map(
+      mensal.rows.map(x => [x.mes_iso, { bruto: toNumber(x.bruto), comercial: toNumber(x.comercial) }])
+    );
+    const mensalSerie = Array.from({ length: 12 }, (_, idx) => {
+      const mesIso = `${anoRef}-${String(idx + 1).padStart(2, '0')}`;
+      const item = mensalMap.get(mesIso);
+      return {
+        mesIso,
+        bruto: item ? item.bruto : 0,
+        comercial: item ? item.comercial : 0
+      };
+    });
 
     return {
       atualizacao: {
@@ -262,11 +290,8 @@ export async function queryFaturamentoSd2(pool, { startDate, endDate, unidade, e
         { motivo: 'fora_unidades', rotulo: ROTULOS_EXPURGO.fora_unidades, valor: toNumber(r.fora_unidades) },
         { motivo: 't_a_contrato', rotulo: ROTULOS_EXPURGO.t_a_contrato, valor: toNumber(r.t_a_contrato) }
       ],
-      mensal: mensal.rows.map(x => ({
-        mesIso: x.mes_iso,
-        bruto: toNumber(x.bruto),
-        comercial: toNumber(x.comercial)
-      })),
+      anoMensal: anoRef,
+      mensal: mensalSerie,
       porUnidade: unidades.rows.map(x => ({
         unidade: x.unidade,
         bruto: toNumber(x.bruto),

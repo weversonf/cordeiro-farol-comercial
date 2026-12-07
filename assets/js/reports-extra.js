@@ -4226,18 +4226,33 @@
 
     renderizarEstratificacaoFatSd2();
 
+    const anoMensal = String(d.anoMensal || d.periodo?.endDate || d.periodo?.startDate || hojeLocalIso()).slice(0, 4);
+    const mesAtualIso = hojeLocalIso().slice(0, 7);
+    const selPeriodo = document.getElementById('fatSd2Periodo')?.value || '';
+    const activeMes = /^\d{4}-\d{2}$/.test(selPeriodo)
+      ? selPeriodo
+      : (d.periodo?.startDate && d.periodo?.endDate && d.periodo.startDate.slice(0, 7) === d.periodo.endDate.slice(0, 7)
+        ? d.periodo.endDate.slice(0, 7)
+        : '');
+    const mensalTag = document.getElementById('fatSd2MensalTag');
+    if (mensalTag) {
+      mensalTag.textContent = `Ano ${anoMensal} · clique no mês para filtrar`;
+    }
+
     renderMonthlyComparisonBars('fatSd2Mensal', (d.mensal || []).map(m => ({
       mes: m.mesIso,
       comercial: m.comercial,
       bruto: m.bruto,
-      fechado: true
+      fechado: m.mesIso < mesAtualIso
     })), {
       valKey: 'comercial',
       metaKey: '',
       closedKey: 'fechado',
+      activeMes,
       onClick: mesIso => {
         const sel = document.getElementById('fatSd2Periodo');
         if (sel && [...sel.options].some(o => o.value === mesIso)) {
+          if (sel.value === mesIso) return;
           sel.value = mesIso;
           alternarPeriodoPersonalizadoFatSd2();
           carregarFaturamentoSd2(true);
@@ -4247,11 +4262,14 @@
         const ultimoDia = new Date(Date.UTC(yy, mm, 0)).getUTCDate();
         const ini = document.getElementById('fatSd2Start');
         const fim = document.getElementById('fatSd2End');
+        const startTarget = `${mesIso}-01`;
+        const endTarget = `${mesIso}-${String(ultimoDia).padStart(2, '0')}`;
+        if (sel?.value === 'personalizado' && ini?.value === startTarget && fim?.value === endTarget) return;
         if (sel) sel.value = 'personalizado';
         alternarPeriodoPersonalizadoFatSd2();
         if (ini && fim) {
-          ini.value = `${mesIso}-01`;
-          fim.value = `${mesIso}-${String(ultimoDia).padStart(2, '0')}`;
+          ini.value = startTarget;
+          fim.value = endTarget;
           carregarFaturamentoSd2(true);
         }
       }
