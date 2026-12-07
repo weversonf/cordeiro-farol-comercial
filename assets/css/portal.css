@@ -2294,36 +2294,40 @@ body {
 .reports-meta-bar i { color: var(--blue); font-size: 14px; }
 
 .rmr-subtabs {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 6px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
   width: 100%;
   margin-bottom: 16px;
-  padding-bottom: 10px;
+  padding-bottom: 12px;
   border-bottom: 1px solid var(--line);
-  overflow-x: auto;
-  scrollbar-width: none;
+  overflow: visible;
 }
-.rmr-subtabs::-webkit-scrollbar { display: none; }
 .rmr-subtab {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: 1 1 auto;
-  white-space: nowrap;
-  gap: 5px;
-  height: 36px;
-  padding: 0 10px;
-  border-radius: 999px;
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  padding: 6px 10px;
+  border-radius: 10px;
   border: 1px solid #d5dfe7;
   background: #fff;
   color: var(--ink-soft);
   font: inherit;
   font-size: 12px;
   font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
   cursor: pointer;
+  gap: 6px;
   transition: all .15s ease;
+}
+@media (max-width: 1060px) {
+  .rmr-subtabs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 .rmr-subtab:hover { border-color: #93b3cc; color: var(--ink); }
 .rmr-subtab.is-active {
@@ -3070,14 +3074,16 @@ tr.rmr-subrow-open > td {
   .reports-grid .report-panel.wide { grid-column: span 1; }
   .faturamento-filters-grid { grid-template-columns: 1fr; }
   .rmr-subtabs {
-    overflow-x: auto;
-    flex-wrap: nowrap;
-    padding-bottom: 8px;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding-bottom: 10px;
+    overflow: visible;
   }
-  .rmr-subtabs::-webkit-scrollbar { display: none; }
-  .rmr-subtab { flex-shrink: 0; }
+  .rmr-subtab {
+    min-height: 40px;
+    padding: 6px 8px;
+    font-size: 11.5px;
+  }
 
   /* Painéis de relatório mais confortáveis no celular */
   .report-panel {
