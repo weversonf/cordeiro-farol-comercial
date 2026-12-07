@@ -11,6 +11,139 @@
   let rmrControlsReady = false;
   let rmrFunilTempFiltro = null;
   let rmrFunilUnidadeFiltro = null;
+  let backlogScaleMode = 'exato';
+
+  const BACKLOG_COMPARATIVO_2026 = {
+    posicao: '03/12/26',
+    aba: 'comparativo 031226',
+    unidades: [
+      { unidade: 'Complexo', sem1Meta: 7667106.534703998, sem1Real: 4368581, jul: 1941352, ago: 926310, set: 1205189, out: 1383414, nov: 1003464, dezBacklog: 0, total2S: 6459729, resumo1S: 4368581, resumo2S: 6459729, resumoTotal: 10828310, meta2026: 19166139, variacao: -0.435029141758807 },
+      { unidade: 'Norte', sem1Meta: 9834396.8, sem1Real: 15538170, jul: 1477451, ago: 1945470, set: 2578957, out: 1888970, nov: 150461, dezBacklog: 0, total2S: 8041309, resumo1S: 15538170, resumo2S: 8041309, resumoTotal: 23579479, meta2026: 31076976, variacao: -0.24125568073290016 },
+      { unidade: 'Pecem', sem1Meta: 11618270.304000001, sem1Real: 9198408, jul: 2679779, ago: 2229187, set: 2183324, out: 1147309, nov: 1914967, dezBacklog: 0, total2S: 10154566, resumo1S: 9198408, resumo2S: 10154566, resumoTotal: 19352974, meta2026: 26625813, variacao: -0.2731499316096001 },
+      { unidade: 'Transportes', sem1Meta: 0, sem1Real: 3096979, jul: 183128, ago: 0, set: 0, out: 0, nov: 0, dezBacklog: 0, total2S: 183128, resumo1S: 3096979, resumo2S: 183128, resumoTotal: 3280107, meta2026: 3992492, variacao: -0.178431165297263 },
+      { unidade: 'Wind', sem1Meta: 28242993.15200001, sem1Real: 28362316, jul: 4243907, ago: 4190723, set: 2714747, out: 316309, nov: 4535876, dezBacklog: 0, total2S: 16001562, resumo1S: 28362316, resumo2S: 16001562, resumoTotal: 44363878, meta2026: 60000000, variacao: -0.2606020333333333 },
+      { unidade: 'Engenharia', sem1Meta: 12979828, sem1Real: 11386737, jul: 5275119, ago: 3218941, set: 770694, out: 931443, nov: 1213748, dezBacklog: 0, total2S: 11409945, resumo1S: 11386737, resumo2S: 11409945, resumoTotal: 22796682, meta2026: 40000001, variacao: -0.4300829642479259 }
+    ],
+    totalGeral: { unidade: 'Total Geral', sem1Meta: 70342594.79070401, sem1Real: 71951191, jul: 15800736, ago: 12510631, set: 9452911, out: 5667445, nov: 8818516, dezBacklog: 0, total2S: 52250239, resumo1S: 71951191, resumo2S: 52250239, resumoTotal: 124201430, meta2026: 180861421, variacao: -0.3132784796598497 }
+  };
+
+  function fmtValorBacklog(val, scale = backlogScaleMode) {
+    const num = Number(val || 0);
+    if (!num) return '—';
+    if (scale === 'mi') {
+      const mi = num / 1e6;
+      return `${mi.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}M`;
+    }
+    return Math.round(num).toLocaleString('pt-BR');
+  }
+
+  function renderBacklogPlanilha() {
+    const wrap = document.getElementById('rmrBacklogPlanilhaWrap');
+    if (!wrap) return;
+
+    const celulaNum = (val, extraCls = '') => {
+      const num = Number(val || 0);
+      const isZero = !num;
+      const cls = ['num', extraCls, isZero ? 'bm-zero' : ''].filter(Boolean).join(' ');
+      const titleAttr = `title="R$ ${num.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}"`;
+      return `<td class="${cls}" ${titleAttr}>${fmtValorBacklog(num)}</td>`;
+    };
+
+    const badgeVariacao = (v) => {
+      const pct = Number(v || 0) * 100;
+      const cls = pct >= 0 ? 'is-good' : (pct >= -25 ? 'is-warn' : 'is-bad');
+      const sinal = pct > 0 ? '+' : '';
+      return `<span class="metric-pill ${cls}">${sinal}${pct.toFixed(1).replace('.', ',')}%</span>`;
+    };
+
+    const renderLinha = (r) => `
+      <tr>
+        <td class="bm-unit">${esc(r.unidade)}</td>
+        ${celulaNum(r.sem1Meta, 'bm-sep')}
+        ${celulaNum(r.sem1Real)}
+        ${celulaNum(r.jul, 'bm-sep')}
+        ${celulaNum(r.ago)}
+        ${celulaNum(r.set)}
+        ${celulaNum(r.out)}
+        ${celulaNum(r.nov)}
+        ${celulaNum(r.dezBacklog, 'bm-col-backlog')}
+        ${celulaNum(r.total2S, 'bm-sep bm-col-emphasis')}
+        ${celulaNum(r.resumo1S, 'bm-sep')}
+        ${celulaNum(r.resumo2S)}
+        ${celulaNum(r.resumoTotal, 'bm-col-emphasis')}
+        ${celulaNum(r.meta2026, 'bm-sep')}
+        <td class="num bm-sep">${badgeVariacao(r.variacao)}</td>
+      </tr>`;
+
+    wrap.innerHTML = `
+      <table class="backlog-matrix-table">
+        <thead>
+          <tr class="bm-group-row">
+            <th class="bm-col-unit" rowspan="2">Unidades</th>
+            <th class="bm-sep" colspan="2">1º Semestre</th>
+            <th class="bm-sep">Jul</th>
+            <th>Ago</th>
+            <th>Set</th>
+            <th>Out</th>
+            <th>Nov</th>
+            <th class="bm-group-backlog">Dez</th>
+            <th class="bm-sep">Total 2º S</th>
+            <th class="bm-sep bm-group-resumo" colspan="3">Resumo 2026</th>
+            <th class="bm-sep">Meta</th>
+            <th class="bm-sep" rowspan="2">Variação</th>
+          </tr>
+          <tr class="bm-sub-row">
+            <th class="bm-sep">Meta</th>
+            <th>Realiz.</th>
+            <th class="bm-sep">Realiz.</th>
+            <th>Realiz.</th>
+            <th>Realiz.</th>
+            <th>Realiz.</th>
+            <th>Realiz.</th>
+            <th class="bm-col-backlog">Backlog</th>
+            <th class="bm-sep">Jul / Nov + BL</th>
+            <th class="bm-sep">1º Sem.</th>
+            <th>2º Sem.</th>
+            <th>Total</th>
+            <th class="bm-sep">2026</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${BACKLOG_COMPARATIVO_2026.unidades.map(renderLinha).join('')}
+        </tbody>
+        <tfoot>
+          ${renderLinha(BACKLOG_COMPARATIVO_2026.totalGeral)}
+        </tfoot>
+      </table>`;
+  }
+
+  function exportarBacklogPlanilhaCsv() {
+    const headers = [
+      'Unidade', '1S Meta', '1S Realizado', 'Jul Realizado', 'Ago Realizado',
+      'Set Realizado', 'Out Realizado', 'Nov Realizado', 'Dez Backlog',
+      'Total 2S (Jul/Nov + BL)', 'Resumo 1S', 'Resumo 2S', 'Resumo Total',
+      'Meta 2026', 'Variacao (%)'
+    ];
+    const todasLinhas = [...BACKLOG_COMPARATIVO_2026.unidades, BACKLOG_COMPARATIVO_2026.totalGeral];
+    const rows = todasLinhas.map(r => [
+      r.unidade,
+      Number(r.sem1Meta || 0).toFixed(2).replace('.', ','),
+      Number(r.sem1Real || 0).toFixed(2).replace('.', ','),
+      Number(r.jul || 0).toFixed(2).replace('.', ','),
+      Number(r.ago || 0).toFixed(2).replace('.', ','),
+      Number(r.set || 0).toFixed(2).replace('.', ','),
+      Number(r.out || 0).toFixed(2).replace('.', ','),
+      Number(r.nov || 0).toFixed(2).replace('.', ','),
+      Number(r.dezBacklog || 0).toFixed(2).replace('.', ','),
+      Number(r.total2S || 0).toFixed(2).replace('.', ','),
+      Number(r.resumo1S || 0).toFixed(2).replace('.', ','),
+      Number(r.resumo2S || 0).toFixed(2).replace('.', ','),
+      Number(r.resumoTotal || 0).toFixed(2).replace('.', ','),
+      Number(r.meta2026 || 0).toFixed(2).replace('.', ','),
+      (Number(r.variacao || 0) * 100).toFixed(1).replace('.', ',')
+    ]);
+    baixarCsv('backlog-metas-2026-03-12-26.csv', headers, rows);
+  }
 
   let fatPayload = null;
   let fatCarregado = false;
@@ -224,6 +357,15 @@
     document.getElementById('rmrIncluirExpurgos')?.addEventListener('change', reload);
     document.getElementById('btnAtualizarRmr')?.addEventListener('click', forceServerReload);
     document.getElementById('btnExportarRmrCsv')?.addEventListener('click', exportarRmrCsv);
+    document.getElementById('btnExportarBacklogPlanilhaCsv')?.addEventListener('click', exportarBacklogPlanilhaCsv);
+    document.querySelectorAll('[data-backlog-scale]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        backlogScaleMode = btn.dataset.backlogScale || 'exato';
+        document.querySelectorAll('[data-backlog-scale]').forEach(b => b.classList.toggle('is-active', b === btn));
+        renderBacklogPlanilha();
+      });
+    });
+    renderBacklogPlanilha();
   }
 
   const RMR_CLIENT_FRESH_MS = 3 * 60 * 1000;
@@ -880,6 +1022,7 @@
     }
 
     // Aba Backlog (Protheus Real: Visão Executiva por Unidade, Executivo, Prazo e Contratos)
+    renderBacklogPlanilha();
     const blProth = bm.backlogProtheusReal || {};
     if (document.getElementById('rmrBlRealTotal')) {
       const UNIDS_ORDEM_BL = ['Complexo', 'Norte', 'Pecém', 'Transportes', 'Wind', 'Engenharia'];
