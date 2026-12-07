@@ -1,6 +1,6 @@
 {
   "fonte": "RMR_Base_Oficial_Editavel.xlsx",
-  "atualizadoEm": "2026-12-03T14:47:05.092072+00:00",
+  "atualizadoEm": "2026-12-03T16:53:08.580056+00:00",
   "metasExecutivos": [
     {
       "ano": 2026,
@@ -249,8 +249,8 @@
       "codVendedor": "000056",
       "executivo": "Cristiano Assis",
       "unidadeRef": "Norte (Carteira 000056)",
-      "metaMensal": 2944500.0,
-      "observacao": "Carteira própria 000056 sem Cordeiro (Definitiva Nov/26)"
+      "metaMensal": 3559170.0,
+      "observacao": "Metas_2026_Consolidado_Jan_a_Dez (Nov/26)"
     },
     {
       "ano": 2026,
@@ -260,7 +260,7 @@
       "executivo": "Bruno Pessoa",
       "unidadeRef": "Wind",
       "metaMensal": 5826224.0,
-      "observacao": "100% Meta Wind (Folha 2º Sem)"
+      "observacao": "Metas_2026_Consolidado_Jan_a_Dez (Nov/26)"
     },
     {
       "ano": 2026,
@@ -270,7 +270,7 @@
       "executivo": "Fernando Oliveira",
       "unidadeRef": "Complexo + Pecém (50%)",
       "metaMensal": 3332751.5,
-      "observacao": "50% (Complexo + Pecém) (Folha 2º Sem)"
+      "observacao": "Metas_2026_Consolidado_Jan_a_Dez (Nov/26)"
     },
     {
       "ano": 2026,
@@ -280,7 +280,7 @@
       "executivo": "Fabrício Medeiros",
       "unidadeRef": "Complexo + Pecém (50%)",
       "metaMensal": 3332751.5,
-      "observacao": "50% (Complexo + Pecém) (Folha 2º Sem)"
+      "observacao": "Metas_2026_Consolidado_Jan_a_Dez (Nov/26)"
     },
     {
       "ano": 2026,
@@ -289,8 +289,8 @@
       "codVendedor": "0050",
       "executivo": "Cristiane Lúcio",
       "unidadeRef": "BDR e Vendas (Spot / Inbound)",
-      "metaMensal": 2956288.5,
-      "observacao": "Proposta Cristiane Definitiva Nov/26"
+      "metaMensal": 403840.38,
+      "observacao": "Metas_2026_Consolidado_Jan_a_Dez (Nov/26)"
     },
     {
       "ano": 2026,

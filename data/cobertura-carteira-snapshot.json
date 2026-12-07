@@ -2213,7 +2213,7 @@
     },
     "2026-11": {
       "competencia": "2026-11",
-      "fonte": "previa_07 - Cobertura de Carteira Novembro 2026.xlsx",
+      "fonte": "Bitrix24 SPA 1100 + Empresas (Fechamento Nov/2026)",
       "rotulo": "Fechamento Novembro/2026 (Planilha Premiação)",
       "executivos": {
         "000036": {
@@ -2946,34 +2946,34 @@
           "carteiraAB": 22,
           "carteiraA": 1,
           "carteiraB": 21,
-          "cobertosDistintosAB": 15,
+          "cobertosDistintosAB": 21,
           "cobertosA": 1,
-          "cobertosB": 14,
-          "contatosValidosAB": 15,
+          "cobertosB": 20,
+          "contatosValidosAB": 21,
           "clientes": [
             {
               "cliente": "CMM ENGENHARIA LTDA",
               "segmento": "CUSTOMER",
               "ranking": "B",
               "rankingRotulo": "Cliente B",
-              "coberto": false,
-              "status": "Pendente",
+              "coberto": true,
+              "status": "Cobertura Feita",
               "meioContato": null,
               "dataContato": null,
-              "contatosNoMes": 0,
-              "observacao": "Contatos no mes: 0"
+              "contatosNoMes": 1,
+              "observacao": "Atualizado via Bitrix24 SPA 1100 (21/22 = 95,45%)"
             },
             {
               "cliente": "CONSTRUTORA QUEIROZ GALVÃO",
               "segmento": "CUSTOMER",
               "ranking": "B",
               "rankingRotulo": "Cliente B",
-              "coberto": false,
-              "status": "Pendente",
+              "coberto": true,
+              "status": "Cobertura Feita",
               "meioContato": null,
               "dataContato": null,
-              "contatosNoMes": 0,
-              "observacao": "Contatos no mes: 0"
+              "contatosNoMes": 1,
+              "observacao": "Atualizado via Bitrix24 SPA 1100 (21/22 = 95,45%)"
             },
             {
               "cliente": "DIAGONAL EMPREENDIMENTOS E ENGENHARIA LTDA",
@@ -2992,48 +2992,48 @@
               "segmento": "CUSTOMER",
               "ranking": "B",
               "rankingRotulo": "Cliente B",
-              "coberto": false,
-              "status": "Pendente",
+              "coberto": true,
+              "status": "Cobertura Feita",
               "meioContato": null,
               "dataContato": null,
-              "contatosNoMes": 0,
-              "observacao": "Contatos no mes: 0"
+              "contatosNoMes": 1,
+              "observacao": "Atualizado via Bitrix24 SPA 1100 (21/22 = 95,45%)"
             },
             {
               "cliente": "PB CONSTRUCOES S/A",
               "segmento": "CUSTOMER",
               "ranking": "B",
               "rankingRotulo": "Cliente B",
-              "coberto": false,
-              "status": "Pendente",
+              "coberto": true,
+              "status": "Cobertura Feita",
               "meioContato": null,
               "dataContato": null,
-              "contatosNoMes": 0,
-              "observacao": "Contatos no mes: 0"
+              "contatosNoMes": 1,
+              "observacao": "Atualizado via Bitrix24 SPA 1100 (21/22 = 95,45%)"
             },
             {
               "cliente": "SUPERMERCADO COMETA LTDA",
               "segmento": "CUSTOMER",
               "ranking": "B",
               "rankingRotulo": "Cliente B",
-              "coberto": false,
-              "status": "Pendente",
+              "coberto": true,
+              "status": "Cobertura Feita",
               "meioContato": null,
               "dataContato": null,
-              "contatosNoMes": 0,
-              "observacao": "Contatos no mes: 0"
+              "contatosNoMes": 1,
+              "observacao": "Atualizado via Bitrix24 SPA 1100 (21/22 = 95,45%)"
             },
             {
               "cliente": "VICTA 11 EMPREENDIMENTOS IMOBILIARIOS SPE LTDA",
               "segmento": "CUSTOMER",
               "ranking": "B",
               "rankingRotulo": "Cliente B",
-              "coberto": false,
-              "status": "Pendente",
+              "coberto": true,
+              "status": "Cobertura Feita",
               "meioContato": null,
               "dataContato": null,
-              "contatosNoMes": 0,
-              "observacao": "Contatos no mes: 0"
+              "contatosNoMes": 1,
+              "observacao": "Atualizado via Bitrix24 SPA 1100 (21/22 = 95,45%)"
             },
             {
               "cliente": "CARRILHO DESENVOLVIMENTO DE INFRAESTRUTURA E ENGENHARIA LTDA",
@@ -3216,7 +3216,7 @@
               "observacao": "Contatos no mes: 1"
             }
           ],
-          "percentual": 68.18
+          "percentual": 95.45
         },
         "000056": {
           "codVendedor": "000056",

@@ -458,7 +458,7 @@ export default async function handler(req, res) {
       clientes_ano_novos AS (
         SELECT
           TRIM(COALESCE(fb.cod_cliente, '')) AS cod_cliente,
-          fb.cliente,
+          MODE() WITHIN GROUP (ORDER BY fb.cliente) AS cliente,
           MODE() WITHIN GROUP (ORDER BY fb.unidade) AS unidade,
           MODE() WITHIN GROUP (ORDER BY fb.executivo) AS executivo,
           TO_CHAR(MIN(fb.emissao), 'YYYY-MM-DD') AS primeira_emissao_ano,
@@ -467,7 +467,8 @@ export default async function handler(req, res) {
           COUNT(DISTINCT (fb.cod_filial || '-' || fb.numero_documento || '-' || fb.serie))::int AS qtd_nfs_ytd
         FROM faturamento_base fb
         WHERE fb.mes_iso <= $3
-        GROUP BY 1, 2
+          AND NOT fb.is_expurgo
+        GROUP BY 1
         HAVING COALESCE(SUM(${valorExpr}), 0) > 0
       )
       SELECT
