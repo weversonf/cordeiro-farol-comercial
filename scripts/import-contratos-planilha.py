@@ -19,6 +19,44 @@ UNIT_MAP = {
     "norte": "Norte",
 }
 
+MESES_ABREV = {
+    "jan": "Jan", "fev": "Fev", "mar": "Mar", "abr": "Abr",
+    "mai": "Mai", "maio": "Mai", "jun": "Jun", "jul": "Jul",
+    "ago": "Ago", "set": "Set", "out": "Out", "nov": "Nov", "dez": "Dez",
+    "01": "Jan", "02": "Fev", "03": "Mar", "04": "Abr",
+    "05": "Mai", "06": "Jun", "07": "Jul", "08": "Ago",
+    "09": "Set", "10": "Out", "11": "Nov", "12": "Dez",
+}
+
+
+def format_mes_ano(mes_token, ano_token):
+    m = MESES_ABREV.get(clean_str(mes_token).lower())
+    y = clean_str(ano_token)
+    if len(y) == 2:
+        y = f"20{y}"
+    if m and len(y) == 4:
+        return f"{m}/{y}"
+    return None
+
+
+def extract_data_reajuste(texto):
+    s = clean_str(texto)
+    if not s:
+        return None
+    patterns = [
+        r"(?:pr[oó]x\.?\s*reajuste|per[ií]odo\s*de\s*reajuste|reajuste\s*(?:de\s*valor\s*)?(?:a\s*ser\s*realizado\s*)?(?:em|-)?)\s*[-:]?\s*(\d{2})/(\d{2})/(\d{4})",
+        r"(?:pr[oó]x\.?\s*reajuste|per[ií]odo\s*de\s*reajuste|reajuste\s*(?:de\s*valor\s*)?(?:a\s*ser\s*realizado\s*)?(?:em|-)?)\s*[-:]?\s*([a-zç]+|\d{2})/(\d{2,4})",
+    ]
+    m_full = re.search(patterns[0], s, flags=re.IGNORECASE)
+    if m_full:
+        return f"{m_full.group(1)}/{m_full.group(2)}/{m_full.group(3)}"
+    matches = re.findall(patterns[1], s, flags=re.IGNORECASE)
+    for mes_tok, ano_tok in reversed(matches):
+        fmt = format_mes_ano(mes_tok, ano_tok)
+        if fmt:
+            return fmt
+    return None
+
 
 def clean_str(val):
     if val is None:
@@ -53,6 +91,24 @@ def normalize_unit(val):
 
 def main():
     wb = openpyxl.load_workbook(DEFAULT_XLSX, read_only=True, data_only=True)
+
+    reajuste_aba = {}
+    if "Contratos - Reajustes" in wb.sheetnames:
+        ws_reaj = wb["Contratos - Reajustes"]
+        for i, row in enumerate(ws_reaj.iter_rows(max_col=30, values_only=True), 1):
+            if i == 1 or not any(row):
+                continue
+            row = list(row) + [None] * max(0, 30 - len(row))
+            cid = clean_str(row[6])
+            if not cid:
+                continue
+            dt_reaj = extract_data_reajuste(clean_str(row[29])) or extract_data_reajuste(clean_str(row[28]))
+            if dt_reaj:
+                reajuste_aba[cid] = dt_reaj
+                for part in re.split(r"[.\s]+", cid):
+                    if len(part) >= 6:
+                        reajuste_aba.setdefault(part, dt_reaj)
+
     ws = wb["PGC-CONSOLIDADA"]
 
     ref_date = None
@@ -83,6 +139,7 @@ def main():
         tipo_contrato = clean_str(row[10]) or "Não informado"
         contrato_assinado = clean_str(row[9]) or None
         indice_reajuste = clean_str(row[21]) or None
+        data_reajuste = extract_data_reajuste(observacao) or reajuste_aba.get(num_contrato)
 
         dt_inicio = parse_date(row[12]) or parse_date(row[13])
         dt_fim = parse_date(row[18]) or parse_date(row[16]) or parse_date(row[14])
@@ -102,6 +159,7 @@ def main():
                 "tipoContrato": tipo_contrato,
                 "contratoAssinado": contrato_assinado,
                 "indiceReajuste": indice_reajuste,
+                "dataReajuste": data_reajuste,
                 "observacao": observacao or None,
                 "etapa": status,
                 "equipamentos": equipamentos,

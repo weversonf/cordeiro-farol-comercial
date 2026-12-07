@@ -1737,7 +1737,7 @@ function obterContratosFiltrados(ignorarPrazo = false) {
     if (tipo && item.tipoContrato !== tipo) return false;
 
     if (busca) {
-      const texto = `${item.id} ${item.cliente} ${item.titulo} ${item.equipamentos} ${item.consultor} ${item.unidade}`.toLowerCase();
+      const texto = `${item.id} ${item.cliente} ${item.titulo} ${item.equipamentos} ${item.consultor} ${item.unidade} ${item.indiceReajuste || ''} ${item.dataReajuste || ''}`.toLowerCase();
       if (!texto.includes(busca)) return false;
     }
 
@@ -1840,13 +1840,17 @@ function renderizarContratos() {
     const vigenciaTexto = `${formatarDataBr(item.dataInicio)} → ${formatarDataBr(item.dataFim)}`;
     const extrasContrato = [
       item.contratoAssinado ? `Assinado: ${item.contratoAssinado}` : '',
-      item.indiceReajuste ? `Reajuste: ${item.indiceReajuste}` : '',
       item.aditivoPdf ? 'Aditivo PDF' : ''
     ].filter(Boolean);
+    const tipoReajusteTexto = item.indiceReajuste || 'Não informado';
+    const naoPreveReajuste = /^n[aã]o\s+(prev[eê]|se\s+aplica)/i.test(tipoReajusteTexto);
+    const dataReajusteHtml = item.dataReajuste
+      ? `<span class="contract-reajuste-date">${escaparHtml(item.dataReajuste)}</span>`
+      : `<span class="contract-reajuste-muted">${naoPreveReajuste ? 'Não prevê' : '—'}</span>`;
 
     return `
       <tr>
-        <td class="contract-cell-card" data-label="Card">${cardCell}</td>
+        <td class="contract-cell-card" data-label="Contrato">${cardCell}</td>
         <td class="contract-cell-main" data-label="Cliente / Negócio">
           <div class="contract-client">${escaparHtml(item.cliente)}</div>
           <div class="contract-title" title="${escaparHtml(item.titulo)}">${escaparHtml(item.titulo)}</div>
@@ -1858,9 +1862,12 @@ function renderizarContratos() {
           <div class="contract-type-sub">${escaparHtml(item.tipoContrato)}</div>
           ${extrasContrato.length ? `<div class="contract-type-sub">${escaparHtml(extrasContrato.join(' · '))}</div>` : ''}
         </td>
-        <td data-label="Vigência" class="contract-dates">${escaparHtml(vigenciaTexto)}</td>
-        <td class="contract-cell-badge" data-label="Prazo">${badgeFaltamContrato(item)}</td>
-        <td data-label="Valor" class="contract-value">${formatarMoedaCompleta(item.valor)}</td>
+        <td data-label="Vigência" class="contract-dates">
+          <div>${escaparHtml(vigenciaTexto)}</div>
+          <div class="contract-vigencia-badge">${badgeFaltamContrato(item)}</div>
+        </td>
+        <td data-label="Data do Índice de Reajuste" class="contract-cell-reajuste-data">${dataReajusteHtml}</td>
+        <td data-label="Tipo do Reajuste" class="contract-cell-reajuste-tipo" title="${escaparHtml(tipoReajusteTexto)}">${escaparHtml(tipoReajusteTexto)}</td>
       </tr>
     `;
   }).join('');
@@ -1956,7 +1963,7 @@ function exportarContratosCsv() {
 
   const cabecalho = [
     'Card Bitrix', 'Cliente', 'Negocio', 'Unidade', 'Executivo',
-    'Etapa', 'Tipo Contrato', 'Contrato Assinado', 'Indice Reajuste', 'Aditivo PDF',
+    'Etapa', 'Tipo Contrato', 'Contrato Assinado', 'Data Reajuste', 'Indice Reajuste', 'Aditivo PDF',
     'Equipamentos', 'Inicio', 'Fim', 'Faltam (dias)', 'Status Prazo', 'Valor'
   ];
 
@@ -1970,6 +1977,7 @@ function exportarContratosCsv() {
     item.etapa,
     item.tipoContrato,
     item.contratoAssinado || '',
+    item.dataReajuste || '',
     item.indiceReajuste || '',
     item.aditivoPdf ? 'Sim' : '',
     item.equipamentos,

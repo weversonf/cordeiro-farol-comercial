@@ -43,6 +43,31 @@ function diffDaysIso(targetIso, baseIso) {
   return Math.round((t - b) / 86400000);
 }
 
+const MESES_ABREV = {
+  jan: 'Jan', fev: 'Fev', mar: 'Mar', abr: 'Abr',
+  mai: 'Mai', maio: 'Mai', jun: 'Jun', jul: 'Jul',
+  ago: 'Ago', set: 'Set', out: 'Out', nov: 'Nov', dez: 'Dez',
+  '01': 'Jan', '02': 'Fev', '03': 'Mar', '04': 'Abr',
+  '05': 'Mai', '06': 'Jun', '07': 'Jul', '08': 'Ago',
+  '09': 'Set', '10': 'Out', '11': 'Nov', '12': 'Dez'
+};
+
+export function extractDataReajuste(texto) {
+  const s = String(texto || '').replace(/\s+/g, ' ').trim();
+  if (!s) return null;
+  const full = s.match(/(?:pr[oó]x\.?\s*reajuste|per[ií]odo\s*de\s*reajuste|reajuste\s*(?:de\s*valor\s*)?(?:a\s*ser\s*realizado\s*)?(?:em|-)?)\s*[-:]?\s*(\d{2})\/(\d{2})\/(\d{4})/i);
+  if (full) return `${full[1]}/${full[2]}/${full[3]}`;
+  const re = /(?:pr[oó]x\.?\s*reajuste|per[ií]odo\s*de\s*reajuste|reajuste\s*(?:de\s*valor\s*)?(?:a\s*ser\s*realizado\s*)?(?:em|-)?)\s*[-:]?\s*([a-zç]+|\d{2})\/(\d{2,4})/gi;
+  let lastMatch = null;
+  for (const m of s.matchAll(re)) {
+    const mes = MESES_ABREV[String(m[1] || '').toLowerCase()];
+    let ano = String(m[2] || '');
+    if (ano.length === 2) ano = `20${ano}`;
+    if (mes && ano.length === 4) lastMatch = `${mes}/${ano}`;
+  }
+  return lastMatch;
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
     return res.status(405).json({ ok: false, error: 'Método não permitido.' });
@@ -74,6 +99,8 @@ export default async function handler(req, res) {
         tipoContrato: row.tipoContrato || 'Não informado',
         contratoAssinado,
         indiceReajuste: row.indiceReajuste || null,
+        dataReajuste: row.dataReajuste || extractDataReajuste(row.observacao) || null,
+        observacao: row.observacao || null,
         aditivoPdf: null,
         stageId: null,
         etapa: row.etapa || 'Em andamento',
