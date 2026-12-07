@@ -925,13 +925,13 @@
               <button type="button" class="rmr-subtab" data-rmr-tab="metas"><i class="ph ph-chart-bar"></i> Desempenho</button>
               <button type="button" class="rmr-subtab" data-rmr-tab="medicoes"><i class="ph ph-clipboard-text"></i> Medições Pendentes</button>
               <button type="button" class="rmr-subtab" data-rmr-tab="backlog"><i class="ph ph-hourglass-medium"></i> Backlog</button>
-              <button type="button" class="rmr-subtab" data-rmr-tab="funil"><i class="ph ph-funnel"></i> Funil de Vendas</button>
               <button type="button" id="btnRmrResumoConversao" class="rmr-subtab" title="Abrir Resumo de Conversão por Consultor no Funil de Vendas"><i class="ph ph-arrows-left-right"></i> Resumo de Conversão <i class="ph ph-arrow-square-out" style="font-size:12px;opacity:.75;"></i></button>
               <button type="button" class="rmr-subtab" data-rmr-tab="prazo-negociacao"><i class="ph ph-clock-countdown"></i> Prazo Médio de Negociação</button>
               <button type="button" class="rmr-subtab" data-rmr-tab="novos-clientes"><i class="ph ph-user-plus"></i> Novos Clientes Convertidos</button>
               <button type="button" class="rmr-subtab" data-rmr-tab="margem"><i class="ph ph-percent"></i> Margem de Contribuição</button>
               <button type="button" class="rmr-subtab" data-rmr-tab="clientes" style="display:none;"><i class="ph ph-buildings"></i> Contratos &amp; Clientes</button>
               <a href="https://cordeiro-nps.vercel.app/" target="_blank" rel="noopener noreferrer" class="rmr-subtab" style="text-decoration:none;"><i class="ph ph-smiley"></i> Pesquisa NPS <i class="ph ph-arrow-square-out" style="font-size:12px;opacity:.75;"></i></a>
+              <button type="button" class="rmr-subtab" data-rmr-tab="funil"><i class="ph ph-funnel"></i> Funil de Vendas</button>
             </div>
 
             <!-- Aba 1: Visão Executiva -->
@@ -1732,26 +1732,31 @@
               </div>
             </div>
 
-            <!-- Aba Novos Clientes Convertidos -->
+            <!-- Aba Novos Clientes Convertidos (Somente Mês · Foco em Quantidade) -->
             <div id="rmrPanelNovosClientes" class="rmr-panel-section">
               <div class="reports-kpis">
                 <article class="kpi-card highlight">
-                  <span class="kpi-label">Novos Clientes (YTD)</span>
-                  <strong id="rmrNovosYtdQtd" class="kpi-value">—</strong>
-                  <span id="rmrNovosYtdFat" class="kpi-note">—</span>
+                  <span class="kpi-label">Novos Clientes no Mês</span>
+                  <strong id="rmrNovosMesQtd" class="kpi-value">—</strong>
+                  <span id="rmrNovosMesSub" class="kpi-note">—</span>
                 </article>
                 <article class="kpi-card">
-                  <span class="kpi-label">Novos no Mês Ref.</span>
-                  <strong id="rmrNovosMesQtd" class="kpi-value">—</strong>
-                  <span id="rmrNovosMesFat" class="kpi-note">—</span>
+                  <span class="kpi-label">Novos na Base</span>
+                  <strong id="rmrNovosBaseQtd" class="kpi-value">—</strong>
+                  <span class="kpi-note">1ª emissão registrada na base</span>
+                </article>
+                <article class="kpi-card">
+                  <span class="kpi-label">Reativados (&gt;12 meses)</span>
+                  <strong id="rmrNovosReatQtd" class="kpi-value">—</strong>
+                  <span class="kpi-note">Sem faturamento nos últimos 12m</span>
                 </article>
               </div>
               <div class="reports-grid is-donut-table">
                 <article class="report-panel">
                   <div class="report-panel-header">
-                    <h3>Novos Clientes por Unidade</h3>
+                    <h3>Novos Clientes no Mês por Unidade</h3>
                     <div style="display:flex;align-items:center;gap:8px;">
-                      <span class="report-panel-tag">Faturamento YTD (clique p/ filtrar)</span>
+                      <span class="report-panel-tag">Quantidade no mês (clique p/ filtrar)</span>
                       <button type="button" id="rmrNovosBtnLimpar" class="btn-report-share" style="display:none;"><i class="ph ph-x"></i> Limpar</button>
                     </div>
                   </div>
@@ -1759,7 +1764,7 @@
                 </article>
                 <article class="report-panel">
                   <div class="report-panel-header">
-                    <h3>Detalhamento de Novos Clientes Convertidos</h3>
+                    <h3>Novos Clientes Convertidos no Mês</h3>
                     <span id="rmrNovosDetalheTag" class="report-panel-tag">Protheus SD2010</span>
                   </div>
                   <div class="table-responsive rmr-table-scroll">
@@ -1770,10 +1775,8 @@
                           <th>Unidade</th>
                           <th>Executivo</th>
                           <th>Tipo</th>
-                          <th>1ª NF no Ano</th>
-                          <th class="num">Faturado Mês</th>
-                          <th class="num">Faturado YTD</th>
-                          <th class="num">NFs YTD</th>
+                          <th>1ª NF no Mês</th>
+                          <th class="num">NFs</th>
                         </tr>
                       </thead>
                       <tbody id="tbodyRmrNovosClientes"></tbody>
@@ -3260,7 +3263,7 @@
 
   <!-- Script Principal -->
   <script src="/assets/js/portal.js?v=20261204a"></script>
-  <script src="/assets/js/reports-extra.js?v=20261207b"></script>
+  <script src="/assets/js/reports-extra.js?v=20261207c"></script>
   <script src="/assets/js/executivos.js?v=20261203b"></script>
   <script src="/assets/js/ranking.js?v=20261203b"></script>
 </body>

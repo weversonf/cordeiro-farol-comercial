@@ -2644,7 +2644,9 @@ function isExecutivoComercialOficial(nome) {
         }
       }
 
-      const noMesList = rowsNovos.filter(c => c.noMesRef);
+      const noMesList = rowsNovos
+        .filter(c => c.noMesRef)
+        .sort((a, b) => String(b.primeiraEmissao || '').localeCompare(String(a.primeiraEmissao || '')) || String(a.cliente || '').localeCompare(String(b.cliente || ''), 'pt-BR'));
       novosClientes = {
         resumo: {
           qtdYtd: rowsNovos.length,
@@ -2653,6 +2655,7 @@ function isExecutivoComercialOficial(nome) {
           faturamentoMes: noMesList.reduce((s, c) => s + c.fatMes, 0)
         },
         porUnidade: sortByUnitOrder(Object.values(novosUnidMap), 'unidade'),
+        clientesMes: noMesList,
         clientes: rowsNovos.slice(0, 60)
       };
     } catch (eNovos) {
