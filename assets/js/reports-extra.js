@@ -268,13 +268,18 @@
     if (!forcar) {
       const cached = lerCacheRmrLocal(reqKey);
       if (cached && cached.age < RMR_CLIENT_STALE_MS) {
-        rmrPayload = cached.payload;
-        rmrCarregadoKey = reqKey;
-        renderizarRmr(cached.payload);
-        conteudo.style.display = 'block';
-        loading.style.display = 'none';
-        erro.style.display = 'none';
-        if (cached.age < RMR_CLIENT_FRESH_MS) return;
+        try {
+          renderizarRmr(cached.payload);
+          rmrPayload = cached.payload;
+          rmrCarregadoKey = reqKey;
+          conteudo.style.display = 'block';
+          loading.style.display = 'none';
+          erro.style.display = 'none';
+          if (cached.age < RMR_CLIENT_FRESH_MS) return;
+        } catch (cacheErr) {
+          console.warn('Cache local RMR inválido, recarregando:', cacheErr);
+          try { sessionStorage.removeItem(`farol_rmr_cache_v2_${reqKey}`); } catch (_) {}
+        }
       }
     }
 
@@ -481,6 +486,7 @@
       if (elExecFnSub) elExecFnSub.textContent = '';
     }
 
+    const inad = d.inadimplencia || {};
     const elInadFaixas = document.getElementById('rmrExecInadFaixas');
     if (elInadFaixas) {
       renderRankingList('rmrExecInadFaixas', inad.porFaixa || [], {
