@@ -434,16 +434,6 @@
     document.getElementById('rmrKpiYtdMeta').textContent =
       `Meta YTD: ${fmtMoeda(ytdObj.metaYtd)} (${fmtPct(ytdObj.atingimentoYtdPct)}) · YoY: ${fmtPct(ytdObj.variacaoYoYPct, true)}`;
 
-    const inad = d.inadimplencia || {};
-    const inadRes = inad.resumo || {};
-    const elExecInad = document.getElementById('rmrKpiExecInad');
-    if (elExecInad) {
-      elExecInad.textContent = inad.disponivel ? fmtMoeda(inadRes.total365DiasValor) : '—';
-      document.getElementById('rmrKpiExecInadSub').textContent = inad.disponivel
-        ? `Atraso ≤30d: ${fmtMoeda(inadRes.ate30DiasValor)} · 31-365d: ${fmtMoeda(inadRes.de31a365DiasValor)} · ${fmtInt(inadRes.clientes365)} clientes`
-        : 'Acesso SE1010 indisponível';
-    }
-
     const blReal = d.backlogMedicoes?.backlogProtheusReal || {};
     const blRealRes = blReal.resumo || {};
     const elExecBl = document.getElementById('rmrKpiExecBacklog');
