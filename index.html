@@ -1092,29 +1092,6 @@
 
             <!-- Aba Backlog (Protheus Real: Global - Faturado SD2010) -->
             <div id="rmrPanelBacklog" class="rmr-panel-section">
-              <article class="report-panel wide backlog-matrix-panel">
-                <div class="report-panel-header backlog-matrix-head">
-                  <div>
-                    <h3>Metas 2026 &amp; Backlog por Unidade (Posição 03/12/26)</h3>
-                    <span class="backlog-matrix-sub">Fonte: Planilha <code>Meta Faturamento 2026</code> · Aba <code>comparativo 031226</code> (H4:U12) · Valores em R$</span>
-                  </div>
-                  <div class="backlog-matrix-controls">
-                    <div class="backlog-scale-switch" role="group" aria-label="Escala de valores">
-                      <button type="button" class="backlog-scale-btn is-active" data-backlog-scale="exato">R$ Inteiro</button>
-                      <button type="button" class="backlog-scale-btn" data-backlog-scale="mi">R$ Milhões</button>
-                    </div>
-                    <button type="button" id="btnExportarBacklogPlanilhaCsv" class="btn-secondary-reports backlog-export-btn">
-                      <i class="ph ph-download-simple"></i> CSV
-                    </button>
-                  </div>
-                </div>
-                <div id="rmrBacklogPlanilhaWrap" class="backlog-matrix-wrap"></div>
-                <div class="backlog-matrix-foot-note">
-                  <span>Coluna <strong>DEZ · Backlog</strong> reservada para carteira contratada de dezembro (atualmente zerada na posição 03/12/26).</span>
-                  <span>Variação calculada como <code>(Total 2026 ÷ Meta 2026) − 1</code>.</span>
-                </div>
-              </article>
-
               <div class="reports-kpis">
                 <article class="kpi-card highlight">
                   <span class="kpi-label">Saldo a Faturar (Backlog)</span>
@@ -1138,7 +1115,30 @@
                 </article>
               </div>
 
-              <div class="reports-grid rmr-bl-summary-grid" style="margin-bottom:16px;">
+              <article class="report-panel wide backlog-matrix-panel">
+                <div class="report-panel-header backlog-matrix-head">
+                  <div>
+                    <h3>Metas 2026 &amp; Backlog por Unidade (Posição 03/12/26)</h3>
+                    <span class="backlog-matrix-sub">Fonte: Planilha <code>Meta Faturamento 2026</code> · Aba <code>comparativo 031226</code> (H4:U12) · Valores em R$</span>
+                  </div>
+                  <div class="backlog-matrix-controls">
+                    <div class="backlog-scale-switch" role="group" aria-label="Escala de valores">
+                      <button type="button" class="backlog-scale-btn is-active" data-backlog-scale="exato">R$ Inteiro</button>
+                      <button type="button" class="backlog-scale-btn" data-backlog-scale="mi">R$ Milhões</button>
+                    </div>
+                    <button type="button" id="btnExportarBacklogPlanilhaCsv" class="btn-secondary-reports backlog-export-btn">
+                      <i class="ph ph-download-simple"></i> CSV
+                    </button>
+                  </div>
+                </div>
+                <div id="rmrBacklogPlanilhaWrap" class="backlog-matrix-wrap"></div>
+                <div class="backlog-matrix-foot-note">
+                  <span>Coluna <strong>DEZ · Backlog</strong> reservada para carteira contratada de dezembro (atualmente zerada na posição 03/12/26).</span>
+                  <span>Variação calculada como <code>(Total 2026 ÷ Meta 2026) − 1</code>.</span>
+                </div>
+              </article>
+
+              <div class="reports-grid rmr-bl-summary-grid" style="display:none;margin-bottom:16px;" hidden>
                 <article class="report-panel">
                   <div class="report-panel-header">
                     <h3>Backlog por Unidade</h3>
@@ -1157,7 +1157,7 @@
                 </article>
               </div>
 
-              <div class="reports-grid" style="margin-bottom:16px;">
+              <div class="reports-grid" style="display:none;margin-bottom:16px;" hidden>
                 <article class="report-panel wide">
                   <div class="report-panel-header" style="flex-wrap:wrap;gap:10px;">
                     <div>
