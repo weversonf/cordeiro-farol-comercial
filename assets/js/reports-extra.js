@@ -486,30 +486,6 @@
       if (elExecFnSub) elExecFnSub.textContent = '';
     }
 
-    const inad = d.inadimplencia || {};
-    const elInadFaixas = document.getElementById('rmrExecInadFaixas');
-    if (elInadFaixas) {
-      renderRankingList('rmrExecInadFaixas', inad.porFaixa || [], {
-        labelKey: 'faixa',
-        valueKey: 'valor',
-        detailFn: f => `${fmtInt(f.qtd)} títulos em aberto`,
-        emptyMsg: 'Sem títulos vencidos no recorte.'
-      });
-    }
-    const elInadClientes = document.getElementById('tbodyRmrExecInadClientes');
-    if (elInadClientes) {
-      const topInad = inad.topClientes || [];
-      elInadClientes.innerHTML = topInad.length
-        ? topInad.map(c => `
-            <tr>
-              <td><strong>${esc(c.cliente)}</strong></td>
-              <td class="num">${fmtInt(c.qtdTitulos)}</td>
-              <td class="num">${fmtInt(c.maxDiasAtraso)}d</td>
-              <td class="num"><strong>${fmtMoedaExata(c.valor)}</strong></td>
-            </tr>`).join('')
-        : '<tr><td colspan="4" class="contracts-empty">Sem títulos vencidos ≤ 365 dias.</td></tr>';
-    }
-
     document.getElementById('rmrKpiYtdBruto').textContent = fmtMoeda(ytdObj.faturamentoBruto);
     document.getElementById('rmrKpiYtdExpurgos').textContent =
       `Expurgos YTD: ${fmtMoeda(ytdObj.expurgos)} · Meta Anual: ${fmtMoeda(ytdObj.metaAnual)}`;
