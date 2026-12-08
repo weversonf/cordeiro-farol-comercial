@@ -793,14 +793,14 @@
         <div id="relatorioContratos" style="display: none;">
           <div id="contratosLoading" class="reports-loading-state">
             <i class="ph ph-spinner-gap animate-spin"></i>
-            <span>Consultando Bitrix24 (ao vivo) e Protheus (SD2)...</span>
+            <span>Consultando contratos ativos no Bitrix24...</span>
           </div>
 
           <div id="contratosErro" class="reports-error-state" style="display: none;"></div>
 
           <div id="contratosConteudo" style="display: none;">
             <div class="reports-source-bar">
-              <span><i class="ph ph-plugs-connected"></i> Bitrix24 (Vendas · 5 etapas ativas) + Protheus SD2 (faturados nos últimos 90d)</span>
+              <span><i class="ph ph-plugs-connected"></i> Bitrix24 · Funil Vendas (5 etapas ativas)</span>
               <span id="contratosAtualizadoEm" class="reports-updated-at"></span>
             </div>
 
@@ -853,14 +853,13 @@
                 <input type="text" id="filtroContratoBusca" placeholder="Buscar cliente, contrato, equip...">
               </div>
 
-              <div class="contract-filter-pill" title="Filtrar por origem dos dados">
-                <i class="ph ph-database"></i>
-                <select id="filtroContratoOrigem" class="contracts-filter-select" aria-label="Filtrar por origem">
-                  <option value="">Origem</option>
-                  <option value="ambos">Bitrix + Protheus</option>
-                  <option value="bitrix">Apenas Bitrix</option>
-                  <option value="protheus">Apenas Protheus (SD2 · 90d)</option>
-                  <option value="somente_protheus">Só Protheus (sem card ativo Bitrix)</option>
+              <div class="contract-filter-pill" title="Filtrar pendências e duplicidades no Bitrix">
+                <i class="ph ph-funnel"></i>
+                <select id="filtroContratoSituacao" class="contracts-filter-select" aria-label="Filtrar por situação">
+                  <option value="">Situação</option>
+                  <option value="sem_vigencia">Sem vigência no Bitrix</option>
+                  <option value="com_vigencia">Com vigência no Bitrix</option>
+                  <option value="sem_reajuste">Sem reajuste no Bitrix</option>
                   <option value="duplicados">Duplicados no Bitrix</option>
                 </select>
               </div>
@@ -944,7 +943,7 @@
               </div>
             </div>
 
-            <p class="reports-disclaimer"><i class="ph ph-info"></i> Painel 100% online integrando <strong>Bitrix24</strong> (5 etapas ativas de Vendas: Análise Jurídica, Elaborar Contrato, Enviar p/ Assinatura, Negócio Ganho e Em Atendimento) com <strong>Protheus</strong> (<code>stage_protheus.sd2010</code>, faturados nos últimos 90 dias). Cards com o mesmo nº de contrato no Bitrix são consolidados em 1 linha com alerta <code>+N card(s)</code>.</p>
+            <p class="reports-disclaimer"><i class="ph ph-info"></i> Painel 100% alimentado pelo <strong>Bitrix24</strong> (5 etapas ativas de Vendas: Análise Jurídica, Elaborar Contrato, Enviar p/ Assinatura, Negócio Ganho e Em Atendimento). Cards com o mesmo nº de contrato são consolidados em 1 linha com alerta <code>+N card(s)</code>.</p>
           </div>
         </div>
 
