@@ -1374,6 +1374,114 @@ function configurarControlesRelatorios() {
     });
     renderizarContratos();
   });
+
+  inicializarDropdownsContratos();
+}
+
+function fecharDropdownsContratos(excetoPill = null) {
+  document.querySelectorAll('#relatorioContratos .contract-filter-pill.is-open').forEach(pill => {
+    if (pill === excetoPill) return;
+    pill.classList.remove('is-open', 'align-right');
+    pill.querySelector('.contract-pill-trigger')?.setAttribute('aria-expanded', 'false');
+  });
+}
+
+function sincronizarDropdownsContratos() {
+  document.querySelectorAll('#relatorioContratos .contract-filter-pill').forEach(pill => {
+    const sel = pill.querySelector('select');
+    const trigger = pill.querySelector('.contract-pill-trigger');
+    const labelEl = pill.querySelector('.contract-pill-label');
+    const menu = pill.querySelector('.contract-pill-menu');
+    if (!sel || !trigger || !labelEl || !menu) return;
+
+    const selectedOpt = sel.options[sel.selectedIndex] || sel.options[0];
+    labelEl.textContent = selectedOpt ? selectedOpt.textContent : '';
+    trigger.title = selectedOpt ? selectedOpt.textContent : '';
+
+    const opts = [...sel.options];
+    menu.innerHTML = opts.map((opt, idx) => {
+      const isAll = opt.value === '';
+      const isSel = opt.value === sel.value;
+      const texto = isAll ? `Todos (${opt.textContent})` : opt.textContent;
+      const cls = ['contract-pill-option', isAll ? 'is-all' : '', isSel ? 'is-selected' : ''].filter(Boolean).join(' ');
+      const divider = isAll && opts.length > 1 ? '<div class="contract-pill-divider"></div>' : '';
+      return `
+        <button type="button" class="${cls}" role="option" aria-selected="${isSel ? 'true' : 'false'}" data-opt-value="${escaparHtml(opt.value)}">
+          <span>${escaparHtml(texto)}</span>
+          <i class="ph ph-check"></i>
+        </button>${divider}`;
+    }).join('');
+  });
+}
+
+let dropdownsContratosInicializados = false;
+function inicializarDropdownsContratos() {
+  if (dropdownsContratosInicializados) return;
+  const bar = document.querySelector('#relatorioContratos .contracts-filters-bar');
+  if (!bar) return;
+  dropdownsContratosInicializados = true;
+
+  bar.querySelectorAll('.contract-filter-pill').forEach(pill => {
+    const sel = pill.querySelector('select');
+    if (!sel) return;
+    sel.classList.add('is-native-hidden');
+    sel.tabIndex = -1;
+
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'contract-pill-trigger';
+    trigger.setAttribute('aria-haspopup', 'listbox');
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.innerHTML = '<span class="contract-pill-label"></span><i class="ph ph-caret-down contract-pill-caret"></i>';
+
+    const menu = document.createElement('div');
+    menu.className = 'contract-pill-menu';
+    menu.setAttribute('role', 'listbox');
+
+    pill.appendChild(trigger);
+    pill.appendChild(menu);
+
+    trigger.addEventListener('click', ev => {
+      ev.stopPropagation();
+      const vaiAbrir = !pill.classList.contains('is-open');
+      fecharDropdownsContratos(pill);
+      if (!vaiAbrir) {
+        pill.classList.remove('is-open', 'align-right');
+        trigger.setAttribute('aria-expanded', 'false');
+        return;
+      }
+      sincronizarDropdownsContratos();
+      const rect = pill.getBoundingClientRect();
+      pill.classList.toggle('align-right', rect.left + 260 > window.innerWidth - 12);
+      pill.classList.add('is-open');
+      trigger.setAttribute('aria-expanded', 'true');
+    });
+
+    menu.addEventListener('click', ev => {
+      const btn = ev.target.closest('.contract-pill-option');
+      if (!btn) return;
+      ev.stopPropagation();
+      const nextVal = btn.dataset.optValue ?? '';
+      const mudou = sel.value !== nextVal;
+      sel.value = nextVal;
+      fecharDropdownsContratos();
+      sincronizarDropdownsContratos();
+      if (mudou) {
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    });
+  });
+
+  document.addEventListener('click', ev => {
+    if (!ev.target.closest('#relatorioContratos .contract-filter-pill')) {
+      fecharDropdownsContratos();
+    }
+  });
+  document.addEventListener('keydown', ev => {
+    if (ev.key === 'Escape') fecharDropdownsContratos();
+  });
+
+  sincronizarDropdownsContratos();
 }
 
 function formatarMoeda(valor) {
@@ -1792,6 +1900,7 @@ function preencherSelectMesContratos(contratos) {
 }
 
 function atualizarEstadoVisualFiltrosContratos() {
+  sincronizarDropdownsContratos();
   const bar = document.querySelector('#relatorioContratos .contracts-filters-bar');
   if (!bar) return;
   let temFiltroAtivo = Boolean(document.getElementById('filtroContratoBusca')?.value.trim());
