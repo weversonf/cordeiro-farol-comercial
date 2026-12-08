@@ -1930,9 +1930,11 @@ function obterContratosFiltrados(ignorarPrazo = false) {
   const ocultarSpot = document.getElementById('filtroOcultarSpot').checked;
 
   return lista.filter(item => {
-    if (origem === 'planilha' && !item.emPlanilha) return false;
+    if (origem === 'ambos' && !(item.noBitrix && item.noProtheus)) return false;
+    if (origem === 'bitrix' && !item.noBitrix) return false;
     if (origem === 'protheus' && !item.noProtheus) return false;
-    if (origem === 'somente_protheus' && (item.emPlanilha || !item.noProtheus)) return false;
+    if (origem === 'somente_protheus' && (item.noBitrix || !item.noProtheus)) return false;
+    if (origem === 'duplicados' && !(item.duplicadosBitrix && item.duplicadosBitrix.length)) return false;
     if (ocultarSpot && item.tipoContrato === 'Contrato Spot') return false;
     if (mes && chaveMesContrato(item) !== mes) return false;
     if (unidade) {
@@ -2030,9 +2032,10 @@ function renderizarContratos() {
   document.getElementById('kpiContratosSemData').textContent = String(semDataCount);
   document.getElementById('kpiContratosVencidosDetalhe').textContent = `Vencidos (sem baixa/aditivo): ${vencidoCount}`;
 
+  const dupsCount = contratosPayload.origens?.totalDuplicadosBitrix ?? 0;
   const origInfo = contratosPayload.protheusDisponivel
-    ? ` (Planilha: ${contratosPayload.origens?.totalPlanilha ?? '—'} · Protheus 90d: ${contratosPayload.origens?.totalProtheus90d ?? '—'})`
-    : ' da planilha';
+    ? ` (Bitrix: ${contratosPayload.origens?.totalBitrixUnicos ?? '—'} · Protheus 90d: ${contratosPayload.origens?.totalProtheus90d ?? '—'}${dupsCount ? ` · Duplicados Bitrix: ${dupsCount}` : ''})`
+    : '';
   document.getElementById('contratosResumoTabela').textContent =
     `Exibindo ${filtrados.length} de ${contratosPayload.contratos.length} contratos${origInfo}`;
 
@@ -2077,11 +2080,16 @@ function renderizarContratos() {
     const cardCell = item.bitrixUrl
       ? `<a href="${escaparHtml(item.bitrixUrl)}" target="_blank" rel="noopener" class="contract-card-link" title="${cardTitle}">${escaparHtml(item.id)} <i class="ph ph-arrow-square-out"></i></a>`
       : `<span class="contract-card-id">${escaparHtml(item.id)}</span>`;
-    const origemBadge = item.emPlanilha && item.noProtheus
-      ? '<div class="contract-origin-row"><span class="contract-origin-tag is-both" title="Presente na planilha e faturado no Protheus (90d)">Planilha + SD2</span></div>'
-      : (item.emPlanilha
-        ? '<div class="contract-origin-row"><span class="contract-origin-tag is-sheet">Planilha</span></div>'
-        : `<div class="contract-origin-row"><span class="contract-origin-tag is-protheus" title="Contrato faturado no Protheus SD2 nos últimos 90 dias">Protheus${item.ultimaEmissaoProtheus ? ` · ${formatarDataBr(item.ultimaEmissaoProtheus)}` : ''}</span></div>`);
+    const dupIds = Array.isArray(item.duplicadosBitrix) ? item.duplicadosBitrix : [];
+    const dupBadge = dupIds.length
+      ? `<span class="contract-dup-tag" title="Outros cards ativos no Bitrix com o mesmo nº de contrato: #${escaparHtml(dupIds.join(', #'))}">+${dupIds.length} ${dupIds.length === 1 ? 'card' : 'cards'}</span>`
+      : '';
+    const origemTag = item.noBitrix && item.noProtheus
+      ? '<span class="contract-origin-tag is-both" title="Ativo no Bitrix24 e faturado no Protheus (90d)">Bitrix + SD2</span>'
+      : (item.noBitrix
+        ? '<span class="contract-origin-tag is-bitrix" title="Ativo no Bitrix24">Bitrix</span>'
+        : `<span class="contract-origin-tag is-protheus" title="Contrato faturado no Protheus SD2 nos últimos 90 dias">Protheus${item.ultimaEmissaoProtheus ? ` · ${formatarDataBr(item.ultimaEmissaoProtheus)}` : ''}</span>`);
+    const origemBadge = `<div class="contract-origin-row">${origemTag}${dupBadge}</div>`;
 
     const etapaClass = item.assinaturaPendente ? 'stage-pending' : 'stage-active';
     const vigenciaTexto = (item.dataInicio || item.dataFim)
@@ -2090,12 +2098,15 @@ function renderizarContratos() {
     const extrasContrato = [
       item.contratoAssinado ? `Assinado: ${item.contratoAssinado}` : '',
       item.aditivoPdf ? 'Aditivo PDF' : '',
-      !item.emPlanilha && item.qtdNfsProtheus90d ? `${item.qtdNfsProtheus90d} NF(s) 90d` : ''
+      item.qtdNfsProtheus90d ? `${item.qtdNfsProtheus90d} NF(s) 90d` : ''
     ].filter(Boolean);
-    const tipoReajusteTexto = item.indiceReajuste || (item.emPlanilha ? 'Não informado' : '—');
+    const tipoReajusteTexto = item.indiceReajuste || '—';
     const naoPreveReajuste = /^n[aã]o\s+(prev[eê]|se\s+aplica)/i.test(tipoReajusteTexto);
-    const dataReajusteHtml = item.dataReajuste
-      ? `<span class="contract-reajuste-date">${escaparHtml(item.dataReajuste)}</span>`
+    const dataReajusteFmt = item.dataReajuste
+      ? (/^\d{4}-\d{2}-\d{2}/.test(item.dataReajuste) ? formatarDataBr(item.dataReajuste) : item.dataReajuste)
+      : '';
+    const dataReajusteHtml = dataReajusteFmt
+      ? `<span class="contract-reajuste-date">${escaparHtml(dataReajusteFmt)}</span>`
       : `<span class="contract-reajuste-muted">${naoPreveReajuste ? 'Não prevê' : '—'}</span>`;
 
     return `
@@ -2166,21 +2177,19 @@ async function carregarContratos(forcar = false) {
   botao.disabled = true;
 
   try {
-    const dados = await fetchRelatorioAutenticado('/api/contratos');
+    const dados = await fetchRelatorioAutenticado(`/api/contratos${forcar ? '?refresh=1' : ''}`);
 
     contratosPayload = dados;
     contratosCarregados = true;
 
-    const importadoTexto = dados.atualizacao?.importadoEm
-      ? new Date(dados.atualizacao.importadoEm).toLocaleString('pt-BR')
-      : 'sem data';
-    const refTexto = dados.atualizacao?.planilha
-      ? ` · ref. planilha ${formatarDataBr(dados.atualizacao.planilha)}`
+    const modoBitrix = dados.bitrixFonte === 'bitrix_live' ? 'Bitrix ao vivo' : 'Bitrix DW';
+    const sd2Data = dados.atualizacao?.protheusUltimaEmissao
+      ? ` · Protheus SD2 até ${formatarDataBr(dados.atualizacao.protheusUltimaEmissao)}`
       : '';
-    document.getElementById('contratosAtualizadoEm').textContent = `Base importada em: ${importadoTexto}${refTexto}`;
+    document.getElementById('contratosAtualizadoEm').textContent = `${modoBitrix}${sd2Data}`;
     registrarAtualizacaoTela('relatorios:contratos', {
       updatedAt: dados.geradoEm || Date.now(),
-      sourceInfo: `Planilha PGC-CONSOLIDADA (${importadoTexto})`,
+      sourceInfo: `${modoBitrix}${sd2Data}`,
       autoRefresh: true
     });
 
@@ -2242,7 +2251,7 @@ function exportarContratosCsv() {
   }
 
   const cabecalho = [
-    'Contrato', 'Origem', 'Cliente', 'Negocio', 'Unidade', 'Executivo',
+    'Contrato', 'Bitrix Deal ID', 'Duplicados Bitrix', 'Origem', 'Cliente', 'Negocio', 'Unidade', 'Executivo',
     'Etapa', 'Tipo Contrato', 'Contrato Assinado', 'Data Reajuste', 'Indice Reajuste', 'Aditivo PDF',
     'Equipamentos', 'Inicio', 'Fim', 'Faltam (dias)', 'Status Prazo', 'Ultima Emissao Protheus'
   ];
@@ -2250,7 +2259,9 @@ function exportarContratosCsv() {
   const escaparCsv = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const linhas = filtrados.map(item => [
     item.id,
-    item.emPlanilha && item.noProtheus ? 'Planilha + Protheus' : (item.emPlanilha ? 'Planilha' : 'Protheus (SD2)'),
+    item.bitrixDealId || '',
+    (item.duplicadosBitrix || []).join(', '),
+    item.noBitrix && item.noProtheus ? 'Bitrix + Protheus' : (item.noBitrix ? 'Bitrix' : 'Protheus (SD2)'),
     item.cliente,
     item.titulo,
     item.unidade,

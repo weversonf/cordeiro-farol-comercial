@@ -793,14 +793,14 @@
         <div id="relatorioContratos" style="display: none;">
           <div id="contratosLoading" class="reports-loading-state">
             <i class="ph ph-spinner-gap animate-spin"></i>
-            <span>Carregando contratos ativos da planilha...</span>
+            <span>Consultando Bitrix24 (ao vivo) e Protheus (SD2)...</span>
           </div>
 
           <div id="contratosErro" class="reports-error-state" style="display: none;"></div>
 
           <div id="contratosConteudo" style="display: none;">
             <div class="reports-source-bar">
-              <span><i class="ph ph-file-xls"></i> Planilha PGC-CONSOLIDADA + Protheus SD2 (contratos faturados nos últimos 90d)</span>
+              <span><i class="ph ph-plugs-connected"></i> Bitrix24 (Vendas · 5 etapas ativas) + Protheus SD2 (faturados nos últimos 90d)</span>
               <span id="contratosAtualizadoEm" class="reports-updated-at"></span>
             </div>
 
@@ -828,7 +828,7 @@
                 <small>Aguardando formalização ou assinatura</small>
               </article>
               <article class="report-kpi-card kpi-semdata">
-                <span>Sem data fim na planilha</span>
+                <span>Sem data fim</span>
                 <strong id="kpiContratosSemData">—</strong>
                 <small id="kpiContratosVencidosDetalhe">—</small>
               </article>
@@ -857,9 +857,11 @@
                 <i class="ph ph-database"></i>
                 <select id="filtroContratoOrigem" class="contracts-filter-select" aria-label="Filtrar por origem">
                   <option value="">Origem</option>
-                  <option value="planilha">Apenas Planilha</option>
+                  <option value="ambos">Bitrix + Protheus</option>
+                  <option value="bitrix">Apenas Bitrix</option>
                   <option value="protheus">Apenas Protheus (SD2 · 90d)</option>
-                  <option value="somente_protheus">Só Protheus (fora planilha)</option>
+                  <option value="somente_protheus">Só Protheus (sem card ativo Bitrix)</option>
+                  <option value="duplicados">Duplicados no Bitrix</option>
                 </select>
               </div>
 
@@ -942,7 +944,7 @@
               </div>
             </div>
 
-            <p class="reports-disclaimer"><i class="ph ph-info"></i> Painel unifica a planilha consolidada (<code>PGC-CONSOLIDADA</code>) com contratos faturados recentemente no Protheus (<code>stage_protheus.sd2010</code>, últimos 90 dias) e link direto para o respectivo card no Bitrix24 na coluna <strong>Contrato</strong>. Contratos exclusivos da <code>sd2010</code> não possuem vigência nem índice de reajuste cadastrados no DW, sendo exibidos sem data fim.</p>
+            <p class="reports-disclaimer"><i class="ph ph-info"></i> Painel 100% online integrando <strong>Bitrix24</strong> (5 etapas ativas de Vendas: Análise Jurídica, Elaborar Contrato, Enviar p/ Assinatura, Negócio Ganho e Em Atendimento) com <strong>Protheus</strong> (<code>stage_protheus.sd2010</code>, faturados nos últimos 90 dias). Cards com o mesmo nº de contrato no Bitrix são consolidados em 1 linha com alerta <code>+N card(s)</code>.</p>
           </div>
         </div>
 

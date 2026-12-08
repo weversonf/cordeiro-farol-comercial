@@ -2151,6 +2151,10 @@ body {
 }
 .contract-origin-row {
   margin-top: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
 }
 .contract-origin-tag {
   display: inline-block;
@@ -2164,13 +2168,24 @@ body {
   background: #e8f6ef;
   color: #1c6e4d;
 }
+.contract-origin-tag.is-bitrix,
 .contract-origin-tag.is-sheet {
-  background: #eef2f5;
-  color: #4f6275;
+  background: #e7f2fa;
+  color: #155b8a;
 }
 .contract-origin-tag.is-protheus {
   background: #fff4e5;
   color: #9a5b0c;
+}
+.contract-dup-tag {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 700;
+  background: #fdecec;
+  color: #b42318;
+  white-space: nowrap;
 }
 .contracts-table tbody tr.contract-month-divider {
   background: #eef5fb;
