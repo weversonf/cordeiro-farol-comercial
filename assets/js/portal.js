@@ -1783,12 +1783,30 @@ function preencherSelectMesContratos(contratos) {
     contagens.set(k, (contagens.get(k) || 0) + 1);
   }
   const chaves = [...contagens.keys()].sort((a, b) => compararMesesContrato(a, b, mesAtual));
-  select.innerHTML = '<option value="">Todos os meses</option>' + chaves.map(k => {
+  select.innerHTML = '<option value="">Mês</option>' + chaves.map(k => {
     const info = infoMesContrato(k, mesAtual);
     const prefix = k !== 'sem_data' && k < mesAtual ? 'Vencido · ' : '';
     return `<option value="${escaparHtml(k)}">${escaparHtml(`${prefix}${info.titulo} (${contagens.get(k)})`)}</option>`;
   }).join('');
   if (contagens.has(valorAtual)) select.value = valorAtual;
+}
+
+function atualizarEstadoVisualFiltrosContratos() {
+  const bar = document.querySelector('#relatorioContratos .contracts-filters-bar');
+  if (!bar) return;
+  let temFiltroAtivo = Boolean(document.getElementById('filtroContratoBusca')?.value.trim());
+  bar.querySelectorAll('.contract-filter-pill select').forEach(sel => {
+    const ativo = Boolean(sel.value);
+    sel.closest('.contract-filter-pill')?.classList.toggle('is-active', ativo);
+    if (ativo) temFiltroAtivo = true;
+  });
+  bar.querySelectorAll('.contract-toggle-chip input[type="checkbox"]').forEach(chk => {
+    chk.closest('.contract-toggle-chip')?.classList.toggle('is-checked', chk.checked);
+    if (chk.id === 'filtroOcultarSpot' && chk.checked) temFiltroAtivo = true;
+    if (chk.id === 'filtroAgruparMes' && !chk.checked) temFiltroAtivo = true;
+  });
+  if (contratosFiltroPrazo !== 'todos') temFiltroAtivo = true;
+  document.getElementById('btnLimparFiltrosContratos')?.classList.toggle('has-filters', temFiltroAtivo);
 }
 
 function obterContratosFiltrados(ignorarPrazo = false) {
@@ -1852,6 +1870,7 @@ function badgeFaltamContrato(item) {
 }
 
 function renderizarContratos() {
+  atualizarEstadoVisualFiltrosContratos();
   if (!contratosPayload) return;
 
   const baseSemPrazo = obterContratosFiltrados(true);
@@ -2085,10 +2104,10 @@ async function carregarContratos(forcar = false) {
       }
     }
 
-    preencherSelectFiltro('filtroContratoUnidade', dados.filtros?.unidades || [], 'Todas as unidades');
-    preencherSelectFiltro('filtroContratoConsultor', dados.filtros?.consultores || [], 'Todos os executivos');
-    preencherSelectFiltro('filtroContratoEtapa', dados.filtros?.etapas || [], 'Todas as etapas');
-    preencherSelectFiltro('filtroContratoTipo', dados.filtros?.tipos || [], 'Todos os tipos');
+    preencherSelectFiltro('filtroContratoUnidade', dados.filtros?.unidades || [], 'Unidade');
+    preencherSelectFiltro('filtroContratoConsultor', dados.filtros?.consultores || [], 'Executivo');
+    preencherSelectFiltro('filtroContratoEtapa', dados.filtros?.etapas || [], 'Etapa');
+    preencherSelectFiltro('filtroContratoTipo', dados.filtros?.tipos || [], 'Tipo');
     preencherSelectMesContratos(dados.contratos || []);
 
     renderizarContratos();

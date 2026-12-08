@@ -850,47 +850,70 @@
             <div class="contracts-filters-bar">
               <div class="contracts-search-box">
                 <i class="ph ph-magnifying-glass"></i>
-                <input type="text" id="filtroContratoBusca" placeholder="Buscar por cliente, título, equipamento ou nº card...">
+                <input type="text" id="filtroContratoBusca" placeholder="Buscar cliente, contrato, equip...">
               </div>
 
-              <select id="filtroContratoOrigem" class="contracts-filter-select" aria-label="Filtrar por origem">
-                <option value="">Todas as origens</option>
-                <option value="planilha">Apenas Planilha</option>
-                <option value="protheus">Apenas Protheus (SD2 · 90d)</option>
-                <option value="somente_protheus">Somente Protheus (fora da planilha)</option>
-              </select>
+              <div class="contract-filter-pill" title="Filtrar por origem dos dados">
+                <i class="ph ph-database"></i>
+                <select id="filtroContratoOrigem" class="contracts-filter-select" aria-label="Filtrar por origem">
+                  <option value="">Origem</option>
+                  <option value="planilha">Apenas Planilha</option>
+                  <option value="protheus">Apenas Protheus (SD2 · 90d)</option>
+                  <option value="somente_protheus">Só Protheus (fora planilha)</option>
+                </select>
+              </div>
 
-              <select id="filtroContratoUnidade" class="contracts-filter-select" aria-label="Filtrar por unidade">
-                <option value="">Todas as unidades</option>
-              </select>
+              <div class="contract-filter-pill" title="Filtrar por unidade">
+                <i class="ph ph-buildings"></i>
+                <select id="filtroContratoUnidade" class="contracts-filter-select" aria-label="Filtrar por unidade">
+                  <option value="">Unidade</option>
+                </select>
+              </div>
 
-              <select id="filtroContratoConsultor" class="contracts-filter-select" aria-label="Filtrar por consultor">
-                <option value="">Todos os executivos</option>
-              </select>
+              <div class="contract-filter-pill" title="Filtrar por executivo">
+                <i class="ph ph-user"></i>
+                <select id="filtroContratoConsultor" class="contracts-filter-select" aria-label="Filtrar por executivo">
+                  <option value="">Executivo</option>
+                </select>
+              </div>
 
-              <select id="filtroContratoEtapa" class="contracts-filter-select" aria-label="Filtrar por etapa">
-                <option value="">Todas as etapas</option>
-              </select>
+              <div class="contract-filter-pill" title="Filtrar por etapa">
+                <i class="ph ph-flag"></i>
+                <select id="filtroContratoEtapa" class="contracts-filter-select" aria-label="Filtrar por etapa">
+                  <option value="">Etapa</option>
+                </select>
+              </div>
 
-              <select id="filtroContratoTipo" class="contracts-filter-select" aria-label="Filtrar por tipo de contrato">
-                <option value="">Todos os tipos</option>
-              </select>
+              <div class="contract-filter-pill" title="Filtrar por tipo de contrato">
+                <i class="ph ph-tag"></i>
+                <select id="filtroContratoTipo" class="contracts-filter-select" aria-label="Filtrar por tipo de contrato">
+                  <option value="">Tipo</option>
+                </select>
+              </div>
 
-              <select id="filtroContratoMes" class="contracts-filter-select" aria-label="Filtrar por mês de vencimento">
-                <option value="">Todos os meses</option>
-              </select>
+              <div class="contract-filter-pill" title="Filtrar por mês de vencimento">
+                <i class="ph ph-calendar-blank"></i>
+                <select id="filtroContratoMes" class="contracts-filter-select" aria-label="Filtrar por mês de vencimento">
+                  <option value="">Mês</option>
+                </select>
+              </div>
 
-              <label class="contracts-toggle-spot" title="Separa a tabela por blocos de mês de vencimento">
+              <label class="contract-toggle-chip is-checked" title="Separar a tabela em blocos por mês de vencimento">
                 <input type="checkbox" id="filtroAgruparMes" checked>
-                <span>Separar por mês</span>
+                <i class="ph ph-rows"></i>
+                <span>Por mês</span>
               </label>
 
-              <label class="contracts-toggle-spot" title="Oculta serviços pontuais marcados como Contrato Spot para focar em contratos recorrentes">
+              <label class="contract-toggle-chip" title="Ocultar serviços pontuais marcados como Contrato Spot">
                 <input type="checkbox" id="filtroOcultarSpot">
-                <span>Ocultar Spot</span>
+                <i class="ph ph-eye-slash"></i>
+                <span>Sem Spot</span>
               </label>
 
-              <button type="button" id="btnLimparFiltrosContratos" class="btn-clear-filters">Limpar</button>
+              <button type="button" id="btnLimparFiltrosContratos" class="btn-clear-filters is-icon" title="Limpar todos os filtros" aria-label="Limpar filtros">
+                <i class="ph ph-x-circle"></i>
+                <span class="clear-label-mobile">Limpar</span>
+              </button>
             </div>
 
             <!-- Tabela Operacional -->
