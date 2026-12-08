@@ -1340,7 +1340,6 @@ function configurarControlesRelatorios() {
 
   [
     'filtroContratoBusca',
-    'filtroContratoSituacao',
     'filtroContratoUnidade',
     'filtroContratoConsultor',
     'filtroContratoEtapa',
@@ -1357,8 +1356,6 @@ function configurarControlesRelatorios() {
 
   document.getElementById('btnLimparFiltrosContratos').addEventListener('click', () => {
     document.getElementById('filtroContratoBusca').value = '';
-    const sitEl = document.getElementById('filtroContratoSituacao');
-    if (sitEl) sitEl.value = '';
     document.getElementById('filtroContratoUnidade').value = '';
     document.getElementById('filtroContratoConsultor').value = '';
     document.getElementById('filtroContratoEtapa').value = '';
@@ -1866,7 +1863,7 @@ function compararMesesContrato(aKey, bKey, mesAtual) {
 
 function infoMesContrato(mesKey, mesAtual) {
   if (mesKey === 'sem_data') {
-    return { titulo: 'Sem data fim', pillLabel: 'Preencher no Bitrix', pillClass: 'is-nodate' };
+    return { titulo: 'Sem data fim', pillLabel: 'Sem data na planilha', pillClass: 'is-nodate' };
   }
   const [ano, mes] = mesKey.split('-');
   const nomeMes = MESES_CONTRATO_PT[Number(mes) - 1] || mes;
@@ -1921,7 +1918,6 @@ function atualizarEstadoVisualFiltrosContratos() {
 function obterContratosFiltrados(ignorarPrazo = false) {
   const lista = contratosPayload?.contratos || [];
   const busca = document.getElementById('filtroContratoBusca').value.trim().toLowerCase();
-  const situacao = document.getElementById('filtroContratoSituacao')?.value || '';
   const unidade = document.getElementById('filtroContratoUnidade').value;
   const consultor = document.getElementById('filtroContratoConsultor').value;
   const etapa = document.getElementById('filtroContratoEtapa').value;
@@ -1930,11 +1926,7 @@ function obterContratosFiltrados(ignorarPrazo = false) {
   const ocultarSpot = document.getElementById('filtroOcultarSpot').checked;
 
   return lista.filter(item => {
-    if (situacao === 'sem_vigencia' && (item.dataInicio || item.dataFim)) return false;
-    if (situacao === 'com_vigencia' && !item.dataInicio && !item.dataFim) return false;
-    if (situacao === 'sem_reajuste' && (item.indiceReajuste || item.dataReajuste)) return false;
-    if (situacao === 'duplicados' && !(item.duplicadosBitrix && item.duplicadosBitrix.length)) return false;
-    if (ocultarSpot && item.tipoContrato === 'Contrato Spot') return false;
+    if (ocultarSpot && /\bspot\b/i.test(String(item.tipoContrato || ''))) return false;
     if (mes && chaveMesContrato(item) !== mes) return false;
     if (unidade) {
       const unidadesItem = String(item.unidade || '').split(',').map(u => u.trim());
@@ -2031,12 +2023,8 @@ function renderizarContratos() {
   document.getElementById('kpiContratosSemData').textContent = String(semDataCount);
   document.getElementById('kpiContratosVencidosDetalhe').textContent = `Vencidos (sem baixa/aditivo): ${vencidoCount}`;
 
-  const dupsCount = contratosPayload.origens?.totalDuplicadosBitrix ?? 0;
-  const cardsInfo = contratosPayload.origens?.totalBitrixCards
-    ? ` (${contratosPayload.origens.totalBitrixCards} cards no Bitrix${dupsCount ? ` · ${dupsCount} duplicados` : ''})`
-    : '';
   document.getElementById('contratosResumoTabela').textContent =
-    `Exibindo ${filtrados.length} de ${contratosPayload.contratos.length} contratos${cardsInfo}`;
+    `Exibindo ${filtrados.length} de ${contratosPayload.contratos.length} contratos`;
 
   const tbody = document.getElementById('tbodyContratos');
   if (!filtrados.length) {
@@ -2057,9 +2045,6 @@ function renderizarContratos() {
         const cmpMes = compararMesesContrato(chaveMesContrato(a), chaveMesContrato(b), mesAtual);
         if (cmpMes !== 0) return cmpMes;
         if (a.dataFim && b.dataFim && a.dataFim !== b.dataFim) return a.dataFim.localeCompare(b.dataFim);
-        if (a.ultimaEmissaoProtheus && b.ultimaEmissaoProtheus && a.ultimaEmissaoProtheus !== b.ultimaEmissaoProtheus) {
-          return b.ultimaEmissaoProtheus.localeCompare(a.ultimaEmissaoProtheus);
-        }
         return String(a.cliente || '').localeCompare(String(b.cliente || ''), 'pt-BR');
       })
     : filtrados;
@@ -2079,10 +2064,6 @@ function renderizarContratos() {
     const cardCell = item.bitrixUrl
       ? `<a href="${escaparHtml(item.bitrixUrl)}" target="_blank" rel="noopener" class="contract-card-link" title="${cardTitle}">${escaparHtml(item.id)} <i class="ph ph-arrow-square-out"></i></a>`
       : `<span class="contract-card-id">${escaparHtml(item.id)}</span>`;
-    const dupIds = Array.isArray(item.duplicadosBitrix) ? item.duplicadosBitrix : [];
-    const dupBadge = dupIds.length
-      ? `<div class="contract-origin-row"><span class="contract-dup-tag" title="Outros cards ativos no Bitrix com o mesmo nº de contrato: #${escaparHtml(dupIds.join(', #'))}">+${dupIds.length} ${dupIds.length === 1 ? 'card' : 'cards'}</span></div>`
-      : '';
 
     const etapaClass = item.assinaturaPendente ? 'stage-pending' : 'stage-active';
     const vigenciaTexto = (item.dataInicio || item.dataFim)
@@ -2103,7 +2084,7 @@ function renderizarContratos() {
 
     return `
       <tr>
-        <td class="contract-cell-card" data-label="Contrato">${cardCell}${dupBadge}</td>
+        <td class="contract-cell-card" data-label="Contrato">${cardCell}</td>
         <td class="contract-cell-main" data-label="Cliente / Negócio">
           <div class="contract-client">${escaparHtml(item.cliente)}</div>
           <div class="contract-title" title="${escaparHtml(item.titulo)}">${escaparHtml(item.titulo)}</div>
@@ -2174,44 +2155,23 @@ async function carregarContratos(forcar = false) {
     contratosPayload = dados;
     contratosCarregados = true;
 
-    const modoBitrix = dados.bitrixFonte === 'bitrix_live' ? 'Bitrix ao vivo' : 'Bitrix DW';
-    const modTexto = dados.atualizacao?.bitrix
-      ? ` · últ. alteração ${new Date(dados.atualizacao.bitrix).toLocaleString('pt-BR')}`
+    const importadoTexto = dados.atualizacao?.importadoEm
+      ? new Date(dados.atualizacao.importadoEm).toLocaleString('pt-BR')
+      : 'sem data';
+    const refTexto = dados.atualizacao?.planilha
+      ? ` · ref. planilha ${formatarDataBr(dados.atualizacao.planilha)}`
       : '';
-    document.getElementById('contratosAtualizadoEm').textContent = `${modoBitrix}${modTexto}`;
+    document.getElementById('contratosAtualizadoEm').textContent = `Base importada em: ${importadoTexto}${refTexto}`;
     registrarAtualizacaoTela('relatorios:contratos', {
       updatedAt: dados.geradoEm || Date.now(),
-      sourceInfo: `${modoBitrix}${modTexto}`,
+      sourceInfo: `Planilha PGC-CONSOLIDADA (${importadoTexto})`,
       autoRefresh: true
     });
 
     const syncAlert = document.getElementById('contratosSyncAlert');
     if (syncAlert) {
-      const syncMap = dados.camposNovosSincronizados || {};
-      const rotulosCampos = {
-        tipoContrato: 'Tipo de contrato (UF_CRM_1794938969189)',
-        vigenciaInicial: 'Vigência inicial (UF_CRM_1795008029033)',
-        vigenciaFinal: 'Vigência final (UF_CRM_1795008143114)',
-        contratoAssinado: 'Contrato assinado (UF_CRM_1795008280665)',
-        indiceReajuste: 'Índice de reajuste (UF_CRM_1795008431097)',
-        aditivoPdf: 'Aditivo PDF (UF_CRM_1795008010146)'
-      };
-      const pendentes = Object.entries(rotulosCampos)
-        .filter(([k]) => syncMap[k] === false)
-        .map(([, label]) => label);
-      if (pendentes.length) {
-        syncAlert.style.display = 'flex';
-        syncAlert.innerHTML = `
-          <i class="ph ph-warning"></i>
-          <div>
-            <strong>Campos novos do Bitrix ainda ausentes em <code>stage_bitrix.b_crm_deal_uf</code>:</strong>
-            ${escaparHtml(pendentes.join(', '))}.
-            <p>O painel está usando os campos legados de vigência e tipo de contrato como fallback até a TI incluir essas colunas na extração do DW.</p>
-          </div>`;
-      } else {
-        syncAlert.style.display = 'none';
-        syncAlert.innerHTML = '';
-      }
+      syncAlert.style.display = 'none';
+      syncAlert.innerHTML = '';
     }
 
     preencherSelectFiltro('filtroContratoUnidade', dados.filtros?.unidades || [], 'Unidade');
@@ -2223,7 +2183,7 @@ async function carregarContratos(forcar = false) {
     renderizarContratos();
     conteudo.style.display = 'block';
   } catch (ex) {
-    erro.innerHTML = `<i class="ph ph-warning-circle"></i><span>${escaparHtml(ex.message || 'Não foi possível carregar os contratos do Bitrix.')}</span>`;
+    erro.innerHTML = `<i class="ph ph-warning-circle"></i><span>${escaparHtml(ex.message || 'Não foi possível carregar os contratos da planilha.')}</span>`;
     erro.style.display = 'flex';
   } finally {
     carregando.style.display = 'none';
@@ -2243,8 +2203,8 @@ function exportarContratosCsv() {
   }
 
   const cabecalho = [
-    'Contrato', 'Bitrix Deal ID', 'Duplicados Bitrix', 'Cliente', 'Negocio', 'Unidade', 'Executivo',
-    'Etapa', 'Tipo Contrato', 'Contrato Assinado', 'Data Reajuste', 'Indice Reajuste', 'Aditivo PDF',
+    'Contrato', 'Bitrix Deal ID', 'Cliente', 'Negocio', 'Unidade', 'Executivo',
+    'Etapa', 'Tipo Contrato', 'Contrato Assinado', 'Data Reajuste', 'Indice Reajuste',
     'Equipamentos', 'Inicio', 'Fim', 'Faltam (dias)', 'Status Prazo'
   ];
 
@@ -2252,7 +2212,6 @@ function exportarContratosCsv() {
   const linhas = filtrados.map(item => [
     item.id,
     item.bitrixDealId || '',
-    (item.duplicadosBitrix || []).join(', '),
     item.cliente,
     item.titulo,
     item.unidade,
@@ -2262,7 +2221,6 @@ function exportarContratosCsv() {
     item.contratoAssinado || '',
     item.dataReajuste || '',
     item.indiceReajuste || '',
-    item.aditivoPdf ? 'Sim' : '',
     item.equipamentos,
     formatarDataBr(item.dataInicio),
     formatarDataBr(item.dataFim),
@@ -2275,7 +2233,7 @@ function exportarContratosCsv() {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `Contratos_Ativos_Bitrix_${new Date().toISOString().slice(0, 10)}.csv`;
+  link.download = `Contratos_Ativos_Planilha_${new Date().toISOString().slice(0, 10)}.csv`;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);

@@ -789,18 +789,18 @@
           </div>
         </div>
 
-        <!-- Relatório 2: Gestão de Contratos Ativos (Bitrix em tempo real) -->
+        <!-- Relatório 2: Gestão de Contratos Ativos (Planilha PGC-CONSOLIDADA) -->
         <div id="relatorioContratos" style="display: none;">
           <div id="contratosLoading" class="reports-loading-state">
             <i class="ph ph-spinner-gap animate-spin"></i>
-            <span>Consultando contratos ativos no Bitrix24...</span>
+            <span>Carregando contratos ativos da planilha...</span>
           </div>
 
           <div id="contratosErro" class="reports-error-state" style="display: none;"></div>
 
           <div id="contratosConteudo" style="display: none;">
             <div class="reports-source-bar">
-              <span><i class="ph ph-plugs-connected"></i> Bitrix24 · Funil Vendas (5 etapas ativas)</span>
+              <span><i class="ph ph-file-xls"></i> Planilha Gestão de Contratos · Aba PGC-CONSOLIDADA (Contratos em andamento)</span>
               <span id="contratosAtualizadoEm" class="reports-updated-at"></span>
             </div>
 
@@ -828,7 +828,7 @@
                 <small>Aguardando formalização ou assinatura</small>
               </article>
               <article class="report-kpi-card kpi-semdata">
-                <span>Sem data fim</span>
+                <span>Sem data fim na planilha</span>
                 <strong id="kpiContratosSemData">—</strong>
                 <small id="kpiContratosVencidosDetalhe">—</small>
               </article>
@@ -851,17 +851,6 @@
               <div class="contracts-search-box">
                 <i class="ph ph-magnifying-glass"></i>
                 <input type="text" id="filtroContratoBusca" placeholder="Buscar cliente, contrato, equip...">
-              </div>
-
-              <div class="contract-filter-pill" title="Filtrar pendências e duplicidades no Bitrix">
-                <i class="ph ph-funnel"></i>
-                <select id="filtroContratoSituacao" class="contracts-filter-select" aria-label="Filtrar por situação">
-                  <option value="">Situação</option>
-                  <option value="sem_vigencia">Sem vigência no Bitrix</option>
-                  <option value="com_vigencia">Com vigência no Bitrix</option>
-                  <option value="sem_reajuste">Sem reajuste no Bitrix</option>
-                  <option value="duplicados">Duplicados no Bitrix</option>
-                </select>
               </div>
 
               <div class="contract-filter-pill" title="Filtrar por unidade">
@@ -943,7 +932,7 @@
               </div>
             </div>
 
-            <p class="reports-disclaimer"><i class="ph ph-info"></i> Painel 100% alimentado pelo <strong>Bitrix24</strong> (5 etapas ativas de Vendas: Análise Jurídica, Elaborar Contrato, Enviar p/ Assinatura, Negócio Ganho e Em Atendimento). Cards com o mesmo nº de contrato são consolidados em 1 linha com alerta <code>+N card(s)</code>.</p>
+            <p class="reports-disclaimer"><i class="ph ph-info"></i> Painel baseado exclusivamente na planilha consolidada (<code>PGC-CONSOLIDADA</code>) com link direto para o respectivo card no Bitrix24 na coluna <strong>Contrato</strong> (contratos pendentes de vínculo permanecem sem link até definição do ID).</p>
           </div>
         </div>
 
