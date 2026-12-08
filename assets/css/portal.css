@@ -1959,6 +1959,56 @@ body {
   background: #fff4e5;
   color: #9a5b0c;
 }
+.contracts-table tbody tr.contract-month-divider {
+  background: #eef5fb;
+  cursor: default;
+}
+.contracts-table tbody tr.contract-month-divider:hover {
+  background: #eef5fb;
+}
+.contracts-table tbody tr.contract-month-divider td {
+  padding: 8px 12px;
+  border-top: 2px solid #cfe0ee;
+  border-bottom: 1px solid #d7e4ef;
+  text-align: left !important;
+}
+.contract-month-divider-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.contract-month-divider-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: #123e60;
+}
+.contract-month-divider-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #46617a;
+}
+.contract-month-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.contract-month-pill.is-current { background: #dbeafe; color: #1d4ed8; }
+.contract-month-pill.is-upcoming { background: #e8f6ef; color: #1c6e4d; }
+.contract-month-pill.is-expired { background: #fdecec; color: #b42318; }
+.contract-month-pill.is-nodate { background: #e6ecf2; color: #4f6275; }
 .contract-cell-reajuste-tipo {
   font-size: 11px;
   line-height: 1.35;
@@ -2287,6 +2337,18 @@ body {
     color: #6b7d90;
     text-align: left;
     flex-shrink: 0;
+  }
+  .contracts-table tbody tr.contract-month-divider {
+    background: #e8f1f8;
+    border-color: #c7dbea;
+    padding: 9px 12px;
+  }
+  .contracts-table tbody tr.contract-month-divider td {
+    display: block;
+    width: 100%;
+    border-bottom: 0;
+    border-top: 0;
+    padding: 0;
   }
   .contracts-table tbody td.contract-cell-card {
     order: 1;

@@ -1345,6 +1345,8 @@ function configurarControlesRelatorios() {
     'filtroContratoConsultor',
     'filtroContratoEtapa',
     'filtroContratoTipo',
+    'filtroContratoMes',
+    'filtroAgruparMes',
     'filtroOcultarSpot'
   ].forEach(id => {
     const el = document.getElementById(id);
@@ -1361,6 +1363,10 @@ function configurarControlesRelatorios() {
     document.getElementById('filtroContratoConsultor').value = '';
     document.getElementById('filtroContratoEtapa').value = '';
     document.getElementById('filtroContratoTipo').value = '';
+    const mesEl = document.getElementById('filtroContratoMes');
+    if (mesEl) mesEl.value = '';
+    const agruparEl = document.getElementById('filtroAgruparMes');
+    if (agruparEl) agruparEl.checked = true;
     document.getElementById('filtroOcultarSpot').checked = false;
     contratosFiltroPrazo = 'todos';
     document.querySelectorAll('#contratosSemaforoBar .semaphore-pill').forEach(p => {
@@ -1721,6 +1727,70 @@ function preencherSelectFiltro(selectId, opcoes, rotuloPadrao) {
   if (opcoes.includes(valorAtual)) select.value = valorAtual;
 }
 
+const MESES_CONTRATO_PT = [
+  'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+  'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
+];
+
+function obterMesAtualBrIso() {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Fortaleza',
+    year: 'numeric',
+    month: '2-digit'
+  }).format(new Date()).slice(0, 7);
+}
+
+function chaveMesContrato(item) {
+  const df = String(item?.dataFim || '').trim();
+  return /^\d{4}-\d{2}/.test(df) ? df.slice(0, 7) : 'sem_data';
+}
+
+function compararMesesContrato(aKey, bKey, mesAtual) {
+  if (aKey === bKey) return 0;
+  if (aKey === 'sem_data') return 1;
+  if (bKey === 'sem_data') return -1;
+  const aFuturo = aKey >= mesAtual;
+  const bFuturo = bKey >= mesAtual;
+  if (aFuturo !== bFuturo) return aFuturo ? -1 : 1;
+  // Meses atuais/futuros em ordem cronológica; vencidos mais recentes primeiro
+  return aFuturo ? aKey.localeCompare(bKey) : bKey.localeCompare(aKey);
+}
+
+function infoMesContrato(mesKey, mesAtual) {
+  if (mesKey === 'sem_data') {
+    return { titulo: 'Sem data fim', pillLabel: 'Protheus / A definir', pillClass: 'is-nodate' };
+  }
+  const [ano, mes] = mesKey.split('-');
+  const nomeMes = MESES_CONTRATO_PT[Number(mes) - 1] || mes;
+  const titulo = `${nomeMes} / ${ano}`;
+  if (mesKey < mesAtual) {
+    return { titulo, pillLabel: 'Vencido', pillClass: 'is-expired' };
+  }
+  if (mesKey === mesAtual) {
+    return { titulo, pillLabel: 'Mês atual', pillClass: 'is-current' };
+  }
+  return { titulo, pillLabel: 'A vencer', pillClass: 'is-upcoming' };
+}
+
+function preencherSelectMesContratos(contratos) {
+  const select = document.getElementById('filtroContratoMes');
+  if (!select) return;
+  const valorAtual = select.value;
+  const mesAtual = obterMesAtualBrIso();
+  const contagens = new Map();
+  for (const item of contratos || []) {
+    const k = chaveMesContrato(item);
+    contagens.set(k, (contagens.get(k) || 0) + 1);
+  }
+  const chaves = [...contagens.keys()].sort((a, b) => compararMesesContrato(a, b, mesAtual));
+  select.innerHTML = '<option value="">Todos os meses</option>' + chaves.map(k => {
+    const info = infoMesContrato(k, mesAtual);
+    const prefix = k !== 'sem_data' && k < mesAtual ? 'Vencido · ' : '';
+    return `<option value="${escaparHtml(k)}">${escaparHtml(`${prefix}${info.titulo} (${contagens.get(k)})`)}</option>`;
+  }).join('');
+  if (contagens.has(valorAtual)) select.value = valorAtual;
+}
+
 function obterContratosFiltrados(ignorarPrazo = false) {
   const lista = contratosPayload?.contratos || [];
   const busca = document.getElementById('filtroContratoBusca').value.trim().toLowerCase();
@@ -1729,6 +1799,7 @@ function obterContratosFiltrados(ignorarPrazo = false) {
   const consultor = document.getElementById('filtroContratoConsultor').value;
   const etapa = document.getElementById('filtroContratoEtapa').value;
   const tipo = document.getElementById('filtroContratoTipo').value;
+  const mes = document.getElementById('filtroContratoMes')?.value || '';
   const ocultarSpot = document.getElementById('filtroOcultarSpot').checked;
 
   return lista.filter(item => {
@@ -1736,6 +1807,7 @@ function obterContratosFiltrados(ignorarPrazo = false) {
     if (origem === 'protheus' && !item.noProtheus) return false;
     if (origem === 'somente_protheus' && (item.emPlanilha || !item.noProtheus)) return false;
     if (ocultarSpot && item.tipoContrato === 'Contrato Spot') return false;
+    if (mes && chaveMesContrato(item) !== mes) return false;
     if (unidade) {
       const unidadesItem = String(item.unidade || '').split(',').map(u => u.trim());
       if (!unidadesItem.includes(unidade)) return false;
@@ -1842,7 +1914,35 @@ function renderizarContratos() {
     return;
   }
 
-  tbody.innerHTML = filtrados.map(item => {
+  const agruparPorMes = document.getElementById('filtroAgruparMes')?.checked !== false;
+  const hintEl = document.getElementById('contratosHintTabela');
+  if (hintEl) {
+    hintEl.textContent = agruparPorMes
+      ? 'Separado por mês de vencimento (atuais/a vencer primeiro)'
+      : 'Ordenado por urgência de renovação (0–180 dias primeiro)';
+  }
+  const mesAtual = obterMesAtualBrIso();
+  const listaRender = agruparPorMes
+    ? [...filtrados].sort((a, b) => {
+        const cmpMes = compararMesesContrato(chaveMesContrato(a), chaveMesContrato(b), mesAtual);
+        if (cmpMes !== 0) return cmpMes;
+        if (a.dataFim && b.dataFim && a.dataFim !== b.dataFim) return a.dataFim.localeCompare(b.dataFim);
+        if (a.ultimaEmissaoProtheus && b.ultimaEmissaoProtheus && a.ultimaEmissaoProtheus !== b.ultimaEmissaoProtheus) {
+          return b.ultimaEmissaoProtheus.localeCompare(a.ultimaEmissaoProtheus);
+        }
+        return String(a.cliente || '').localeCompare(String(b.cliente || ''), 'pt-BR');
+      })
+    : filtrados;
+
+  const contagensMes = new Map();
+  if (agruparPorMes) {
+    for (const item of listaRender) {
+      const k = chaveMesContrato(item);
+      contagensMes.set(k, (contagensMes.get(k) || 0) + 1);
+    }
+  }
+
+  const renderContratoRow = item => {
     const cardTitle = item.bitrixDealId
       ? `Abrir card #${escaparHtml(item.bitrixDealId)} no Bitrix24`
       : 'Abrir card no Bitrix24';
@@ -1892,7 +1992,36 @@ function renderizarContratos() {
         <td data-label="Tipo do Reajuste" class="contract-cell-reajuste-tipo" title="${escaparHtml(tipoReajusteTexto)}">${escaparHtml(tipoReajusteTexto)}</td>
       </tr>
     `;
-  }).join('');
+  };
+
+  let ultimoMesKey = null;
+  const htmlRows = [];
+  for (const item of listaRender) {
+    if (agruparPorMes) {
+      const mesKey = chaveMesContrato(item);
+      if (mesKey !== ultimoMesKey) {
+        ultimoMesKey = mesKey;
+        const info = infoMesContrato(mesKey, mesAtual);
+        const qtd = contagensMes.get(mesKey) || 0;
+        htmlRows.push(`
+          <tr class="contract-month-divider">
+            <td colspan="8">
+              <div class="contract-month-divider-inner">
+                <span class="contract-month-divider-title">
+                  <i class="ph ph-calendar-blank"></i>
+                  <span>${escaparHtml(info.titulo)}</span>
+                  <span class="contract-month-pill ${info.pillClass}">${escaparHtml(info.pillLabel)}</span>
+                </span>
+                <span class="contract-month-divider-meta">${qtd} ${qtd === 1 ? 'contrato' : 'contratos'}</span>
+              </div>
+            </td>
+          </tr>
+        `);
+      }
+    }
+    htmlRows.push(renderContratoRow(item));
+  }
+  tbody.innerHTML = htmlRows.join('');
 }
 
 async function carregarContratos(forcar = false) {
@@ -1960,6 +2089,7 @@ async function carregarContratos(forcar = false) {
     preencherSelectFiltro('filtroContratoConsultor', dados.filtros?.consultores || [], 'Todos os executivos');
     preencherSelectFiltro('filtroContratoEtapa', dados.filtros?.etapas || [], 'Todas as etapas');
     preencherSelectFiltro('filtroContratoTipo', dados.filtros?.tipos || [], 'Todos os tipos');
+    preencherSelectMesContratos(dados.contratos || []);
 
     renderizarContratos();
     conteudo.style.display = 'block';

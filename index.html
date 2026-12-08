@@ -876,6 +876,15 @@
                 <option value="">Todos os tipos</option>
               </select>
 
+              <select id="filtroContratoMes" class="contracts-filter-select" aria-label="Filtrar por mês de vencimento">
+                <option value="">Todos os meses</option>
+              </select>
+
+              <label class="contracts-toggle-spot" title="Separa a tabela por blocos de mês de vencimento">
+                <input type="checkbox" id="filtroAgruparMes" checked>
+                <span>Separar por mês</span>
+              </label>
+
               <label class="contracts-toggle-spot" title="Oculta serviços pontuais marcados como Contrato Spot para focar em contratos recorrentes">
                 <input type="checkbox" id="filtroOcultarSpot">
                 <span>Ocultar Spot</span>
@@ -888,7 +897,7 @@
             <div class="contracts-table-card">
               <div class="contracts-table-meta">
                 <span id="contratosResumoTabela">Exibindo 0 registros</span>
-                <span class="contracts-table-hint">Ordenado por urgência de renovação (0–180 dias primeiro)</span>
+                <span id="contratosHintTabela" class="contracts-table-hint">Separado por mês de vencimento</span>
               </div>
 
               <div class="contracts-table-scroll">
