@@ -1852,8 +1852,8 @@ function chaveMesContrato(item) {
 
 function grupoMesPesoContrato(mesKey, mesAtual) {
   if (mesKey === 'sem_data') return 3;
-  if (mesKey > mesAtual) return 0; // 1º A vencer
-  if (mesKey === mesAtual) return 1; // 2º Mês atual
+  if (mesKey === mesAtual) return 0; // 1º Mês atual
+  if (mesKey > mesAtual) return 1; // 2º A vencer
   return 2; // 3º Meses passados
 }
 
@@ -1863,7 +1863,7 @@ function compararMesesContrato(aKey, bKey, mesAtual) {
   const gB = grupoMesPesoContrato(bKey, mesAtual);
   if (gA !== gB) return gA - gB;
   // A vencer em ordem cronológica (próximo primeiro); vencidos mais recentes primeiro
-  return gA === 0 ? aKey.localeCompare(bKey) : bKey.localeCompare(aKey);
+  return gA === 1 ? aKey.localeCompare(bKey) : bKey.localeCompare(aKey);
 }
 
 function infoMesContrato(mesKey, mesAtual) {
@@ -2041,7 +2041,7 @@ function renderizarContratos() {
   const hintEl = document.getElementById('contratosHintTabela');
   if (hintEl) {
     hintEl.textContent = agruparPorMes
-      ? 'Separado por mês de vencimento (a vencer, mês atual e vencidos)'
+      ? 'Separado por mês de vencimento (mês atual, a vencer e vencidos)'
       : 'Ordenado por urgência de renovação (0–180 dias primeiro)';
   }
   const mesAtual = obterMesAtualBrIso();
