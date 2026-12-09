@@ -21,7 +21,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
   
   <!-- Estilos Principais -->
-  <link rel="stylesheet" href="/assets/css/portal.css?v=20261207a">
+  <link rel="stylesheet" href="/assets/css/portal.css?v=20261209a">
 
   <!-- Pre-paint anti-flicker: resolve sessão e evita flash do login ou da home -->
   <style id="farolBootStyle">
@@ -166,6 +166,10 @@
               <a href="/relatorios/faturamento" class="nav-dropdown-item" data-launcher-report="faturamento" role="menuitem">
                 <i class="ph ph-receipt"></i>
                 <span>Prévia de Faturamento (SD2)</span>
+              </a>
+              <a href="/relatorios/backoffice" class="nav-dropdown-item" data-launcher-report="backoffice" role="menuitem">
+                <i class="ph ph-stack"></i>
+                <span>Backoffice · Propostas &amp; AS</span>
               </a>
             </div>
           </div>
@@ -344,6 +348,12 @@
                   <li>
                     <a href="/relatorios/faturamento" class="launcher-report-link" data-launcher-report="faturamento">
                       <span class="launcher-report-label"><i class="ph ph-receipt"></i> Prévia de Faturamento (SD2)</span>
+                      <i class="ph ph-arrow-right launcher-report-arrow" aria-hidden="true"></i>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="/relatorios/backoffice" class="launcher-report-link" data-launcher-report="backoffice">
+                      <span class="launcher-report-label"><i class="ph ph-stack"></i> Backoffice · Propostas &amp; AS</span>
                       <i class="ph ph-arrow-right launcher-report-arrow" aria-hidden="true"></i>
                     </a>
                   </li>
@@ -606,6 +616,11 @@
               <button type="button" id="btnExportarInadimplenciaXlsx" class="btn-secondary-reports"><i class="ph ph-microsoft-excel-logo"></i> Exportar Excel (.xlsx)</button>
               <button type="button" id="btnAtualizarInadimplencia" class="btn-refresh-reports"><i class="ph ph-arrows-clockwise"></i> Atualizar</button>
             </div>
+
+            <div id="acoesBackoffice" class="reports-actions" style="display: none;">
+              <button type="button" id="btnExportarBackofficeXlsx" class="btn-secondary-reports"><i class="ph ph-microsoft-excel-logo"></i> Exportar fila (.xlsx)</button>
+              <button type="button" id="btnAtualizarBackoffice" class="btn-refresh-reports"><i class="ph ph-arrows-clockwise"></i> Atualizar</button>
+            </div>
           </div>
         </div>
 
@@ -721,6 +736,32 @@
                   <div class="report-direct-btns">
                     <button type="button" class="btn-report-share" data-copy-report-url="/relatorios/faturamento" title="Copiar link direto"><i class="ph ph-copy"></i> Copiar</button>
                     <a href="/relatorios/faturamento" target="_blank" rel="noopener noreferrer" class="btn-report-share" title="Abrir em nova guia"><i class="ph ph-arrow-square-out"></i></a>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <article class="report-option-card is-featured" data-report="backoffice">
+              <div class="report-option-top">
+                <div class="report-option-icon icon-backoffice"><i class="ph ph-stack"></i></div>
+                <span class="report-source-pill is-live">Bitrix + Protheus + NPS · AS</span>
+              </div>
+              <h3>Backoffice · Propostas &amp; AS</h3>
+              <p>Mesa de triagem de propostas do Bitrix com Raio-X (SE1 vencido, NPS, S&amp;OP) e controle pós-ganho de Contrato, Protheus e AS uMov.me.</p>
+              <ul class="report-option-meta">
+                <li><i class="ph ph-check"></i> Fila priorizada + Tarefas #5317</li>
+                <li><i class="ph ph-check"></i> Pós-fechamento, AS (2d úteis) e Eficiência ADM</li>
+              </ul>
+              <div class="report-card-actions">
+                <a href="/relatorios/backoffice" class="btn-open-report is-primary" data-report-trigger="backoffice">
+                  <span>Abrir Central Backoffice</span>
+                  <i class="ph ph-arrow-right"></i>
+                </a>
+                <div class="report-direct-link-bar">
+                  <span class="report-direct-url">/relatorios/backoffice</span>
+                  <div class="report-direct-btns">
+                    <button type="button" class="btn-report-share" data-copy-report-url="/relatorios/backoffice" title="Copiar link direto"><i class="ph ph-copy"></i> Copiar</button>
+                    <a href="/relatorios/backoffice" target="_blank" rel="noopener noreferrer" class="btn-report-share" title="Abrir em nova guia"><i class="ph ph-arrow-square-out"></i></a>
                   </div>
                 </div>
               </div>
@@ -2576,7 +2617,214 @@
             </div>
           </div>
         </div>
+
+        <!-- Relatório 6: Backoffice (Propostas, Raio-X & AS uMov.me) -->
+        <div id="relatorioBackoffice" style="display: none;">
+          <div id="backofficeLoading" class="reports-loading-state">
+            <i class="ph ph-spinner-gap animate-spin"></i>
+            <span>Cruzando Bitrix24, Protheus (SE1/SD2/Medições), Pesquisa NPS e Controle Backoffice...</span>
+          </div>
+
+          <div id="backofficeErro" class="reports-error-state" style="display: none;"></div>
+
+          <div id="backofficeConteudo" style="display: none;">
+            <div id="backofficePersistenciaBanner" class="report-status-banner is-warning" style="display: none; margin-bottom: 14px;"></div>
+
+            <div class="reports-source-bar">
+              <span><i class="ph ph-kanban"></i> Bitrix24 · Cards &amp; Tarefas (#5317)</span>
+              <span><i class="ph ph-bank"></i> Protheus SE1010 · Inadimplência</span>
+              <span><i class="ph ph-receipt"></i> Protheus SD2 · 12 meses &amp; Medições</span>
+              <span><i class="ph ph-smiley"></i> Pesquisa NPS · Última Nota</span>
+              <span id="backofficeAtualizadoEm" class="reports-updated-at"></span>
+            </div>
+
+            <div class="bo-subtabs" role="tablist">
+              <button type="button" class="bo-subtab active" data-bo-tab="fila" role="tab" aria-selected="true">
+                <i class="ph ph-list-checks"></i>
+                <span>Fila de Propostas (Bitrix + Raio-X)</span>
+                <span class="bo-subtab-count" id="boCountTabFila">0</span>
+              </button>
+              <button type="button" class="bo-subtab" data-bo-tab="pos" role="tab" aria-selected="false">
+                <i class="ph ph-file-text"></i>
+                <span>Pós-Fechamento, Contratos &amp; AS</span>
+                <span class="bo-subtab-count" id="boCountTabPos">0</span>
+              </button>
+              <button type="button" class="bo-subtab" data-bo-tab="eficiencia" role="tab" aria-selected="false">
+                <i class="ph ph-gauge"></i>
+                <span>Gargalos &amp; Eficiência ADM</span>
+              </button>
+            </div>
+
+            <!-- Sub-aba 1: Fila de Propostas -->
+            <div id="boPaneFila">
+              <div class="report-kpi-grid">
+                <div class="report-kpi-card">
+                  <span>Propostas na Fila</span>
+                  <strong id="boKpiFilaTotal">0</strong>
+                  <small id="boKpiFilaValor">Valor estimado: R$ 0</small>
+                </div>
+                <div class="report-kpi-card">
+                  <span>Parado &gt; 48h sem atualização</span>
+                  <strong id="boKpiParado48h">0</strong>
+                  <small>Cards sem movimentação na fila</small>
+                </div>
+                <div class="report-kpi-card">
+                  <span>Alertas Protheus / NPS</span>
+                  <strong id="boKpiAlertas">0</strong>
+                  <small>Título vencido ou cliente Detrator</small>
+                </div>
+                <div class="report-kpi-card">
+                  <span>Sem Data/Valor para S&amp;OP</span>
+                  <strong id="boKpiSopIncompleto">0</strong>
+                  <small>Cards incompletos do executivo</small>
+                </div>
+              </div>
+
+              <div class="bo-filters-bar">
+                <div class="bo-search-wrap">
+                  <i class="ph ph-magnifying-glass"></i>
+                  <input type="search" id="boSearchInput" placeholder="Buscar por nº card, empresa, CNPJ, equipamento ou executivo...">
+                </div>
+                <select id="boFilterExec" class="bo-filter-select" aria-label="Filtrar por executivo"></select>
+                <select id="boFilterUnit" class="bo-filter-select" aria-label="Filtrar por unidade"></select>
+                <select id="boFilterStatus" class="bo-filter-select" aria-label="Filtrar por triagem backoffice">
+                  <option value="">Todos Status Backoffice</option>
+                  <option value="Na fila">Na fila</option>
+                  <option value="Em orçamento / minuta">Em orçamento / minuta</option>
+                  <option value="Aguardando Executivo">Aguardando Executivo</option>
+                  <option value="Aguardando Financeiro">Aguardando Financeiro</option>
+                  <option value="Pronta p/ envio">Pronta p/ envio</option>
+                  <option value="Concluída">Concluída</option>
+                </select>
+              </div>
+
+              <div class="bo-quick-pills" id="boQuickPills">
+                <button type="button" class="bo-pill active" data-bo-pill="all">Todas</button>
+                <button type="button" class="bo-pill" data-bo-pill="karine"><i class="ph ph-user-check"></i> Com tarefa p/ Karine (#5317)</button>
+                <button type="button" class="bo-pill" data-bo-pill="parado"><i class="ph ph-fire"></i> Parado &gt; 48h sem atualização</button>
+                <button type="button" class="bo-pill" data-bo-pill="protheus"><i class="ph ph-bank"></i> Alerta Protheus (Vencido)</button>
+                <button type="button" class="bo-pill" data-bo-pill="nps"><i class="ph ph-smiley-sad"></i> NPS Detrator</button>
+                <button type="button" class="bo-pill" data-bo-pill="sop"><i class="ph ph-calendar-x"></i> Sem Data/Valor para S&amp;OP</button>
+              </div>
+
+              <div class="report-panel wide" style="padding: 0; overflow: hidden;">
+                <div class="table-responsive">
+                  <table class="contracts-table bo-table">
+                    <thead>
+                      <tr>
+                        <th>Card Bitrix &amp; Cliente</th>
+                        <th>Executivo / Etapa Bitrix</th>
+                        <th>Tempo parado sem atualização</th>
+                        <th>Sinais Cruzados (Protheus · NPS · S&amp;OP)</th>
+                        <th>Triagem Backoffice</th>
+                        <th>Ações</th>
+                      </tr>
+                    </thead>
+                    <tbody id="boFilaTbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- Sub-aba 2: Pós-Fechamento, Contratos & AS (uMov.me) -->
+            <div id="boPanePos" style="display: none;">
+              <div class="report-kpi-grid">
+                <div class="report-kpi-card">
+                  <span>Contratos em Pós-Fechamento</span>
+                  <strong id="boPosKpiTotal">0</strong>
+                  <small>Etapas Contrato, Assinatura e Ganho</small>
+                </div>
+                <div class="report-kpi-card">
+                  <span>Pendentes de AS (uMov.me)</span>
+                  <strong id="boPosKpiSemAs">0</strong>
+                  <small>Cards sem nº de AS ou data registrada</small>
+                </div>
+                <div class="report-kpi-card">
+                  <span>SLA &gt; 2 dias úteis</span>
+                  <strong id="boPosKpiSla">0</strong>
+                  <small>Sem Protheus ou AS após 48h úteis do Ganho</small>
+                </div>
+                <div class="report-kpi-card">
+                  <span>Eficiência ADM Estimada</span>
+                  <strong id="boPosKpiEficiencia">0%</strong>
+                  <small>Média dos 5 marcos pós-ganho</small>
+                </div>
+              </div>
+
+              <div class="bo-filters-bar">
+                <div class="bo-search-wrap">
+                  <i class="ph ph-magnifying-glass"></i>
+                  <input type="search" id="boPosSearchInput" placeholder="Buscar por nº card, cliente, contrato Protheus ou nº AS...">
+                </div>
+                <select id="boPosFilterPendencia" class="bo-filter-select" aria-label="Filtrar pendência pós-ganho">
+                  <option value="">Todos os cards pós-ganho</option>
+                  <option value="sem_as">Sem AS uMov.me</option>
+                  <option value="sem_protheus">Sem Contrato Protheus</option>
+                  <option value="sem_folha">Sem Folha de Rosto</option>
+                  <option value="sem_assinatura">Sem Contrato Assinado</option>
+                  <option value="atraso_origem">Com Atraso de Origem (Início &lt; Ganho)</option>
+                </select>
+              </div>
+
+              <div class="report-panel wide" style="padding: 0; overflow: hidden;">
+                <div class="table-responsive">
+                  <table class="contracts-table bo-table">
+                    <thead>
+                      <tr>
+                        <th>Card Bitrix &amp; Cliente</th>
+                        <th>Etapa &amp; Ganho / Início Previsto</th>
+                        <th>1. Assinatura &amp; 2. Folha Rosto</th>
+                        <th>3. Contrato Protheus (2d)</th>
+                        <th>4. AS uMov.me (2d)</th>
+                        <th>5. Atestado</th>
+                        <th>Ações</th>
+                      </tr>
+                    </thead>
+                    <tbody id="boPosTbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- Sub-aba 3: Gargalos & Eficiência ADM -->
+            <div id="boPaneEficiencia" style="display: none;">
+              <div class="reports-grid">
+                <article class="report-panel">
+                  <div class="report-panel-header">
+                    <h3>Termômetro dos 5 Marcos (Eficiência ADM)</h3>
+                    <span class="report-panel-tag">Peso 40% da Premiação</span>
+                  </div>
+                  <div id="boMarcosStats"></div>
+                </article>
+
+                <article class="report-panel">
+                  <div class="report-panel-header">
+                    <h3>Pendências de Preenchimento na Fila</h3>
+                    <span class="report-panel-tag">Devoluções evitáveis ao Executivo</span>
+                  </div>
+                  <div id="boGargalosStats"></div>
+                </article>
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
+
+      <!-- Drawer lateral Raio-X 360º do Backoffice -->
+      <div id="boDrawerBackdrop" class="bo-drawer-backdrop" role="dialog" aria-modal="true" aria-labelledby="boDrawerTitle">
+        <aside class="bo-drawer-panel">
+          <div class="bo-drawer-header">
+            <div>
+              <div id="boDrawerEyebrow" class="bo-drawer-eyebrow">Card Bitrix · Raio-X 360º</div>
+              <h3 id="boDrawerTitle">Carregando...</h3>
+            </div>
+            <button type="button" id="boBtnCloseDrawer" class="bo-drawer-close" aria-label="Fechar painel lateral">
+              <i class="ph ph-x"></i>
+            </button>
+          </div>
+          <div id="boDrawerBody" class="bo-drawer-body"></div>
+        </aside>
+      </div>
 
       <!-- ==================================================================
            VISÃO: PAINEL EXECUTIVOS (RAIZ /painel-executivos)
@@ -3073,6 +3321,10 @@
                   <span>Prévia de Faturamento (SD2)</span>
                 </label>
                 <label class="perm-report-item">
+                  <input type="checkbox" name="novoRelatorioItem" value="backoffice">
+                  <span>Backoffice · Propostas &amp; AS</span>
+                </label>
+                <label class="perm-report-item">
                   <input type="checkbox" name="novoRelatorioItem" value="executivos" checked>
                   <span>Painel Executivos</span>
                 </label>
@@ -3255,6 +3507,10 @@
                   <span>Prévia de Faturamento (SD2)</span>
                 </label>
                 <label class="perm-report-item">
+                  <input type="checkbox" name="editRelatorioItem" value="backoffice">
+                  <span>Backoffice · Propostas &amp; AS</span>
+                </label>
+                <label class="perm-report-item">
                   <input type="checkbox" name="editRelatorioItem" value="executivos">
                   <span>Painel Executivos</span>
                 </label>
@@ -3304,8 +3560,9 @@
   <div id="toastContainer" class="toast-container"></div>
 
   <!-- Script Principal -->
-  <script src="/assets/js/portal.js?v=20261204a"></script>
+  <script src="/assets/js/portal.js?v=20261209a"></script>
   <script src="/assets/js/reports-extra.js?v=20261207e"></script>
+  <script src="/assets/js/backoffice.js?v=20261209a"></script>
   <script src="/assets/js/executivos.js?v=20261203b"></script>
   <script src="/assets/js/ranking.js?v=20261203b"></script>
 </body>

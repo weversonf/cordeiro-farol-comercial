@@ -10,6 +10,7 @@ import faturamentoSd2Handler from './api/faturamento-sd2.js';
 import inadimplenciaHandler from './api/inadimplencia.js';
 import executivosHandler from './api/executivos.js';
 import rankingHandler from './api/ranking.js';
+import backofficeHandler from './api/backoffice.js';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const envPath = path.join(root, '.env.local');
@@ -41,10 +42,24 @@ const server = http.createServer(async (req, res) => {
     '/api/faturamento-sd2': faturamentoSd2Handler,
     '/api/inadimplencia': inadimplenciaHandler,
     '/api/executivos': executivosHandler,
-    '/api/ranking': rankingHandler
+    '/api/ranking': rankingHandler,
+    '/api/backoffice': backofficeHandler
   };
   if (apiRoutes[url.pathname]) {
-    const reqLike = { method: req.method, headers: req.headers, query: Object.fromEntries(url.searchParams) };
+    let rawBody = '';
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      rawBody = await new Promise((resolve, reject) => {
+        const chunks = [];
+        req.on('data', chunk => chunks.push(chunk));
+        req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+        req.on('error', reject);
+      });
+    }
+    let parsedBody = {};
+    if (rawBody) {
+      try { parsedBody = JSON.parse(rawBody); } catch { parsedBody = rawBody; }
+    }
+    const reqLike = { method: req.method, headers: req.headers, query: Object.fromEntries(url.searchParams), body: parsedBody };
     const resLike = {
       code: 200, headers: {},
       setHeader(key, value) { this.headers[key] = value; },

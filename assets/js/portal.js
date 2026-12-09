@@ -23,13 +23,14 @@ const ADMIN_MASTER_EMAILS = new Set([
   'weverson.feitosa@cordeiroguindastes.com.br'
 ]);
 
-const RELATORIOS_CATALOGO_IDS = ['contratos', 'rmr', 'inadimplencia', 'faturamento', 'executivos'];
-const RELATORIOS_CENTRAIS_IDS = ['contratos', 'rmr', 'inadimplencia', 'faturamento'];
+const RELATORIOS_CATALOGO_IDS = ['contratos', 'rmr', 'inadimplencia', 'faturamento', 'backoffice', 'executivos'];
+const RELATORIOS_CENTRAIS_IDS = ['contratos', 'rmr', 'inadimplencia', 'faturamento', 'backoffice'];
 const RELATORIOS_ROTULOS = {
   contratos: 'Gestão de Contratos Ativos (180 dias)',
   rmr: 'RMR Comercial',
   inadimplencia: 'Inadimplência por Executivo, Margem & Cliente',
   faturamento: 'Prévia de Faturamento (SD2)',
+  backoffice: 'Backoffice · Propostas & AS',
   executivos: 'Painel Executivo'
 };
 
@@ -205,6 +206,8 @@ async function atualizarTelaAtivaSilencioso() {
       await window.FarolReportsExtra?.refreshFaturamentoSd2?.();
     } else if (telaAtualKey === 'relatorios:inadimplencia') {
       await window.FarolReportsExtra?.refreshInadimplencia?.();
+    } else if (telaAtualKey === 'relatorios:backoffice') {
+      await window.FarolBackoffice?.refresh?.();
     } else if (telaAtualKey === 'executivos') {
       await window.FarolExecutivos?.refresh?.();
     }
@@ -1011,7 +1014,8 @@ const RELATORIO_ROTAS = {
   contratos: '/relatorios/contratos',
   rmr: '/relatorios/rmr-comercial',
   inadimplencia: '/relatorios/inadimplencia',
-  faturamento: '/relatorios/faturamento'
+  faturamento: '/relatorios/faturamento',
+  backoffice: '/relatorios/backoffice'
 };
 
 const ROTA_PARA_RELATORIO = {
@@ -1023,7 +1027,8 @@ const ROTA_PARA_RELATORIO = {
   '/relatorios/rmr': 'rmr',
   '/relatorios/inadimplencia': 'inadimplencia',
   '/relatorios/faturamento': 'faturamento',
-  '/relatorios/previa-faturamento': 'faturamento'
+  '/relatorios/previa-faturamento': 'faturamento',
+  '/relatorios/backoffice': 'backoffice'
 };
 
 function copiarLinkDireto(rotaOuUrl) {
@@ -1181,6 +1186,7 @@ function abrirRelatorio(tipo = 'catalogo', options = {}) {
   const faturamento = document.getElementById('relatorioFaturamento');
   const faturamentoSd2 = document.getElementById('relatorioFaturamentoSd2');
   const inadimplencia = document.getElementById('relatorioInadimplencia');
+  const backoffice = document.getElementById('relatorioBackoffice');
   const topBar = document.getElementById('relatoriosTopBar');
   const breadcrumbAtual = document.getElementById('relatoriosBreadcrumbAtual');
   const btnVoltar = document.getElementById('btnVoltarCatalogoRelatorios');
@@ -1190,6 +1196,7 @@ function abrirRelatorio(tipo = 'catalogo', options = {}) {
   const acoesFaturamento = document.getElementById('acoesFaturamento');
   const acoesFaturamentoSd2 = document.getElementById('acoesFaturamentoSd2');
   const acoesInadimplencia = document.getElementById('acoesInadimplencia');
+  const acoesBackoffice = document.getElementById('acoesBackoffice');
   const titulo = document.getElementById('relatoriosTitulo');
   const desc = document.getElementById('relatoriosDesc');
 
@@ -1200,6 +1207,7 @@ function abrirRelatorio(tipo = 'catalogo', options = {}) {
   if (faturamento) faturamento.style.display = 'none';
   if (faturamentoSd2) faturamentoSd2.style.display = tipo === 'faturamento' ? 'block' : 'none';
   if (inadimplencia) inadimplencia.style.display = tipo === 'inadimplencia' ? 'block' : 'none';
+  if (backoffice) backoffice.style.display = tipo === 'backoffice' ? 'block' : 'none';
 
   if (topBar) topBar.style.display = tipo === 'catalogo' ? 'none' : 'flex';
   if (btnVoltar) btnVoltar.style.display = 'none';
@@ -1209,6 +1217,7 @@ function abrirRelatorio(tipo = 'catalogo', options = {}) {
   if (acoesFaturamento) acoesFaturamento.style.display = 'none';
   if (acoesFaturamentoSd2) acoesFaturamentoSd2.style.display = tipo === 'faturamento' ? 'flex' : 'none';
   if (acoesInadimplencia) acoesInadimplencia.style.display = tipo === 'inadimplencia' ? 'flex' : 'none';
+  if (acoesBackoffice) acoesBackoffice.style.display = tipo === 'backoffice' ? 'flex' : 'none';
 
   if (tipo === 'visao-geral') {
     titulo.textContent = 'Faturamento & Pipeline Comercial';
@@ -1240,6 +1249,12 @@ function abrirRelatorio(tipo = 'catalogo', options = {}) {
     if (breadcrumbAtual) breadcrumbAtual.textContent = 'Inadimplência por Executivo, Margem & Cliente';
     document.title = 'Inadimplência por Executivo, Margem & Cliente · Farol Cordeiro';
     window.FarolReportsExtra?.openInadimplencia?.();
+  } else if (tipo === 'backoffice') {
+    titulo.textContent = 'Central Backoffice · Propostas, Contratos & AS';
+    desc.textContent = 'Fila de propostas do Bitrix cruzada com inadimplência Protheus, NPS, governança S&OP e controle pós-ganho (Protheus + AS uMov.me).';
+    if (breadcrumbAtual) breadcrumbAtual.textContent = 'Backoffice · Propostas & AS';
+    document.title = 'Backoffice · Propostas & AS · Farol Cordeiro';
+    window.FarolBackoffice?.open?.();
   } else {
     titulo.textContent = 'Central de Relatórios';
     desc.textContent = 'Escolha um painel corporativo conectado em tempo real ao Bitrix e ao Protheus.';

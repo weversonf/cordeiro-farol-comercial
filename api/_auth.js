@@ -13,7 +13,7 @@ const ALLOWED_MASTER_EMAILS = new Set([
   'marcio.funghi@grupocordeiro.srv.br'
 ]);
 
-const RELATORIOS_CATALOGO_IDS = ['contratos', 'rmr', 'inadimplencia', 'faturamento', 'executivos'];
+const RELATORIOS_CATALOGO_IDS = ['contratos', 'rmr', 'inadimplencia', 'faturamento', 'backoffice', 'executivos'];
 
 export function parsePerfilRelatorios(raw) {
   const txt = String(raw || '').trim();
