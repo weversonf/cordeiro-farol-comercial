@@ -2332,9 +2332,21 @@ async function handleArquivarContrato() {
   try {
     await enviarRelatorioAutenticado('/api/contratos', {
       numero_contrato: contratoEmEdicao.id,
+      deal_id: contratoEmEdicao.bitrixDealId || null,
+      cnpj: contratoEmEdicao.cnpj || null,
       cliente: contratoEmEdicao.cliente,
+      unidade: contratoEmEdicao.unidade || 'Não informado',
       titulo: contratoEmEdicao.titulo,
+      consultor: contratoEmEdicao.consultor || 'Sem consultor',
+      tipo_contrato: contratoEmEdicao.tipoContrato || 'Não informado',
       etapa: 'Encerrado',
+      data_inicio: contratoEmEdicao.dataInicio ? String(contratoEmEdicao.dataInicio).slice(0, 10) : null,
+      data_fim: contratoEmEdicao.dataFim ? String(contratoEmEdicao.dataFim).slice(0, 10) : null,
+      contrato_assinado: contratoEmEdicao.contratoAssinado || null,
+      valor: Number(contratoEmEdicao.valor || 0),
+      indice_reajuste: contratoEmEdicao.indiceReajuste || null,
+      data_reajuste: contratoEmEdicao.dataReajuste || null,
+      observacao: contratoEmEdicao.observacao || null,
       ativo: false
     });
     fecharModal('modalEditarContrato');
