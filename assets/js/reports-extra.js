@@ -2687,9 +2687,8 @@
                 <td>${esc(c.executivo)}</td>
                 <td><span class="metric-pill ${c.tipo === 'Novo na Base' ? 'is-good' : 'is-info'}">${esc(c.tipo)}</span></td>
                 <td>${esc(fmtDataBr(c.primeiraEmissao))}</td>
-                <td class="num">${fmtInt(c.qtdNfsYtd)}</td>
               </tr>`).join('')
-          : '<tr><td colspan="6" class="contracts-empty">Sem novos clientes convertidos neste mês.</td></tr>';
+          : '<tr><td colspan="5" class="contracts-empty">Sem novos clientes convertidos neste mês.</td></tr>';
       };
 
       const btnLimparNc = document.getElementById('rmrNovosBtnLimpar');
