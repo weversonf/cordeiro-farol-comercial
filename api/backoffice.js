@@ -4,15 +4,15 @@ import { requireAdminMaster } from './_auth.js';
 import { checkTableReadable, normalizeDealUnitSql, safeNumericDealSql } from './_dw.js';
 import { REGRAS_PADRAO } from './_inad_rules.js';
 import { queryInadimplencia } from './_inad_query.js';
+import {
+  backofficeRestGet,
+  backofficeRestUpsert,
+  normText,
+  normalizeClientKey,
+  normalizeCnpj
+} from './_backoffice_db.js';
 
 const KARINE_BITRIX_ID = '5317';
-
-const BACKOFFICE_SB_URL = (
-  process.env.SUPABASE_BACKOFFICE_URL ||
-  'https://fqtfegkxmptdutvtmmrs.supabase.co'
-).replace(/\/+$/, '');
-
-const BACKOFFICE_SB_KEY = process.env.SUPABASE_BACKOFFICE_SERVICE_ROLE_KEY || '';
 
 // Etapas da Categoria 4 (Vendas Geral) e Categoria 19 (Funil de Vendas)
 const PROPOSTA_STAGES_C4 = new Set([
@@ -49,29 +49,6 @@ const VALID_ATESTADO_STATUS = new Set([
   'recebido',
   'nao_aplicavel'
 ]);
-
-function normText(raw) {
-  return String(raw || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toUpperCase()
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-function normalizeClientKey(raw) {
-  return normText(raw)
-    .replace(/\([^)]*\)/g, ' ')
-    .replace(/\b(LTDA|S\/A|SA|S\.A\.|EIRELI|ME|EPP|FILIAL|MATRIZ|DO BRASIL|BRASIL)\b/g, ' ')
-    .replace(/[^A-Z0-9 ]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-function normalizeCnpj(raw) {
-  const digits = String(raw || '').replace(/\D/g, '');
-  return digits.length === 14 ? digits : '';
-}
 
 function formatCnpj(digits) {
   const d = normalizeCnpj(digits);
@@ -163,56 +140,15 @@ function diffDaysIso(targetIso, baseIso) {
 }
 
 async function fetchBackofficePersistenceMap() {
-  if (!BACKOFFICE_SB_KEY) {
-    return {
-      disponivel: false,
-      motivo: 'Variável SUPABASE_BACKOFFICE_SERVICE_ROLE_KEY não configurada no servidor (consulta DW operando normalmente em modo leitura).',
-      map: new Map()
-    };
+  const res = await backofficeRestGet('cards_controle', 'select=*');
+  const map = new Map();
+  for (const r of res.rows) {
+    map.set(String(r.deal_id), r);
   }
-
-  try {
-    const res = await fetch(`${BACKOFFICE_SB_URL}/rest/v1/cards_controle?select=*`, {
-      headers: {
-        apikey: BACKOFFICE_SB_KEY,
-        Authorization: `Bearer ${BACKOFFICE_SB_KEY}`,
-        'Accept-Profile': 'backoffice'
-      }
-    });
-
-    if (!res.ok) {
-      const txt = await res.text();
-      return {
-        disponivel: false,
-        motivo: `Tabela backoffice.cards_controle indisponível via Data API (${res.status}). Verifique Exposed schemas = backoffice em fqtfegkxmptdutvtmmrs. Detalhe: ${txt.slice(0, 140)}`,
-        map: new Map()
-      };
-    }
-
-    const rows = await res.json();
-    const map = new Map();
-    for (const r of Array.isArray(rows) ? rows : []) {
-      map.set(String(r.deal_id), r);
-    }
-    return { disponivel: true, motivo: null, map };
-  } catch (err) {
-    return {
-      disponivel: false,
-      motivo: `Falha ao conectar em backoffice.cards_controle: ${err.message}`,
-      map: new Map()
-    };
-  }
+  return { disponivel: res.disponivel, motivo: res.motivo, map };
 }
 
 async function upsertBackofficeCard(payload, userEmail) {
-  if (!BACKOFFICE_SB_KEY) {
-    return {
-      ok: false,
-      status: 503,
-      error: 'Configure SUPABASE_BACKOFFICE_SERVICE_ROLE_KEY no servidor (.env.local / Vercel) para gravar em backoffice.cards_controle.'
-    };
-  }
-
   const dealId = Number(payload?.deal_id);
   if (!Number.isInteger(dealId) || dealId <= 0) {
     return { ok: false, status: 400, error: 'deal_id inválido.' };
@@ -265,34 +201,7 @@ async function upsertBackofficeCard(payload, userEmail) {
     row.atestado_status = at;
   }
 
-  const res = await fetch(`${BACKOFFICE_SB_URL}/rest/v1/cards_controle?on_conflict=deal_id`, {
-    method: 'POST',
-    headers: {
-      apikey: BACKOFFICE_SB_KEY,
-      Authorization: `Bearer ${BACKOFFICE_SB_KEY}`,
-      'Content-Type': 'application/json',
-      'Content-Profile': 'backoffice',
-      'Accept-Profile': 'backoffice',
-      Prefer: 'resolution=merge-duplicates,return=representation'
-    },
-    body: JSON.stringify(row)
-  });
-
-  if (!res.ok) {
-    const errTxt = await res.text();
-    return {
-      ok: false,
-      status: 502,
-      error: `Erro ao gravar em backoffice.cards_controle (${res.status}): ${errTxt.slice(0, 220)}`
-    };
-  }
-
-  const saved = await res.json();
-  return {
-    ok: true,
-    status: 200,
-    record: Array.isArray(saved) ? saved[0] : saved
-  };
+  return backofficeRestUpsert('cards_controle', 'deal_id', row);
 }
 
 function addClientIndex(map, nameRaw, value, { replace = false } = {}) {

@@ -21,7 +21,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
   
   <!-- Estilos Principais -->
-  <link rel="stylesheet" href="/assets/css/portal.css?v=20261209a">
+  <link rel="stylesheet" href="/assets/css/portal.css?v=20261209b">
 
   <!-- Pre-paint anti-flicker: resolve sessão e evita flash do login ou da home -->
   <style id="farolBootStyle">
@@ -584,6 +584,7 @@
             </div>
 
             <div id="acoesContratos" class="reports-actions" style="display: none;">
+              <button type="button" id="btnNovoContrato" class="btn-secondary-reports" style="display: none;"><i class="ph ph-plus-circle"></i> Novo Contrato</button>
               <button type="button" id="btnExportarContratosCsv" class="btn-secondary-reports"><i class="ph ph-download-simple"></i> Exportar CSV</button>
               <button type="button" id="btnAtualizarContratos" class="btn-refresh-reports"><i class="ph ph-arrows-clockwise"></i> Atualizar</button>
             </div>
@@ -841,7 +842,7 @@
 
           <div id="contratosConteudo" style="display: none;">
             <div class="reports-source-bar">
-              <span><i class="ph ph-file-xls"></i> Planilha Gestão de Contratos · Aba PGC-CONSOLIDADA (Contratos em andamento)</span>
+              <span id="contratosFonteLabel"><i class="ph ph-database"></i> Base de Contratos (Supabase · backoffice.contratos) + Protheus SD2</span>
               <span id="contratosAtualizadoEm" class="reports-updated-at"></span>
             </div>
 
@@ -966,6 +967,7 @@
                       <th>Vigência</th>
                       <th>Data do Índice de Reajuste</th>
                       <th>Tipo do Reajuste</th>
+                      <th id="thContratosAcoes" style="display: none;">Ações</th>
                     </tr>
                   </thead>
                   <tbody id="tbodyContratos"></tbody>
@@ -973,7 +975,7 @@
               </div>
             </div>
 
-            <p class="reports-disclaimer"><i class="ph ph-info"></i> Painel baseado exclusivamente na planilha consolidada (<code>PGC-CONSOLIDADA</code>) com link direto para o respectivo card no Bitrix24 na coluna <strong>Contrato</strong> (contratos pendentes de vínculo permanecem sem link até definição do ID).</p>
+            <p class="reports-disclaimer"><i class="ph ph-info"></i> Cadastro mestre em <code>backoffice.contratos</code> (editável no Farol por perfis Editor/Admin) cruzado ao vivo com faturamento 12m (Protheus SD2) e link direto para o card no Bitrix24 na coluna <strong>Contrato</strong>.</p>
           </div>
         </div>
 
@@ -3294,6 +3296,7 @@
               <select id="novoPerfilRelatorios" class="select-role-custom" disabled>
                 <option value="Executivo">Executivo (Painel Executivos)</option>
                 <option value="Visualizador">Visualizador</option>
+                <option value="Editor">Editor (Contratos &amp; Backoffice)</option>
                 <option value="Gestor">Gestor / Diretoria</option>
                 <option value="Admin">Administrador Master</option>
               </select>
@@ -3480,6 +3483,7 @@
               <select id="editPerfilRelatorios" class="select-role-custom">
                 <option value="Executivo">Executivo (Painel Executivos)</option>
                 <option value="Visualizador">Visualizador</option>
+                <option value="Editor">Editor (Contratos &amp; Backoffice)</option>
                 <option value="Gestor">Gestor / Diretoria</option>
                 <option value="Admin">Administrador Master</option>
               </select>
@@ -3556,11 +3560,133 @@
     </div>
   </div>
 
+  <!-- Modal Criar / Editar Contrato -->
+  <div id="modalEditarContrato" class="modal-overlay">
+    <div class="modal-content" style="max-width: 680px;">
+      <div class="modal-header">
+        <h3 id="modalContratoTitulo"><i class="ph ph-files"></i> Editar Contrato</h3>
+        <button type="button" id="btnFecharEditarContrato" class="btn-close-modal" title="Fechar"><i class="ph ph-x"></i></button>
+      </div>
+      <form id="formEditarContrato">
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+          <div class="form-field">
+            <label for="ctrNumero">Nº Contrato *</label>
+            <input type="text" id="ctrNumero" required placeholder="Ex: 2025.67779">
+          </div>
+          <div class="form-field">
+            <label for="ctrDealId">Card Bitrix (Deal ID)</label>
+            <input type="text" id="ctrDealId" inputmode="numeric" placeholder="Ex: 67779">
+          </div>
+          <div class="form-field">
+            <label for="ctrCnpj">CNPJ Cliente</label>
+            <input type="text" id="ctrCnpj" placeholder="Somente números ou formatado">
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1.4fr 1fr; gap: 12px; margin-bottom: 12px;">
+          <div class="form-field">
+            <label for="ctrCliente">Cliente *</label>
+            <input type="text" id="ctrCliente" required placeholder="Razão social do cliente">
+          </div>
+          <div class="form-field">
+            <label for="ctrUnidade">Unidade</label>
+            <select id="ctrUnidade" class="select-role-custom" style="width: 100%; height: 40px;">
+              <option value="Centro Logístico">Centro Logístico</option>
+              <option value="Pecém">Pecém</option>
+              <option value="Wind">Wind</option>
+              <option value="Norte">Norte</option>
+              <option value="Engenharia">Engenharia</option>
+              <option value="Transportes">Transportes</option>
+              <option value="Não informado">Não informado</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-field" style="margin-bottom: 12px;">
+          <label for="ctrTitulo">Objeto / Equipamentos *</label>
+          <input type="text" id="ctrTitulo" required placeholder="Ex: Empilhadeira 25T / Locação de área">
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+          <div class="form-field">
+            <label for="ctrConsultor">Executivo</label>
+            <input type="text" id="ctrConsultor" placeholder="Ex: Cristiano Assis">
+          </div>
+          <div class="form-field">
+            <label for="ctrTipo">Tipo de Contrato</label>
+            <input type="text" id="ctrTipo" placeholder="Ex: Dedicado / Contrato Mensal">
+          </div>
+          <div class="form-field">
+            <label for="ctrEtapa">Etapa / Status</label>
+            <select id="ctrEtapa" class="select-role-custom" style="width: 100%; height: 40px;">
+              <option value="Em andamento">Em andamento</option>
+              <option value="Em renovação">Em renovação</option>
+              <option value="Em assinatura">Em assinatura</option>
+              <option value="Encerrado">Encerrado</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+          <div class="form-field">
+            <label for="ctrInicio">Data Início</label>
+            <input type="date" id="ctrInicio">
+          </div>
+          <div class="form-field">
+            <label for="ctrFim">Data Fim</label>
+            <input type="date" id="ctrFim">
+          </div>
+          <div class="form-field">
+            <label for="ctrAssinado">Assinado?</label>
+            <select id="ctrAssinado" class="select-role-custom" style="width: 100%; height: 40px;">
+              <option value="">Não informado</option>
+              <option value="Sim">Sim</option>
+              <option value="Não">Não</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="ctrValor">Valor (R$)</label>
+            <input type="number" step="0.01" min="0" id="ctrValor" placeholder="0.00">
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+          <div class="form-field">
+            <label for="ctrIndiceReajuste">Índice de Reajuste</label>
+            <input type="text" id="ctrIndiceReajuste" placeholder="Ex: IPCA / IGP-M/FGV / Não prevê">
+          </div>
+          <div class="form-field">
+            <label for="ctrDataReajuste">Próx. Reajuste</label>
+            <input type="text" id="ctrDataReajuste" placeholder="Ex: Ago/2027 ou 15/08/2027">
+          </div>
+        </div>
+
+        <div class="form-field" style="margin-bottom: 14px;">
+          <label for="ctrObservacao">Observação</label>
+          <textarea id="ctrObservacao" rows="3" style="width:100%; border-radius:8px; padding:10px; background:rgba(9,24,41,0.75); border:1px solid rgba(255,255,255,0.18); color:#fff; font:inherit; font-size:13px;" placeholder="Notas de renovação, aditivo ou pendência..."></textarea>
+        </div>
+
+        <div class="modal-footer" style="justify-content: space-between;">
+          <button type="button" id="btnArquivarContrato" class="btn-modal-cancel" style="color:#fca5a5; border-color:rgba(239,68,68,0.4); display:none;">
+            <i class="ph ph-archive"></i> Arquivar contrato
+          </button>
+          <div style="display:flex; gap:10px; margin-left:auto;">
+            <button type="button" id="btnCancelarEditarContrato" class="btn-modal-cancel">Cancelar</button>
+            <button type="submit" id="btnSalvarContrato" class="btn-modal-submit">
+              <i class="ph ph-floppy-disk"></i>
+              <span>Salvar Contrato</span>
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Container de Toasts -->
   <div id="toastContainer" class="toast-container"></div>
 
   <!-- Script Principal -->
-  <script src="/assets/js/portal.js?v=20261209a"></script>
+  <script src="/assets/js/portal.js?v=20261209b"></script>
   <script src="/assets/js/reports-extra.js?v=20261207e"></script>
   <script src="/assets/js/backoffice.js?v=20261209a"></script>
   <script src="/assets/js/executivos.js?v=20261203b"></script>

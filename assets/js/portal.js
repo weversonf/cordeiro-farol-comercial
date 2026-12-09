@@ -107,6 +107,14 @@ function podeAcessarPainelExecutivos(user) {
   return podeAcessarRelatorios(user) && podeAcessarRelatorio(user, 'executivos');
 }
 
+function podeEditarContratos(user) {
+  if (!user || !podeAcessarRelatorios(user)) return false;
+  if (isAdminMaster(user.email)) return true;
+  if (!podeAcessarRelatorio(user, 'contratos')) return false;
+  const perfil = parsePerfilRelatorios(user.permissoes?.relatorios?.perfil).perfil.toLowerCase();
+  return perfil === 'editor' || perfil === 'admin';
+}
+
 // Controle padrão de atualização das telas e auto-refresh leve (30 min apenas com aba ativa)
 const AUTO_REFRESH_INTERVAL_MS = 30 * 60 * 1000;
 const CATALOGO_STATUS_CACHE_MS = 5 * 60 * 1000;
@@ -1343,6 +1351,18 @@ function configurarControlesRelatorios() {
 
   document.getElementById('btnAtualizarContratos').addEventListener('click', () => carregarContratos(true));
   document.getElementById('btnExportarContratosCsv').addEventListener('click', exportarContratosCsv);
+  document.getElementById('btnNovoContrato')?.addEventListener('click', () => abrirModalContrato(null));
+  document.getElementById('btnFecharEditarContrato')?.addEventListener('click', () => fecharModal('modalEditarContrato'));
+  document.getElementById('btnCancelarEditarContrato')?.addEventListener('click', () => fecharModal('modalEditarContrato'));
+  document.getElementById('formEditarContrato')?.addEventListener('submit', handleSalvarContrato);
+  document.getElementById('btnArquivarContrato')?.addEventListener('click', handleArquivarContrato);
+  document.getElementById('tbodyContratos')?.addEventListener('click', e => {
+    const btn = e.target.closest('[data-edit-contrato]');
+    if (!btn) return;
+    const id = btn.dataset.editContrato;
+    const item = (contratosPayload?.contratos || []).find(c => String(c.id) === String(id));
+    if (item) abrirModalContrato(item);
+  });
 
   document.querySelectorAll('#contratosSemaforoBar .semaphore-pill').forEach(pill => {
     pill.addEventListener('click', () => {
@@ -2046,9 +2066,16 @@ function renderizarContratos() {
   document.getElementById('contratosResumoTabela').textContent =
     `Exibindo ${filtrados.length} de ${contratosPayload.contratos.length} contratos`;
 
+  const podeEditar = Boolean(contratosPayload?.canEdit || podeEditarContratos(currentUser));
+  const thAcoes = document.getElementById('thContratosAcoes');
+  if (thAcoes) thAcoes.style.display = podeEditar ? '' : 'none';
+  const btnNovo = document.getElementById('btnNovoContrato');
+  if (btnNovo) btnNovo.style.display = podeEditar ? 'inline-flex' : 'none';
+  const totalCols = podeEditar ? 9 : 8;
+
   const tbody = document.getElementById('tbodyContratos');
   if (!filtrados.length) {
-    tbody.innerHTML = '<tr><td colspan="8" class="contracts-empty-row">Nenhum contrato encontrado com os filtros aplicados.</td></tr>';
+    tbody.innerHTML = `<tr><td colspan="${totalCols}" class="contracts-empty-row">Nenhum contrato encontrado com os filtros aplicados.</td></tr>`;
     return;
   }
 
@@ -2102,12 +2129,20 @@ function renderizarContratos() {
       ? `<span class="contract-reajuste-date">${escaparHtml(dataReajusteFmt)}</span>`
       : `<span class="contract-reajuste-muted">${naoPreveReajuste ? 'Não prevê' : '—'}</span>`;
 
+    const fat12Html = Number(item.faturamento12m || 0) > 0
+      ? `<div class="contract-dw-fat">Fat. 12m Protheus: <strong>${escaparHtml(formatarMoeda(item.faturamento12m))}</strong>${item.ultimaNf ? ` · Últ. NF ${escaparHtml(formatarDataBr(item.ultimaNf))}` : ''}</div>`
+      : '';
+    const acaoTd = podeEditar
+      ? `<td data-label="Ações"><button type="button" class="btn-edit-contract" data-edit-contrato="${escaparHtml(item.id)}" title="Editar contrato"><i class="ph ph-pencil-simple"></i> Editar</button></td>`
+      : '';
+
     return `
       <tr>
         <td class="contract-cell-card" data-label="Contrato">${cardCell}</td>
         <td class="contract-cell-main" data-label="Cliente / Negócio">
           <div class="contract-client">${escaparHtml(item.cliente)}</div>
           <div class="contract-title" title="${escaparHtml(item.titulo)}">${escaparHtml(item.titulo)}</div>
+          ${fat12Html}
         </td>
         <td data-label="Unidade"><span class="contract-unit-tag">${escaparHtml(item.unidade)}</span></td>
         <td data-label="Executivo">${escaparHtml(item.consultor)}</td>
@@ -2122,6 +2157,7 @@ function renderizarContratos() {
         </td>
         <td data-label="Data do Índice de Reajuste" class="contract-cell-reajuste-data">${dataReajusteHtml}</td>
         <td data-label="Tipo do Reajuste" class="contract-cell-reajuste-tipo" title="${escaparHtml(tipoReajusteTexto)}">${escaparHtml(tipoReajusteTexto)}</td>
+        ${acaoTd}
       </tr>
     `;
   };
@@ -2137,7 +2173,7 @@ function renderizarContratos() {
         const qtd = contagensMes.get(mesKey) || 0;
         htmlRows.push(`
           <tr class="contract-month-divider">
-            <td colspan="8">
+            <td colspan="${totalCols}">
               <div class="contract-month-divider-inner">
                 <span class="contract-month-divider-title">
                   <i class="ph ph-calendar-blank"></i>
@@ -2175,16 +2211,24 @@ async function carregarContratos(forcar = false) {
     contratosPayload = dados;
     contratosCarregados = true;
 
+    const fonteEl = document.getElementById('contratosFonteLabel');
+    if (fonteEl) {
+      fonteEl.innerHTML = dados.fonte === 'supabase_backoffice_contratos'
+        ? '<i class="ph ph-database"></i> Cadastro Mestre <code>backoffice.contratos</code> (Supabase) + Protheus SD2'
+        : '<i class="ph ph-file-xls"></i> Planilha Gestão de Contratos · Aba PGC-CONSOLIDADA';
+    }
     const importadoTexto = dados.atualizacao?.importadoEm
       ? new Date(dados.atualizacao.importadoEm).toLocaleString('pt-BR')
       : 'sem data';
     const refTexto = dados.atualizacao?.planilha
       ? ` · ref. planilha ${formatarDataBr(dados.atualizacao.planilha)}`
       : '';
-    document.getElementById('contratosAtualizadoEm').textContent = `Base importada em: ${importadoTexto}${refTexto}`;
+    document.getElementById('contratosAtualizadoEm').textContent = `Atualizado em: ${importadoTexto}${refTexto}`;
     registrarAtualizacaoTela('relatorios:contratos', {
       updatedAt: dados.geradoEm || Date.now(),
-      sourceInfo: `Planilha PGC-CONSOLIDADA (${importadoTexto})`,
+      sourceInfo: dados.fonte === 'supabase_backoffice_contratos'
+        ? `backoffice.contratos + Protheus SD2 (${importadoTexto})`
+        : `Planilha PGC-CONSOLIDADA (${importadoTexto})`,
       autoRefresh: true
     });
 
@@ -2208,6 +2252,96 @@ async function carregarContratos(forcar = false) {
   } finally {
     carregando.style.display = 'none';
     botao.disabled = false;
+  }
+}
+
+let contratoEmEdicao = null;
+
+function abrirModalContrato(item = null) {
+  contratoEmEdicao = item;
+  const isNew = !item;
+  document.getElementById('modalContratoTitulo').innerHTML = isNew
+    ? '<i class="ph ph-plus-circle"></i> Novo Contrato'
+    : `<i class="ph ph-pencil-simple"></i> Editar Contrato ${escaparHtml(item.id)}`;
+
+  const numEl = document.getElementById('ctrNumero');
+  numEl.value = item?.id || '';
+  numEl.readOnly = !isNew;
+  document.getElementById('ctrDealId').value = item?.bitrixDealId || '';
+  document.getElementById('ctrCnpj').value = item?.cnpj || '';
+  document.getElementById('ctrCliente').value = item?.cliente || '';
+  document.getElementById('ctrUnidade').value = item?.unidade || 'Centro Logístico';
+  document.getElementById('ctrTitulo').value = item?.titulo || '';
+  document.getElementById('ctrConsultor').value = item?.consultor || '';
+  document.getElementById('ctrTipo').value = item?.tipoContrato || 'Dedicado';
+  document.getElementById('ctrEtapa').value = item?.etapa || 'Em andamento';
+  document.getElementById('ctrInicio').value = item?.dataInicio ? String(item.dataInicio).slice(0, 10) : '';
+  document.getElementById('ctrFim').value = item?.dataFim ? String(item.dataFim).slice(0, 10) : '';
+  document.getElementById('ctrAssinado').value = item?.contratoAssinado || '';
+  document.getElementById('ctrValor').value = item?.valor ? String(item.valor) : '';
+  document.getElementById('ctrIndiceReajuste').value = item?.indiceReajuste || '';
+  document.getElementById('ctrDataReajuste').value = item?.dataReajuste || '';
+  document.getElementById('ctrObservacao').value = item?.observacao || '';
+
+  const btnArq = document.getElementById('btnArquivarContrato');
+  if (btnArq) btnArq.style.display = isNew ? 'none' : 'inline-flex';
+  abrirModal('modalEditarContrato');
+}
+
+async function handleSalvarContrato(e) {
+  e.preventDefault();
+  const btn = document.getElementById('btnSalvarContrato');
+  if (btn) btn.disabled = true;
+  try {
+    const payload = {
+      numero_contrato: document.getElementById('ctrNumero').value.trim(),
+      deal_id: document.getElementById('ctrDealId').value.trim() || null,
+      cnpj: document.getElementById('ctrCnpj').value.trim() || null,
+      cliente: document.getElementById('ctrCliente').value.trim(),
+      unidade: document.getElementById('ctrUnidade').value,
+      titulo: document.getElementById('ctrTitulo').value.trim(),
+      consultor: document.getElementById('ctrConsultor').value.trim(),
+      tipo_contrato: document.getElementById('ctrTipo').value.trim(),
+      etapa: document.getElementById('ctrEtapa').value,
+      data_inicio: document.getElementById('ctrInicio').value || null,
+      data_fim: document.getElementById('ctrFim').value || null,
+      contrato_assinado: document.getElementById('ctrAssinado').value || null,
+      valor: Number(document.getElementById('ctrValor').value || 0),
+      indice_reajuste: document.getElementById('ctrIndiceReajuste').value.trim() || null,
+      data_reajuste: document.getElementById('ctrDataReajuste').value.trim() || null,
+      observacao: document.getElementById('ctrObservacao').value.trim() || null,
+      ativo: true
+    };
+    await enviarRelatorioAutenticado('/api/contratos', payload);
+    fecharModal('modalEditarContrato');
+    showToast(`Contrato ${payload.numero_contrato} salvo com sucesso.`, 'success');
+    await carregarContratos(true);
+  } catch (err) {
+    showToast(err.message || 'Erro ao salvar contrato.', 'error');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function handleArquivarContrato() {
+  if (!contratoEmEdicao) return;
+  const btn = document.getElementById('btnArquivarContrato');
+  if (btn) btn.disabled = true;
+  try {
+    await enviarRelatorioAutenticado('/api/contratos', {
+      numero_contrato: contratoEmEdicao.id,
+      cliente: contratoEmEdicao.cliente,
+      titulo: contratoEmEdicao.titulo,
+      etapa: 'Encerrado',
+      ativo: false
+    });
+    fecharModal('modalEditarContrato');
+    showToast(`Contrato ${contratoEmEdicao.id} arquivado.`, 'success');
+    await carregarContratos(true);
+  } catch (err) {
+    showToast(err.message || 'Erro ao arquivar contrato.', 'error');
+  } finally {
+    if (btn) btn.disabled = false;
   }
 }
 

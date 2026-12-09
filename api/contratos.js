@@ -1,7 +1,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { getPool, toNumber } from './_db.js';
 import { requireAdminMaster } from './_auth.js';
+import { checkTableReadable, buildBillingBaseCte } from './_dw.js';
+import {
+  backofficeRestGet,
+  backofficeRestUpsert,
+  clientsMatchLoose,
+  normalizeCnpj
+} from './_backoffice_db.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_FILE = fs.existsSync(path.join(process.cwd(), 'data', 'contratos-planilha.json'))
@@ -41,8 +49,8 @@ function getTodayIsoFortaleza() {
 
 function diffDaysIso(targetIso, baseIso) {
   if (!targetIso || !baseIso) return null;
-  const t = Date.parse(`${targetIso}T00:00:00Z`);
-  const b = Date.parse(`${baseIso}T00:00:00Z`);
+  const t = Date.parse(`${String(targetIso).slice(0, 10)}T00:00:00Z`);
+  const b = Date.parse(`${String(baseIso).slice(0, 10)}T00:00:00Z`);
   if (Number.isNaN(t) || Number.isNaN(b)) return null;
   return Math.round((t - b) / 86400000);
 }
@@ -72,13 +80,164 @@ export function extractDataReajuste(texto) {
   return lastMatch;
 }
 
-export function buildContratosPayload() {
+function userCanEditContratos(user) {
+  if (!user) return false;
+  if (user.farolIsMaster) return true;
+  const perfil = String(user.farolPerfilRelatorios || '').trim().toLowerCase();
+  return perfil === 'editor' || perfil === 'admin';
+}
+
+function sanitizeIsoDate(val) {
+  const s = String(val || '').trim();
+  if (!s) return null;
+  return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null;
+}
+
+function buildContractLookupKeys(numeroContrato) {
+  const raw = String(numeroContrato || '').trim();
+  if (!raw) return [];
+  const keys = new Set([raw]);
+  for (const part of raw.split('.')) {
+    const clean = part.trim();
+    if (clean.length >= 4) keys.add(clean);
+  }
+  return Array.from(keys);
+}
+
+async function fetchDwContractEnrichment() {
+  try {
+    const pool = getPool();
+    const [permSd2, permMed] = await Promise.all([
+      checkTableReadable(pool, 'stage_protheus', 'sd2010'),
+      checkTableReadable(pool, 'comercial', 'protheus_gold_medicoes_pendentes')
+    ]);
+
+    const hojeIso = getTodayIsoFortaleza();
+    const [hy, hm, hd] = hojeIso.split('-').map(Number);
+    const start365Iso = new Date(Date.UTC(hy, hm - 1, hd - 365)).toISOString().slice(0, 10);
+    const endExclIso = new Date(Date.UTC(hy, hm - 1, hd + 1)).toISOString().slice(0, 10);
+    const currentMonthIso = hojeIso.slice(0, 7);
+    const baseCte = buildBillingBaseCte({ startParam: '$1', endParam: '$2', escopo: 'pbix' });
+
+    const [fatRes, medRes] = await Promise.all([
+      permSd2.canSelect
+        ? pool.query(`
+            ${baseCte}
+            SELECT
+              TRIM(numero_contrato) AS numero_contrato,
+              MAX(NULLIF(TRIM(cliente), '')) AS cliente,
+              REGEXP_REPLACE(COALESCE(cnpj::text, ''), '[^0-9]', '', 'g') AS cnpj,
+              ROUND(COALESCE(SUM(valor_total), 0)::numeric, 2) AS faturamento_12m,
+              ROUND(COALESCE(SUM(CASE WHEN mes_iso = $3 THEN valor_total ELSE 0 END), 0)::numeric, 2) AS faturamento_mes,
+              MAX(emissao::text) AS ultima_nf,
+              MAX(NULLIF(TRIM(margem), '')) AS margem
+            FROM faturamento_base
+            WHERE NOT is_expurgo
+              AND NULLIF(TRIM(COALESCE(numero_contrato, '')), '') IS NOT NULL
+            GROUP BY 1, 3
+          `, [start365Iso, endExclIso, currentMonthIso]).catch(() => ({ rows: [] }))
+        : Promise.resolve({ rows: [] }),
+      permMed.canSelect
+        ? pool.query(`
+            SELECT
+              TRIM(COALESCE(numero_contrato::text, '')) AS numero_contrato,
+              MAX(NULLIF(TRIM(cliente), '')) AS cliente,
+              REGEXP_REPLACE(COALESCE(cnpj::text, ''), '[^0-9]', '', 'g') AS cnpj,
+              MAX(COALESCE(valor_global, 0))::numeric AS valor_global,
+              MAX(NULLIF(TRIM(situacao), '')) AS situacao
+            FROM comercial.protheus_gold_medicoes_pendentes
+            WHERE NULLIF(TRIM(COALESCE(numero_contrato::text, '')), '') IS NOT NULL
+            GROUP BY 1, 3
+          `).catch(() => ({ rows: [] }))
+        : Promise.resolve({ rows: [] })
+    ]);
+
+    const fatMap = new Map();
+    for (const r of fatRes.rows) {
+      if (!fatMap.has(r.numero_contrato)) fatMap.set(r.numero_contrato, []);
+      fatMap.get(r.numero_contrato).push(r);
+    }
+
+    const medMap = new Map();
+    for (const r of medRes.rows) {
+      if (!medMap.has(r.numero_contrato)) medMap.set(r.numero_contrato, []);
+      medMap.get(r.numero_contrato).push(r);
+    }
+
+    return { ok: true, fatMap, medMap };
+  } catch {
+    return { ok: false, fatMap: new Map(), medMap: new Map() };
+  }
+}
+
+function matchDwRecord(map, numeroContrato, cliente, cnpj) {
+  const cleanCnpj = normalizeCnpj(cnpj);
+  const keys = buildContractLookupKeys(numeroContrato);
+  for (const key of keys) {
+    const candidates = map.get(key) || [];
+    for (const cand of candidates) {
+      const candCnpj = normalizeCnpj(cand.cnpj);
+      if (cleanCnpj && candCnpj && cleanCnpj === candCnpj) return cand;
+      if (clientsMatchLoose(cliente, cand.cliente)) return cand;
+    }
+  }
+  for (const key of keys) {
+    if (key.length < 5) continue;
+    const candidates = map.get(key) || [];
+    if (candidates.length === 1) return candidates[0];
+  }
+  return null;
+}
+
+export async function buildContratosPayload({ canEdit = false } = {}) {
   const bitrixPortal = String(process.env.BITRIX_PORTAL_URL || 'https://grupocordeiro.bitrix24.com.br').trim().replace(/\/+$/, '');
-  const raw = fs.readFileSync(DATA_FILE, 'utf8');
-  const planilha = JSON.parse(raw);
   const hojeIso = getTodayIsoFortaleza();
 
-  const contratos = (planilha.contratos || []).map(row => {
+  const [dbResult, dwEnrich] = await Promise.all([
+    backofficeRestGet('contratos', 'ativo=eq.true&order=data_fim.asc.nullslast'),
+    fetchDwContractEnrichment()
+  ]);
+
+  let sourceRows = [];
+  let fonte = 'supabase_backoffice_contratos';
+  let planilhaMeta = { dataReferenciaPlanilha: null, importadoEm: null };
+
+  if (dbResult.disponivel) {
+    sourceRows = dbResult.rows.map(r => ({
+      id: r.numero_contrato,
+      numeroSeq: r.numero_seq || null,
+      bitrixDealId: r.deal_id ? String(r.deal_id) : null,
+      titulo: r.titulo,
+      cliente: r.cliente,
+      cnpj: r.cnpj || null,
+      consultor: r.consultor || 'Sem consultor',
+      unidade: r.unidade || 'Não informado',
+      tipoContrato: r.tipo_contrato || 'Não informado',
+      contratoAssinado: r.contrato_assinado || null,
+      indiceReajuste: r.indice_reajuste || null,
+      dataReajuste: r.data_reajuste || null,
+      observacao: r.observacao || null,
+      etapa: r.etapa || 'Em andamento',
+      equipamentos: r.equipamentos || '',
+      valor: toNumber(r.valor),
+      dataInicio: r.data_inicio || null,
+      dataFim: r.data_fim || null,
+      origem: r.origem || 'pgc_planilha',
+      atualizadoPor: r.atualizado_por || null,
+      atualizadoEm: r.atualizado_em || null
+    }));
+  } else {
+    fonte = 'planilha_pgc_consolidada';
+    const raw = fs.readFileSync(DATA_FILE, 'utf8');
+    const planilha = JSON.parse(raw);
+    planilhaMeta = {
+      dataReferenciaPlanilha: planilha.dataReferenciaPlanilha || null,
+      importadoEm: planilha.importadoEm || null
+    };
+    sourceRows = planilha.contratos || [];
+  }
+
+  const contratos = sourceRows.map(row => {
     const faltamDias = diffDaysIso(row.dataFim, hojeIso);
     const vigenciaDias = diffDaysIso(row.dataFim, row.dataInicio);
     const statusPrazo = classifyStatusPrazo(faltamDias);
@@ -88,13 +247,22 @@ export function buildContratosPayload() {
       ['não', 'nao'].includes(String(contratoAssinado).trim().toLowerCase());
     const bitrixDealId = row.bitrixDealId ? String(row.bitrixDealId).trim() : null;
 
+    const fatMatch = dwEnrich.ok ? matchDwRecord(dwEnrich.fatMap, row.id, row.cliente, row.cnpj) : null;
+    const medMatch = dwEnrich.ok ? matchDwRecord(dwEnrich.medMap, row.id, row.cliente, row.cnpj) : null;
+
+    const valorGlobal = Number(row.valor || 0) > 0
+      ? Number(row.valor)
+      : toNumber(medMatch?.valor_global);
+
     return {
       id: row.id,
+      numeroSeq: row.numeroSeq || null,
       bitrixDealId,
       titulo: row.titulo,
       cliente: row.cliente,
-      consultor: row.consultor,
-      unidade: row.unidade,
+      cnpj: normalizeCnpj(row.cnpj) || normalizeCnpj(fatMatch?.cnpj) || normalizeCnpj(medMatch?.cnpj) || null,
+      consultor: row.consultor || 'Sem consultor',
+      unidade: row.unidade || 'Não informado',
       tipoContrato: row.tipoContrato || 'Não informado',
       contratoAssinado,
       indiceReajuste: row.indiceReajuste || null,
@@ -104,14 +272,20 @@ export function buildContratosPayload() {
       stageId: null,
       etapa: row.etapa || 'Em andamento',
       equipamentos: row.equipamentos || '',
-      valor: Number(row.valor || 0),
+      valor: valorGlobal,
+      faturamento12m: toNumber(fatMatch?.faturamento_12m),
+      faturamentoMes: toNumber(fatMatch?.faturamento_mes),
+      ultimaNf: fatMatch?.ultima_nf || null,
+      margemProtheus: fatMatch?.margem || null,
       dataInicio: row.dataInicio || null,
       dataFim: row.dataFim || null,
       faltamDias,
       vigenciaDias,
       statusPrazo,
       assinaturaPendente,
-      dataAtualizacao: planilha.importadoEm || null,
+      origem: row.origem || 'pgc_planilha',
+      atualizadoPor: row.atualizadoPor || null,
+      dataAtualizacao: row.atualizadoEm || planilhaMeta.importadoEm || null,
       bitrixUrl: bitrixDealId && bitrixPortal
         ? `${bitrixPortal}/crm/deal/details/${encodeURIComponent(bitrixDealId)}/`
         : null
@@ -133,6 +307,7 @@ export function buildContratosPayload() {
   const resumo = {
     total: contratos.length,
     valorTotal: 0,
+    faturamento12mTotal: 0,
     em180Dias: 0,
     valor180Dias: 0,
     critico30: 0,
@@ -146,6 +321,7 @@ export function buildContratosPayload() {
 
   for (const item of contratos) {
     resumo.valorTotal += item.valor;
+    resumo.faturamento12mTotal += item.faturamento12m;
     if (item.assinaturaPendente) resumo.assinaturaPendente += 1;
 
     if (item.statusPrazo === 'critico_30') {
@@ -173,14 +349,24 @@ export function buildContratosPayload() {
     contratos.flatMap(c => String(c.unidade || '').split(',').map(part => part.trim()).filter(Boolean))
   );
 
+  const ultimaEdicaoDb = dbResult.disponivel
+    ? contratos.map(c => c.dataAtualizacao).filter(Boolean).sort().pop() || null
+    : null;
+
   return {
     ok: true,
     geradoEm: new Date().toISOString(),
-    fonte: 'planilha_pgc_consolidada',
+    fonte,
+    canEdit,
+    dwEnriched: dwEnrich.ok,
+    persistencia: {
+      disponivel: dbResult.disponivel,
+      motivo: dbResult.motivo
+    },
     camposNovosSincronizados: {},
     atualizacao: {
-      planilha: planilha.dataReferenciaPlanilha || null,
-      importadoEm: planilha.importadoEm || null
+      planilha: planilhaMeta.dataReferenciaPlanilha,
+      importadoEm: ultimaEdicaoDb || planilhaMeta.importadoEm
     },
     resumo,
     filtros: {
@@ -194,17 +380,90 @@ export function buildContratosPayload() {
 }
 
 export default async function handler(req, res) {
+  const user = await requireAdminMaster(req, res, { reportKey: 'contratos' });
+  if (!user) return;
+
+  const canEdit = userCanEditContratos(user);
+
+  if (req.method === 'POST') {
+    if (!canEdit) {
+      return res.status(403).json({
+        ok: false,
+        error: 'Seu perfil possui apenas permissão de leitura em Gestão de Contratos.'
+      });
+    }
+
+    try {
+      let body = req.body;
+      if (typeof body === 'string') {
+        try { body = JSON.parse(body); } catch { body = {}; }
+      }
+      const numeroContrato = String(body?.numero_contrato ?? body?.id ?? '').trim();
+      const cliente = String(body?.cliente || '').trim();
+      const titulo = String(body?.titulo || body?.equipamentos || '').trim();
+
+      if (!numeroContrato) {
+        return res.status(400).json({ ok: false, error: 'Informe o número do contrato.' });
+      }
+      if (!cliente) {
+        return res.status(400).json({ ok: false, error: 'Informe o cliente.' });
+      }
+      if (!titulo) {
+        return res.status(400).json({ ok: false, error: 'Informe o objeto / equipamentos do contrato.' });
+      }
+
+      const rawDealId = String(body?.deal_id ?? body?.bitrixDealId ?? '').trim();
+      let dealId = null;
+      if (rawDealId) {
+        if (!/^\d+$/.test(rawDealId)) {
+          return res.status(400).json({ ok: false, error: 'ID do card Bitrix deve conter apenas números.' });
+        }
+        dealId = Number(rawDealId);
+      }
+
+      const row = {
+        numero_contrato: numeroContrato,
+        deal_id: dealId,
+        cliente,
+        cnpj: normalizeCnpj(body?.cnpj) || null,
+        titulo,
+        equipamentos: String(body?.equipamentos || titulo).trim() || null,
+        unidade: String(body?.unidade || 'Não informado').trim() || 'Não informado',
+        consultor: String(body?.consultor || 'Sem consultor').trim() || 'Sem consultor',
+        tipo_contrato: String(body?.tipo_contrato ?? body?.tipoContrato ?? 'Não informado').trim() || 'Não informado',
+        etapa: String(body?.etapa || 'Em andamento').trim() || 'Em andamento',
+        contrato_assinado: body?.contrato_assinado ? String(body.contrato_assinado).trim() : null,
+        indice_reajuste: body?.indice_reajuste ? String(body.indice_reajuste).trim() : null,
+        data_reajuste: body?.data_reajuste ? String(body.data_reajuste).trim() : null,
+        data_inicio: sanitizeIsoDate(body?.data_inicio),
+        data_fim: sanitizeIsoDate(body?.data_fim),
+        valor: Number.isFinite(Number(body?.valor)) ? Number(body.valor) : 0,
+        observacao: body?.observacao ? String(body.observacao).trim() : null,
+        ativo: body?.ativo === undefined ? true : Boolean(body.ativo),
+        origem: String(body?.origem || 'farol_editor').trim(),
+        atualizado_por: String(user.email || '').trim().toLowerCase()
+      };
+
+      const saved = await backofficeRestUpsert('contratos', 'numero_contrato', row);
+      if (!saved.ok) {
+        return res.status(saved.status).json({ ok: false, error: saved.error });
+      }
+      return res.status(200).json({ ok: true, record: saved.record });
+    } catch (err) {
+      console.error('Erro POST /api/contratos:', err);
+      return res.status(500).json({ ok: false, error: 'Erro interno ao salvar o contrato.' });
+    }
+  }
+
   if (req.method !== 'GET') {
     return res.status(405).json({ ok: false, error: 'Método não permitido.' });
   }
 
-  const user = await requireAdminMaster(req, res, { reportKey: 'contratos' });
-  if (!user) return;
-
   try {
-    return res.status(200).json(buildContratosPayload());
+    const payload = await buildContratosPayload({ canEdit });
+    return res.status(200).json(payload);
   } catch (error) {
-    console.error('Falha ao carregar contratos da planilha:', error);
-    return res.status(500).json({ ok: false, error: 'Não foi possível carregar os contratos da planilha agora.' });
+    console.error('Falha ao carregar contratos:', error);
+    return res.status(500).json({ ok: false, error: 'Não foi possível carregar os contratos agora.' });
   }
 }

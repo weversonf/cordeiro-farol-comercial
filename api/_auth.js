@@ -108,6 +108,8 @@ export async function requireAdminMaster(req, res, { allowExecutivo = false, rep
     const email = String(user?.email || '').trim().toLowerCase();
 
     if (ALLOWED_MASTER_EMAILS.has(email)) {
+      user.farolIsMaster = true;
+      user.farolPerfilRelatorios = 'Admin';
       return user;
     }
 
@@ -140,6 +142,8 @@ export async function requireAdminMaster(req, res, { allowExecutivo = false, rep
       return null;
     }
 
+    user.farolIsMaster = false;
+    user.farolPerfilRelatorios = delegated.perfil || 'Visualizador';
     return user;
   } catch (error) {
     console.error('Falha ao validar sessão no Supabase Auth:', error);
