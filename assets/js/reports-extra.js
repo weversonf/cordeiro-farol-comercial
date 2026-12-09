@@ -595,10 +595,12 @@
     if (btnResumoConv && !btnResumoConv._bound) {
       btnResumoConv._bound = true;
       btnResumoConv.addEventListener('click', () => {
-        let targetUrl = 'https://cordeiro-funil-vendas.vercel.app/#slide=6';
+        let targetUrl = 'https://cordeiro-funil-vendas.vercel.app/?slide=last';
         try {
           if (typeof window.getSSORedirectUrl === 'function') {
-            targetUrl = `${window.getSSORedirectUrl('funil')}&slide=6`;
+            const u = new URL(window.getSSORedirectUrl('funil'));
+            u.searchParams.set('slide', 'last');
+            targetUrl = u.toString();
           } else {
             const rawSess = localStorage.getItem('cordeiro_farol_session_v1');
             if (rawSess) {
@@ -612,7 +614,7 @@
                 issuedAt: Date.now()
               };
               const token = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
-              targetUrl = `https://cordeiro-funil-vendas.vercel.app#sso_token=${token}&slide=6`;
+              targetUrl = `https://cordeiro-funil-vendas.vercel.app/?slide=last#sso_token=${token}`;
             }
           }
         } catch (_) {}
