@@ -971,32 +971,111 @@ export default async function handler(req, res) {
         EXPURGO_VENDEDORES
       ]).catch(() => ({ rows: [] })),
       permBitrixDeal.canSelect
-        ? pool.query(`
-            SELECT
-              d."ID"::text AS id,
-              d."STAGE_SEMANTIC_ID"::text AS semantic_id,
-              COALESCE(NULLIF(TRIM(d."TITLE"), ''), 'Sem título') AS negocio,
-              COALESCE(NULLIF(TRIM(c."TITLE"), ''), 'Cliente não identificado') AS cliente,
-              COALESCE(NULLIF(TRIM(CONCAT(u."NAME", ' ', COALESCE(u."LAST_NAME", ''))), ''), 'Sem executivo') AS executivo,
-              ${unitSqlDeal} AS unidade,
-              ${oppSqlDeal} AS valor,
-              LEFT(COALESCE(d."DATE_CREATE"::text, ''), 10) AS data_criacao,
-              LEFT(COALESCE(d."CLOSEDATE"::text, d."MOVED_TIME"::text, ''), 10) AS data_fechamento,
-              GREATEST(0, (COALESCE(d."CLOSEDATE"::date, d."MOVED_TIME"::date, CURRENT_DATE) - d."DATE_CREATE"::date))::int AS dias_negociacao
-            FROM stage_bitrix.b_crm_deal d
-            LEFT JOIN stage_bitrix.b_crm_deal_uf uf ON uf."ID"::text = d."ID"::text
-            LEFT JOIN stage_bitrix.b_user u ON u."ID"::text = d."ASSIGNED_BY_ID"::text
-            LEFT JOIN stage_bitrix.b_crm_company c ON c."ID"::text = d."COMPANY_ID"::text
-            WHERE d."CATEGORY_ID" IN ('4', '19')
-              AND d."DATE_CREATE" IS NOT NULL
-              AND COALESCE(d."TITLE", '') NOT ILIKE '%ORÇAMENTO ORIENTATIVO%'
-              AND COALESCE(d."TITLE", '') NOT ILIKE '%ORCAMENTO ORIENTATIVO%'
-              AND (
-                (d."STAGE_SEMANTIC_ID" IN ('S', 'F') AND LEFT(COALESCE(d."CLOSEDATE"::text, d."MOVED_TIME"::text, ''), 4) = $1)
-                OR (d."STAGE_SEMANTIC_ID" = 'P' AND d."CATEGORY_ID" = '19')
-              )
-              AND TRIM(CONCAT(COALESCE(u."NAME", ''), ' ', COALESCE(u."LAST_NAME", ''))) NOT ILIKE '%Weverson%'
-          `, [String(year)]).catch(() => ({ rows: [] }))
+        ? pool.query(
+            permTempoEtapa.canSelect
+              ? `
+                WITH passou_19 AS (
+                  SELECT id_negocio::text AS deal_id,
+                         MAX(CASE WHEN id_etapa = '19:C19:LOSE' THEN data_entrada END) AS dt_perda_19
+                  FROM comercial.fato_tempo_etapa_negocio
+                  WHERE id_categoria_funil = 19
+                  GROUP BY 1
+                ),
+                ganho_c4 AS (
+                  SELECT id_negocio::text AS deal_id,
+                         MIN(data_entrada) AS dt_negocio_ganho
+                  FROM comercial.fato_tempo_etapa_negocio
+                  WHERE id_etapa = '4:C4:UC_RPFFJU'
+                  GROUP BY 1
+                ),
+                base AS (
+                  SELECT
+                    d."ID"::text AS id,
+                    COALESCE(NULLIF(TRIM(d."TITLE"), ''), 'Sem título') AS negocio,
+                    COALESCE(NULLIF(TRIM(c."TITLE"), ''), 'Cliente não identificado') AS cliente,
+                    COALESCE(NULLIF(TRIM(CONCAT(u."NAME", ' ', COALESCE(u."LAST_NAME", ''))), ''), 'Sem executivo') AS executivo,
+                    ${unitSqlDeal} AS unidade,
+                    ${oppSqlDeal} AS valor,
+                    LEFT(COALESCE(d."DATE_CREATE"::text, ''), 10) AS data_criacao,
+                    d."DATE_CREATE"::date AS dt_criacao_date,
+                    CASE
+                      WHEN COALESCE(d."STAGE_SEMANTIC_ID", '') = 'F' OR COALESCE(d."STAGE_ID", '') LIKE '%:LOSE'
+                        THEN COALESCE((p19.dt_perda_19 AT TIME ZONE 'America/Fortaleza')::date, d."CLOSEDATE"::date, d."MOVED_TIME"::date)
+                      WHEN p19.deal_id IS NOT NULL AND (gc.dt_negocio_ganho IS NOT NULL OR d."STAGE_ID" = 'C4:UC_RPFFJU' OR d."STAGE_SEMANTIC_ID" = 'S')
+                        THEN COALESCE((gc.dt_negocio_ganho AT TIME ZONE 'America/Fortaleza')::date, d."CLOSEDATE"::date, d."MOVED_TIME"::date)
+                      ELSE CURRENT_DATE
+                    END AS dt_fim,
+                    CASE
+                      WHEN COALESCE(d."STAGE_SEMANTIC_ID", '') = 'F' OR COALESCE(d."STAGE_ID", '') LIKE '%:LOSE'
+                        THEN CASE WHEN p19.deal_id IS NOT NULL THEN 'F' ELSE NULL END
+                      WHEN p19.deal_id IS NOT NULL AND (gc.dt_negocio_ganho IS NOT NULL OR d."STAGE_ID" = 'C4:UC_RPFFJU' OR d."STAGE_SEMANTIC_ID" = 'S')
+                        THEN 'S'
+                      WHEN d."CATEGORY_ID" = '19' AND COALESCE(d."STAGE_SEMANTIC_ID", '') = 'P'
+                        THEN 'P'
+                      ELSE NULL
+                    END AS semantic_id
+                  FROM stage_bitrix.b_crm_deal d
+                  LEFT JOIN passou_19 p19 ON p19.deal_id = d."ID"::text
+                  LEFT JOIN ganho_c4 gc ON gc.deal_id = d."ID"::text
+                  LEFT JOIN stage_bitrix.b_crm_deal_uf uf ON uf."ID"::text = d."ID"::text
+                  LEFT JOIN stage_bitrix.b_user u ON u."ID"::text = d."ASSIGNED_BY_ID"::text
+                  LEFT JOIN stage_bitrix.b_crm_company c ON c."ID"::text = d."COMPANY_ID"::text
+                  WHERE d."DATE_CREATE" IS NOT NULL
+                    AND COALESCE(d."TITLE", '') NOT ILIKE '%ORÇAMENTO ORIENTATIVO%'
+                    AND COALESCE(d."TITLE", '') NOT ILIKE '%ORCAMENTO ORIENTATIVO%'
+                    AND TRIM(CONCAT(COALESCE(u."NAME", ''), ' ', COALESCE(u."LAST_NAME", ''))) NOT ILIKE '%Weverson%'
+                    AND (p19.deal_id IS NOT NULL OR (d."CATEGORY_ID" = '19' AND d."STAGE_SEMANTIC_ID" = 'P'))
+                )
+                SELECT
+                  id,
+                  semantic_id,
+                  negocio,
+                  cliente,
+                  executivo,
+                  unidade,
+                  valor,
+                  data_criacao,
+                  CASE WHEN semantic_id IN ('S', 'F') THEN TO_CHAR(dt_fim, 'YYYY-MM-DD') ELSE NULL END AS data_fechamento,
+                  GREATEST(0, (COALESCE(dt_fim, CURRENT_DATE) - dt_criacao_date))::int AS dias_negociacao
+                FROM base
+                WHERE semantic_id IS NOT NULL
+                  AND (
+                    semantic_id = 'P'
+                    OR (semantic_id IN ('S', 'F') AND TO_CHAR(dt_fim, 'YYYY') = $1)
+                  )
+              `
+              : `
+                SELECT
+                  d."ID"::text AS id,
+                  d."STAGE_SEMANTIC_ID"::text AS semantic_id,
+                  COALESCE(NULLIF(TRIM(d."TITLE"), ''), 'Sem título') AS negocio,
+                  COALESCE(NULLIF(TRIM(c."TITLE"), ''), 'Cliente não identificado') AS cliente,
+                  COALESCE(NULLIF(TRIM(CONCAT(u."NAME", ' ', COALESCE(u."LAST_NAME", ''))), ''), 'Sem executivo') AS executivo,
+                  ${unitSqlDeal} AS unidade,
+                  ${oppSqlDeal} AS valor,
+                  LEFT(COALESCE(d."DATE_CREATE"::text, ''), 10) AS data_criacao,
+                  CASE WHEN d."STAGE_SEMANTIC_ID" IN ('S', 'F') THEN LEFT(COALESCE(d."CLOSEDATE"::text, d."MOVED_TIME"::text, ''), 10) ELSE NULL END AS data_fechamento,
+                  CASE
+                    WHEN d."STAGE_SEMANTIC_ID" IN ('S', 'F')
+                      THEN GREATEST(0, (COALESCE(d."CLOSEDATE"::date, d."MOVED_TIME"::date, CURRENT_DATE) - d."DATE_CREATE"::date))::int
+                    ELSE GREATEST(0, (CURRENT_DATE - d."DATE_CREATE"::date))::int
+                  END AS dias_negociacao
+                FROM stage_bitrix.b_crm_deal d
+                LEFT JOIN stage_bitrix.b_crm_deal_uf uf ON uf."ID"::text = d."ID"::text
+                LEFT JOIN stage_bitrix.b_user u ON u."ID"::text = d."ASSIGNED_BY_ID"::text
+                LEFT JOIN stage_bitrix.b_crm_company c ON c."ID"::text = d."COMPANY_ID"::text
+                WHERE d."CATEGORY_ID" = '19'
+                  AND d."DATE_CREATE" IS NOT NULL
+                  AND COALESCE(d."TITLE", '') NOT ILIKE '%ORÇAMENTO ORIENTATIVO%'
+                  AND COALESCE(d."TITLE", '') NOT ILIKE '%ORCAMENTO ORIENTATIVO%'
+                  AND (
+                    (d."STAGE_SEMANTIC_ID" IN ('S', 'F') AND LEFT(COALESCE(d."CLOSEDATE"::text, d."MOVED_TIME"::text, ''), 4) = $1)
+                    OR d."STAGE_SEMANTIC_ID" = 'P'
+                  )
+                  AND TRIM(CONCAT(COALESCE(u."NAME", ''), ' ', COALESCE(u."LAST_NAME", ''))) NOT ILIKE '%Weverson%'
+              `,
+            [String(year)]
+          ).catch(() => ({ rows: [] }))
         : Promise.resolve({ rows: [] }),
       pool.query(`
         SELECT
