@@ -2271,6 +2271,15 @@ body {
   #relatorioContratos .contracts-table th:nth-child(6) { width: 14%; }
   #relatorioContratos .contracts-table th:nth-child(7) { width: 10%; }
   #relatorioContratos .contracts-table th:nth-child(8) { width: 12%; }
+  #relatorioContratos .contracts-table.has-actions th:nth-child(1) { width: 9%; }
+  #relatorioContratos .contracts-table.has-actions th:nth-child(2) { width: 19%; }
+  #relatorioContratos .contracts-table.has-actions th:nth-child(3) { width: 9%; }
+  #relatorioContratos .contracts-table.has-actions th:nth-child(4) { width: 10%; }
+  #relatorioContratos .contracts-table.has-actions th:nth-child(5) { width: 11%; }
+  #relatorioContratos .contracts-table.has-actions th:nth-child(6) { width: 13%; }
+  #relatorioContratos .contracts-table.has-actions th:nth-child(7) { width: 10%; }
+  #relatorioContratos .contracts-table.has-actions th:nth-child(8) { width: 11%; }
+  #relatorioContratos .contracts-table.has-actions th:nth-child(9) { width: 8%; }
   #relatorioContratos .contract-title {
     max-width: 100%;
   }

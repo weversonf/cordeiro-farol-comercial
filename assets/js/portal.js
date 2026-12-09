@@ -2069,6 +2069,8 @@ function renderizarContratos() {
   const podeEditar = Boolean(contratosPayload?.canEdit || podeEditarContratos(currentUser));
   const thAcoes = document.getElementById('thContratosAcoes');
   if (thAcoes) thAcoes.style.display = podeEditar ? '' : 'none';
+  const tableEl = thAcoes?.closest('table');
+  if (tableEl) tableEl.classList.toggle('has-actions', podeEditar);
   const btnNovo = document.getElementById('btnNovoContrato');
   if (btnNovo) btnNovo.style.display = podeEditar ? 'inline-flex' : 'none';
   const totalCols = podeEditar ? 9 : 8;
