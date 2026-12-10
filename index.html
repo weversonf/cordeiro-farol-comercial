@@ -1718,19 +1718,14 @@
             <div id="rmrPanelPrazoNegociacao" class="rmr-panel-section">
               <div class="reports-kpis">
                 <article class="kpi-card highlight">
-                  <span class="kpi-label">Prazo Médio (Ganhos YTD)</span>
-                  <strong id="rmrPrazoGanhosYtd" class="kpi-value">—</strong>
-                  <span id="rmrPrazoGanhosYtdSub" class="kpi-note">—</span>
-                </article>
-                <article class="kpi-card">
-                  <span class="kpi-label">Prazo Médio (Ganhos Mês Ref.)</span>
+                  <span class="kpi-label" id="rmrPrazoGanhosMesLabel">Prazo Médio (Ganhos no Mês)</span>
                   <strong id="rmrPrazoGanhosMes" class="kpi-value">—</strong>
                   <span id="rmrPrazoGanhosMesSub" class="kpi-note">—</span>
                 </article>
                 <article class="kpi-card">
-                  <span class="kpi-label">Prazo Médio (Perdidos YTD)</span>
-                  <strong id="rmrPrazoPerdidosYtd" class="kpi-value">—</strong>
-                  <span id="rmrPrazoPerdidosYtdSub" class="kpi-note">—</span>
+                  <span class="kpi-label" id="rmrPrazoPerdidosMesLabel">Prazo Médio (Perdidos no Mês)</span>
+                  <strong id="rmrPrazoPerdidosMes" class="kpi-value">—</strong>
+                  <span id="rmrPrazoPerdidosMesSub" class="kpi-note">—</span>
                 </article>
                 <article class="kpi-card">
                   <span class="kpi-label">Aging Pipeline Aberto</span>
@@ -1741,7 +1736,7 @@
               <div class="reports-grid">
                 <article class="report-panel">
                   <div class="report-panel-header">
-                    <h3>Prazo Médio por Unidade</h3>
+                    <h3 id="rmrPrazoUnidTitulo">Prazo Médio por Unidade (Mês Ref.)</h3>
                     <span class="report-panel-tag">Funil de Vendas (C19) · Criação → Negócio Ganho / Perda</span>
                   </div>
                   <div class="table-responsive">
@@ -1763,7 +1758,7 @@
                 </article>
                 <article class="report-panel">
                   <div class="report-panel-header">
-                    <h3>Prazo Médio por Executivo (Ganhos YTD)</h3>
+                    <h3 id="rmrPrazoExecTitulo">Prazo Médio por Executivo (Ganhos no Mês)</h3>
                     <span class="report-panel-tag">Bitrix24 · Funil de Vendas (C19)</span>
                   </div>
                   <div class="table-responsive">
@@ -1782,7 +1777,7 @@
                 </article>
                 <article class="report-panel wide">
                   <div class="report-panel-header">
-                    <h3>Negócios Ganhos no Ano (Ciclo de Negociação)</h3>
+                    <h3 id="rmrPrazoNegTitulo">Negócios Ganhos no Mês (Ciclo de Negociação)</h3>
                     <span class="report-panel-tag">Top 30 por Valor</span>
                   </div>
                   <div class="table-responsive">
@@ -3685,7 +3680,7 @@
 
   <!-- Script Principal -->
   <script src="/assets/js/portal.js?v=20261209d"></script>
-  <script src="/assets/js/reports-extra.js?v=20261210a"></script>
+  <script src="/assets/js/reports-extra.js?v=20261210b"></script>
   <script src="/assets/js/backoffice.js?v=20261209a"></script>
   <script src="/assets/js/executivos.js?v=20261203b"></script>
   <script src="/assets/js/ranking.js?v=20261203b"></script>

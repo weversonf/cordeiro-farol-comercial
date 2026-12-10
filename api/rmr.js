@@ -2577,9 +2577,8 @@ function isExecutivoComercialOficial(nome) {
     if (permBitrixDeal.canSelect) {
       try {
         const dealsPrazo = prazoRes?.rows || [];
-        const ganhosYtd = dealsPrazo.filter(r => r.semantic_id === 'S' && String(r.data_fechamento || '').slice(0, 7) <= mesRefIso);
-        const ganhosMes = ganhosYtd.filter(r => String(r.data_fechamento || '').slice(0, 7) === mesRefIso);
-        const perdidosYtd = dealsPrazo.filter(r => r.semantic_id === 'F' && String(r.data_fechamento || '').slice(0, 7) <= mesRefIso);
+        const ganhosMes = dealsPrazo.filter(r => r.semantic_id === 'S' && String(r.data_fechamento || '').slice(0, 7) === mesRefIso);
+        const perdidosMes = dealsPrazo.filter(r => r.semantic_id === 'F' && String(r.data_fechamento || '').slice(0, 7) === mesRefIso);
         const abertos = dealsPrazo.filter(r => r.semantic_id === 'P');
 
         const avgDias = arr => (arr.length ? arr.reduce((s, r) => s + Number(r.dias_negociacao || 0), 0) / arr.length : null);
@@ -2588,7 +2587,7 @@ function isExecutivoComercialOficial(nome) {
         for (const u of ORDEM_UNIDADES_RMR) {
           porUnidadeMap[u] = { unidade: u, qtdGanhos: 0, somaDiasGanhos: 0, qtdPerdidos: 0, somaDiasPerdidos: 0, qtdAbertos: 0, somaDiasAbertos: 0, valorGanhos: 0 };
         }
-        for (const r of [...ganhosYtd, ...perdidosYtd, ...abertos]) {
+        for (const r of [...ganhosMes, ...perdidosMes, ...abertos]) {
           const u = r.unidade || 'Não informado';
           if (!porUnidadeMap[u]) {
             porUnidadeMap[u] = { unidade: u, qtdGanhos: 0, somaDiasGanhos: 0, qtdPerdidos: 0, somaDiasPerdidos: 0, qtdAbertos: 0, somaDiasAbertos: 0, valorGanhos: 0 };
@@ -2608,7 +2607,7 @@ function isExecutivoComercialOficial(nome) {
         }
 
         const porExecMap = {};
-        for (const r of ganhosYtd) {
+        for (const r of ganhosMes) {
           const ex = r.executivo || 'Sem executivo';
           if (!porExecMap[ex]) porExecMap[ex] = { executivo: ex, qtdGanhos: 0, somaDias: 0, valorGanhos: 0 };
           porExecMap[ex].qtdGanhos += 1;
@@ -2618,12 +2617,14 @@ function isExecutivoComercialOficial(nome) {
 
         prazoNegociacao = {
           resumo: {
-            mediaDiasGanhosYtd: avgDias(ganhosYtd),
-            qtdGanhosYtd: ganhosYtd.length,
+            mediaDiasGanhosYtd: avgDias(ganhosMes),
+            qtdGanhosYtd: ganhosMes.length,
             mediaDiasGanhosMes: avgDias(ganhosMes),
             qtdGanhosMes: ganhosMes.length,
-            mediaDiasPerdidosYtd: avgDias(perdidosYtd),
-            qtdPerdidosYtd: perdidosYtd.length,
+            mediaDiasPerdidosYtd: avgDias(perdidosMes),
+            qtdPerdidosYtd: perdidosMes.length,
+            mediaDiasPerdidosMes: avgDias(perdidosMes),
+            qtdPerdidosMes: perdidosMes.length,
             mediaDiasAberto: avgDias(abertos),
             qtdAberto: abertos.length
           },
@@ -2645,7 +2646,7 @@ function isExecutivoComercialOficial(nome) {
               valorGanhos: e.valorGanhos
             }))
             .sort((a, b) => b.qtdGanhos - a.qtdGanhos || (a.mediaDiasGanhos || 0) - (b.mediaDiasGanhos || 0)),
-          negocios: ganhosYtd
+          negocios: ganhosMes
             .sort((a, b) => toNumber(b.valor) - toNumber(a.valor))
             .slice(0, 30)
             .map(r => ({

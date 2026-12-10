@@ -2495,20 +2495,32 @@
       emptyMsg: 'Sem cancelamentos pelo cliente no período.'
     });
 
-    // Aba Prazo Médio de Negociação
+    // Aba Prazo Médio de Negociação (travado no mês selecionado; Aberto = posição atual C19)
     const pz = d.prazoNegociacao || {};
     const pzRes = pz.resumo || {};
     const fmtDias = v => (v === null || v === undefined || Number.isNaN(Number(v))) ? '—' : `${Number(v).toFixed(1).replace('.', ',')} dias`;
-    const elPzYtd = document.getElementById('rmrPrazoGanhosYtd');
-    if (elPzYtd) {
-      elPzYtd.textContent = fmtDias(pzRes.mediaDiasGanhosYtd);
-      document.getElementById('rmrPrazoGanhosYtdSub').textContent = `${fmtInt(pzRes.qtdGanhosYtd)} negócios ganhos no ano`;
-      document.getElementById('rmrPrazoGanhosMes').textContent = fmtDias(pzRes.mediaDiasGanhosMes);
-      document.getElementById('rmrPrazoGanhosMesSub').textContent = `${fmtInt(pzRes.qtdGanhosMes)} ganhos no mês ref.`;
-      document.getElementById('rmrPrazoPerdidosYtd').textContent = fmtDias(pzRes.mediaDiasPerdidosYtd);
-      document.getElementById('rmrPrazoPerdidosYtdSub').textContent = `${fmtInt(pzRes.qtdPerdidosYtd)} perdidos no ano`;
+    const elPzMes = document.getElementById('rmrPrazoGanhosMes');
+    if (elPzMes) {
+      const mesAnoPz = `${mName}/${ex.ano || d.parametros?.year || ''}`;
+      const elLblG = document.getElementById('rmrPrazoGanhosMesLabel');
+      if (elLblG) elLblG.textContent = `Prazo Médio · Ganhos ${mesAnoPz}`;
+      const elLblP = document.getElementById('rmrPrazoPerdidosMesLabel');
+      if (elLblP) elLblP.textContent = `Prazo Médio · Perdidos ${mesAnoPz}`;
+      const elTitU = document.getElementById('rmrPrazoUnidTitulo');
+      if (elTitU) elTitU.textContent = `Prazo Médio por Unidade (${mesAnoPz})`;
+      const elTitE = document.getElementById('rmrPrazoExecTitulo');
+      if (elTitE) elTitE.textContent = `Prazo Médio por Executivo · Ganhos (${mesAnoPz})`;
+      const elTitN = document.getElementById('rmrPrazoNegTitulo');
+      if (elTitN) elTitN.textContent = `Negócios Ganhos em ${mesAnoPz} (Ciclo de Negociação)`;
+
+      elPzMes.textContent = fmtDias(pzRes.mediaDiasGanhosMes);
+      document.getElementById('rmrPrazoGanhosMesSub').textContent = `${fmtInt(pzRes.qtdGanhosMes)} ganhos em ${mesAnoPz}`;
+      const elPzPerd = document.getElementById('rmrPrazoPerdidosMes');
+      if (elPzPerd) elPzPerd.textContent = fmtDias(pzRes.mediaDiasPerdidosMes ?? pzRes.mediaDiasPerdidosYtd);
+      const elPzPerdSub = document.getElementById('rmrPrazoPerdidosMesSub');
+      if (elPzPerdSub) elPzPerdSub.textContent = `${fmtInt(pzRes.qtdPerdidosMes ?? pzRes.qtdPerdidosYtd)} perdidos em ${mesAnoPz}`;
       document.getElementById('rmrPrazoAberto').textContent = fmtDias(pzRes.mediaDiasAberto);
-      document.getElementById('rmrPrazoAbertoSub').textContent = `${fmtInt(pzRes.qtdAberto)} negócios em aberto`;
+      document.getElementById('rmrPrazoAbertoSub').textContent = `${fmtInt(pzRes.qtdAberto)} negócios em aberto (C19)`;
 
       const pzUnids = pz.porUnidade || [];
       document.getElementById('tbodyRmrPrazoUnidades').innerHTML = pzUnids.length
