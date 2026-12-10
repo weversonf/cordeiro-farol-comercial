@@ -29,7 +29,7 @@ const RELATORIOS_ROTULOS = {
   contratos: 'Gestão de Contratos Ativos (180 dias)',
   rmr: 'RMR Comercial',
   inadimplencia: 'Inadimplência por Executivo, Margem & Cliente',
-  faturamento: 'Prévia de Faturamento (SD2)',
+  faturamento: 'Faturamento (SD2)',
   backoffice: 'Backoffice · Propostas & AS',
   executivos: 'Painel Executivo'
 };
@@ -1246,10 +1246,10 @@ function abrirRelatorio(tipo = 'catalogo', options = {}) {
     document.title = 'RMR Comercial · Farol Cordeiro';
     window.FarolReportsExtra?.openRmr?.();
   } else if (tipo === 'faturamento') {
-    titulo.textContent = 'Prévia de Faturamento (SD2)';
+    titulo.textContent = 'Faturamento (SD2)';
     desc.textContent = 'Faturamento comercial lido direto da SD2 do Protheus, com os expurgos da planilha de premiação e o impacto de cada regra.';
-    if (breadcrumbAtual) breadcrumbAtual.textContent = 'Prévia de Faturamento (SD2)';
-    document.title = 'Prévia de Faturamento (SD2) · Farol Cordeiro';
+    if (breadcrumbAtual) breadcrumbAtual.textContent = 'Faturamento (SD2)';
+    document.title = 'Faturamento (SD2) · Farol Cordeiro';
     window.FarolReportsExtra?.openFaturamentoSd2?.();
   } else if (tipo === 'inadimplencia') {
     titulo.textContent = 'Inadimplência por Executivo, Margem & Cliente';

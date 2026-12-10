@@ -4256,9 +4256,19 @@
   function montarPeriodosFatSd2() {
     const sel = document.getElementById('fatSd2Periodo');
     if (!sel || sel.options.length) return;
+    const hoje = new Date();
+    const anoAtual = hoje.getFullYear();
+    const anoAnt = anoAtual - 1;
     sel.innerHTML =
-      mesesFatSd2(24).map(m => `<option value="${m.iso}">${esc(m.rotulo)}</option>`).join('') +
-      '<option value="personalizado">Personalizado…</option>';
+      `<optgroup label="Períodos Consolidados">` +
+        `<option value="ano:${anoAtual}">Ano ${anoAtual} inteiro</option>` +
+        `<option value="ano:${anoAnt}">Ano ${anoAnt} inteiro</option>` +
+        `<option value="ultimos2anos">Últimos 2 anos (${anoAnt}–${anoAtual})</option>` +
+      `</optgroup>` +
+      `<optgroup label="Por Mês (Últimos 24 meses)">` +
+        mesesFatSd2(24).map(m => `<option value="${m.iso}">${esc(m.rotulo)}</option>`).join('') +
+      `</optgroup>` +
+      `<option value="personalizado">Personalizado…</option>`;
     const atual = hojeLocalIso().slice(0, 7);
     sel.value = [...sel.options].some(o => o.value === atual) ? atual : sel.options[0].value;
   }
@@ -4281,6 +4291,14 @@
         startDate: document.getElementById('fatSd2Start')?.value || '',
         endDate: document.getElementById('fatSd2End')?.value || ''
       };
+    }
+    if (valor === 'ultimos2anos') {
+      const anoAtual = new Date().getFullYear();
+      return { startDate: `${anoAtual - 1}-01-01`, endDate: `${anoAtual}-12-31` };
+    }
+    const mAno = /^ano:(\d{4})$/.exec(valor);
+    if (mAno) {
+      return { startDate: `${mAno[1]}-01-01`, endDate: `${mAno[1]}-12-31` };
     }
     const item = mesesFatSd2(24).find(m => m.iso === valor);
     if (item) return { startDate: item.inicio, endDate: item.fim };
@@ -4345,7 +4363,7 @@
       fatSd2Carregado = false;
       if (conteudo) conteudo.style.display = 'none';
       if (erro) {
-        erro.innerHTML = `<i class="ph ph-warning-circle"></i><span>${esc(ex.message || 'Não foi possível carregar a prévia de faturamento.')}</span>`;
+        erro.innerHTML = `<i class="ph ph-warning-circle"></i><span>${esc(ex.message || 'Não foi possível carregar o faturamento (SD2).')}</span>`;
         erro.style.display = 'flex';
       }
     } finally {
@@ -5133,7 +5151,7 @@
 
       const r = fatSd2Payload?.resumo || {};
       const resumo = [
-        ['PRÉVIA DE FATURAMENTO - SD2'],
+        ['FATURAMENTO - SD2'],
         ['Fonte', dados.fonte || 'stage_protheus.sd2010'],
         ['Período', `${startDate} a ${endDate}`],
         ['Regras', `v${dados.regrasVersao || ''}`],
