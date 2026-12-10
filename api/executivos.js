@@ -678,6 +678,7 @@ export default async function handler(req, res) {
           fat_norm AS (
             SELECT
               CASE
+                WHEN TRIM(COALESCE(cod_vendedor, '')) = '000056' AND unidade <> 'Norte' THEN '000016_GRUPO'
                 WHEN COALESCE(NULLIF(TRIM(cod_vendedor), ''), 'SEM_COD') IN ('000056', '000036', '000057', '000058', '0050', '059') THEN TRIM(cod_vendedor)
                 ELSE '000016_GRUPO'
               END AS cod_vendedor,
@@ -707,6 +708,7 @@ export default async function handler(req, res) {
           fat_norm AS (
             SELECT
               CASE
+                WHEN TRIM(COALESCE(cod_vendedor, '')) = '000056' AND unidade <> 'Norte' THEN '000016_GRUPO'
                 WHEN COALESCE(NULLIF(TRIM(cod_vendedor), ''), 'SEM_COD') IN ('000056', '000036', '000057', '000058', '0050', '059') THEN TRIM(cod_vendedor)
                 ELSE '000016_GRUPO'
               END AS cod_vendedor,
@@ -741,6 +743,7 @@ export default async function handler(req, res) {
           fat_norm AS (
             SELECT
               CASE
+                WHEN TRIM(COALESCE(cod_vendedor, '')) = '000056' AND unidade <> 'Norte' THEN '000016_GRUPO'
                 WHEN COALESCE(NULLIF(TRIM(cod_vendedor), ''), 'SEM_COD') IN ('000056', '000036', '000057', '000058', '0050', '059') THEN TRIM(cod_vendedor)
                 ELSE '000016_GRUPO'
               END AS cod_vendedor,
@@ -774,6 +777,7 @@ export default async function handler(req, res) {
         fat_norm AS (
           SELECT
             CASE
+              WHEN TRIM(COALESCE(cod_vendedor, '')) = '000056' AND unidade <> 'Norte' THEN '000016_GRUPO'
               WHEN COALESCE(NULLIF(TRIM(cod_vendedor), ''), 'SEM_COD') IN ('000056', '000036', '000057', '000058', '0050', '059') THEN TRIM(cod_vendedor)
               ELSE '000016_GRUPO'
             END AS cod_norm,
@@ -785,6 +789,7 @@ export default async function handler(req, res) {
               WHEN '000053' THEN 'Rafael Rocha'
               WHEN '000018' THEN 'Lauro Ricarte'
               WHEN '000050' THEN 'Central Administrativa (CC Operacional)'
+              WHEN '000056' THEN 'Cristiano Assis (CC ' || COALESCE(NULLIF(unidade, ''), 'Outros') || ')'
               ELSE COALESCE(NULLIF(TRIM(cod_vendedor), ''), 'Outros / Não Identificado')
             END AS rotulo,
             TRIM(COALESCE(cod_vendedor, '000016')) AS cod_vendedor_orig,
