@@ -936,7 +936,7 @@ export default async function handler(req, res) {
         WHERE TRIM(COALESCE(sd.d_e_l_e_t_, '')) = ''
           AND sd.d2_emissao >= $3
           AND sd.d2_emissao < $4
-          AND TRIM(COALESCE(sd.d2_ymargct::text, '')) IN ('A', 'B')
+          AND TRIM(COALESCE(sd.d2_ymargct::text, '')) IN ('A', 'B', 'C')
           AND NULLIF(TRIM(COALESCE(sd.d2_ynumctr::text, '')), '') IS NOT NULL
           AND TRIM(COALESCE(sd.d2_tes::text, '')) = ANY($5)
           AND TRIM(COALESCE(sd.d2_cf::text, '')) = ANY($6)
@@ -2522,9 +2522,9 @@ function isExecutivoComercialOficial(nome) {
 
     const fresh = freshnessRes.rows[0] || {};
 
-    // --- Montagem 8: Margem de Contribuição (Protheus SD2 · d2_ymargct Margens A e B no Mês Filtrado) ---
+    // --- Montagem 8: Margem de Contribuição (Protheus SD2 · d2_ymargct Margens A, B e C no Mês Filtrado) ---
     let margemContribuicao = {
-      resumo: { totalContratos: 0, contratosA: 0, valorA: 0, contratosB: 0, valorB: 0, valorTotal: 0 },
+      resumo: { totalContratos: 0, contratosA: 0, valorA: 0, contratosB: 0, valorB: 0, contratosC: 0, valorC: 0, valorTotal: 0 },
       contratos: []
     };
     try {
@@ -2538,8 +2538,10 @@ function isExecutivoComercialOficial(nome) {
       }));
       const listA = contratosMargem.filter(c => c.margem === 'A');
       const listB = contratosMargem.filter(c => c.margem === 'B');
+      const listC = contratosMargem.filter(c => c.margem === 'C');
       const valorA = listA.reduce((s, c) => s + c.valorContrato, 0);
       const valorB = listB.reduce((s, c) => s + c.valorContrato, 0);
+      const valorC = listC.reduce((s, c) => s + c.valorContrato, 0);
       const faturamentoTotalMes = toNumber(executivoResumo?.mes?.valorPrincipal || 0);
       margemContribuicao = {
         resumo: {
@@ -2549,7 +2551,9 @@ function isExecutivoComercialOficial(nome) {
           valorA,
           contratosB: listB.length,
           valorB,
-          valorTotal: valorA + valorB
+          contratosC: listC.length,
+          valorC,
+          valorTotal: valorA + valorB + valorC
         },
         contratos: contratosMargem
       };

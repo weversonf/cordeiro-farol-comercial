@@ -2723,7 +2723,7 @@
       renderNovosClientesVisao();
     }
 
-    // Aba Margem de Contribuição (Protheus · Margens A e B)
+    // Aba Margem de Contribuição (Protheus · Margens A, B e C)
     const mc = d.margemContribuicao || {};
     const mcRes = mc.resumo || {};
     const mcContratos = mc.contratos || [];
@@ -2733,17 +2733,23 @@
       const fatMesTot = Number(mcRes.faturamentoTotalMes || mcTot || 0);
       const mcAVal = Number(mcRes.valorA || 0);
       const mcBVal = Number(mcRes.valorB || 0);
+      const mcCVal = Number(mcRes.valorC || 0);
       const basePct = fatMesTot > 0 ? fatMesTot : mcTot;
-      const pctAB = basePct > 0 ? ((mcTot / basePct) * 100).toFixed(1).replace('.', ',') : '0,0';
+      const pctABC = basePct > 0 ? ((mcTot / basePct) * 100).toFixed(1).replace('.', ',') : '0,0';
       const pctA = basePct > 0 ? ((mcAVal / basePct) * 100).toFixed(1).replace('.', ',') : '0,0';
       const pctB = basePct > 0 ? ((mcBVal / basePct) * 100).toFixed(1).replace('.', ',') : '0,0';
+      const pctC = basePct > 0 ? ((mcCVal / basePct) * 100).toFixed(1).replace('.', ',') : '0,0';
 
       elMcTotVal.textContent = fmtMoeda(fatMesTot);
-      document.getElementById('rmrMargemTotalQtd').textContent = `${fmtInt(mcRes.totalContratos)} contratos A+B = ${fmtMoeda(mcTot)} (${pctAB}% do total)`;
+      document.getElementById('rmrMargemTotalQtd').textContent = `${fmtInt(mcRes.totalContratos)} contratos A+B+C = ${fmtMoeda(mcTot)} (${pctABC}% do total)`;
       document.getElementById('rmrMargemAVal').textContent = fmtMoeda(mcAVal);
       document.getElementById('rmrMargemAQtd').textContent = `${fmtInt(mcRes.contratosA)} contratos · ${pctA}% do faturamento total`;
       document.getElementById('rmrMargemBVal').textContent = fmtMoeda(mcBVal);
       document.getElementById('rmrMargemBQtd').textContent = `${fmtInt(mcRes.contratosB)} contratos · ${pctB}% do faturamento total`;
+      const elMcCVal = document.getElementById('rmrMargemCVal');
+      if (elMcCVal) elMcCVal.textContent = fmtMoeda(mcCVal);
+      const elMcCQtd = document.getElementById('rmrMargemCQtd');
+      if (elMcCQtd) elMcCQtd.textContent = `${fmtInt(mcRes.contratosC || 0)} contratos · ${pctC}% do faturamento total`;
 
       const selUnid = document.getElementById('rmrMargemFiltroUnidade');
       const selExec = document.getElementById('rmrMargemFiltroExec');
@@ -2803,8 +2809,10 @@
 
         const cardA = document.getElementById('rmrCardMargemA');
         const cardB = document.getElementById('rmrCardMargemB');
+        const cardC = document.getElementById('rmrCardMargemC');
         if (cardA) cardA.style.outline = tipo === 'A' ? '2px solid #0284c7' : '';
         if (cardB) cardB.style.outline = tipo === 'B' ? '2px solid #0284c7' : '';
+        if (cardC) cardC.style.outline = tipo === 'C' ? '2px solid #0284c7' : '';
 
         const filtrados = mcContratos.filter(c => {
           if (tipo !== 'ALL' && c.margem !== tipo) return false;
@@ -2826,7 +2834,9 @@
             ? filtrados.map(c => {
                 const badgeStyle = c.margem === 'A'
                   ? 'background:#dcfce7;color:#166534;border:1px solid #86efac;'
-                  : 'background:#fef3c7;color:#92400e;border:1px solid #fcd34d;';
+                  : (c.margem === 'B'
+                    ? 'background:#fef3c7;color:#92400e;border:1px solid #fcd34d;'
+                    : 'background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;');
                 return `
                   <tr>
                     <td><strong>${esc(c.numeroContrato)}</strong></td>
@@ -2894,6 +2904,15 @@
         cardB._boundMargem = true;
         cardB.addEventListener('click', () => {
           setMcTipo(getMcTipo() === 'B' ? 'ALL' : 'B');
+          syncMargemSelects();
+          renderTabelaMargem();
+        });
+      }
+      const cardC = document.getElementById('rmrCardMargemC');
+      if (cardC && !cardC._boundMargem) {
+        cardC._boundMargem = true;
+        cardC.addEventListener('click', () => {
+          setMcTipo(getMcTipo() === 'C' ? 'ALL' : 'C');
           syncMargemSelects();
           renderTabelaMargem();
         });

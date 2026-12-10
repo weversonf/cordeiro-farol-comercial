@@ -1442,12 +1442,17 @@
                   <strong id="rmrMargemBVal" class="kpi-value">—</strong>
                   <span id="rmrMargemBQtd" class="kpi-note">—</span>
                 </article>
+                <article class="kpi-card" id="rmrCardMargemC" style="cursor:pointer;" title="Clique para filtrar Faixa C">
+                  <span class="kpi-label">Faturamento · Faixa C</span>
+                  <strong id="rmrMargemCVal" class="kpi-value">—</strong>
+                  <span id="rmrMargemCQtd" class="kpi-note">—</span>
+                </article>
               </div>
               <div class="reports-grid">
                 <article class="report-panel wide">
                   <div class="report-panel-header">
                     <div style="min-width:0;">
-                      <h3>Contratos por Margem de Contribuição (Margens A e B)</h3>
+                      <h3>Contratos por Margem de Contribuição (Margens A, B e C)</h3>
                       <span id="rmrMargemTag" class="report-panel-tag" style="display:inline-block;margin-top:4px;">Protheus SD2 (D2_YMARGCT) · Faturamento do Mês</span>
                     </div>
                     <div class="rmr-bl-toolbar">
@@ -1471,9 +1476,10 @@
                         <button type="button" id="rmrMargemClearBtn" class="rmr-bl-clear-btn" style="display:none;"><i class="ph ph-x"></i> Limpar</button>
                       </div>
                       <div class="rmr-view-toggle" role="group" aria-label="Filtrar por classe de margem">
-                        <button type="button" class="rmr-bl-view-btn is-active" data-mc-tipo="ALL">A + B</button>
+                        <button type="button" class="rmr-bl-view-btn is-active" data-mc-tipo="ALL">A + B + C</button>
                         <button type="button" class="rmr-bl-view-btn" data-mc-tipo="A">Margem A</button>
                         <button type="button" class="rmr-bl-view-btn" data-mc-tipo="B">Margem B</button>
+                        <button type="button" class="rmr-bl-view-btn" data-mc-tipo="C">Margem C</button>
                       </div>
                     </div>
                   </div>
@@ -3680,7 +3686,7 @@
 
   <!-- Script Principal -->
   <script src="/assets/js/portal.js?v=20261209d"></script>
-  <script src="/assets/js/reports-extra.js?v=20261210b"></script>
+  <script src="/assets/js/reports-extra.js?v=20261210c"></script>
   <script src="/assets/js/backoffice.js?v=20261209a"></script>
   <script src="/assets/js/executivos.js?v=20261203b"></script>
   <script src="/assets/js/ranking.js?v=20261203b"></script>
