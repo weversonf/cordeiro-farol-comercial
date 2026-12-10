@@ -449,7 +449,8 @@ export async function queryFaturamentoDetalhe(pool, { startDate, endDate, unidad
       SELECT DISTINCT ON (TRIM(cod_cliente), TRIM(loja))
         TRIM(cod_cliente) AS cod_cliente,
         TRIM(loja) AS loja,
-        NULLIF(TRIM(nome_cliente), '') AS nome_cliente
+        NULLIF(TRIM(nome_cliente), '') AS nome_cliente,
+        NULLIF(TRIM(cnpj), '') AS cnpj
       FROM comercial.dim_clientes
       ORDER BY TRIM(cod_cliente), TRIM(loja), data_modificacao DESC NULLS LAST, id DESC
     ),
@@ -471,6 +472,7 @@ export async function queryFaturamentoDetalhe(pool, { startDate, endDate, unidad
       f.cod_cliente,
       f.loja,
       cli.nome_cliente,
+      cli.cnpj,
       f.cod_produto,
       prod.nome_produto,
       f.quantidade,
@@ -507,6 +509,7 @@ export async function queryFaturamentoDetalhe(pool, { startDate, endDate, unidad
       codCliente: x.cod_cliente,
       loja: x.loja,
       cliente: x.nome_cliente || '',
+      cnpj: x.cnpj || '',
       codProduto: x.cod_produto,
       produto: x.nome_produto || '',
       quantidade: toNumber(x.quantidade),

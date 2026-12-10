@@ -4932,6 +4932,7 @@
             serie: l.serie || '',
             emissao: l.emissao || '',
             cliente: l.cliente || '',
+            cnpj: l.cnpj || '',
             codCliente: l.codCliente || '',
             loja: l.loja || '',
             unidade: l.unidade || '',
@@ -4967,6 +4968,7 @@
             codCliente,
             loja,
             cliente: l.cliente || 'Cliente não identificado',
+            cnpj: l.cnpj || '',
             unidades: new Set(),
             executivos: new Set(),
             contratos: new Set(),
@@ -4992,6 +4994,7 @@
             codCliente,
             loja,
             cliente: l.cliente || 'Cliente não identificado',
+            cnpj: l.cnpj || '',
             contrato,
             unidades: new Set(),
             executivos: new Set(),
@@ -5040,7 +5043,7 @@
 
       const notasAoa = [[
         'Contrato', 'Filial', 'NF', 'Série', 'Emissão', 'Cód. Cliente', 'Loja',
-        'Cliente', 'Unidade', 'Executivo', 'Qtd. Itens', 'SD2 Bruto',
+        'Cliente', 'CNPJ', 'Unidade', 'Executivo', 'Qtd. Itens', 'SD2 Bruto',
         'Fora Escopo TES/CFOP', 'Receita', 'Expurgos', 'Faturamento Comercial', 'Classificação'
       ]];
       [...notas.values()]
@@ -5056,6 +5059,7 @@
           n.codCliente,
           n.loja,
           n.cliente,
+          n.cnpj,
           n.unidade,
           n.executivo,
           n.itens,
@@ -5069,15 +5073,15 @@
       const wsNotas = XLSX.utils.aoa_to_sheet(notasAoa);
       wsNotas['!cols'] = [
         { wch: 16 }, { wch: 9 }, { wch: 13 }, { wch: 7 }, { wch: 12 },
-        { wch: 13 }, { wch: 7 }, { wch: 38 }, { wch: 18 }, { wch: 28 },
+        { wch: 13 }, { wch: 7 }, { wch: 38 }, { wch: 18 }, { wch: 18 }, { wch: 28 },
         { wch: 11 }, { wch: 16 }, { wch: 20 }, { wch: 16 }, { wch: 16 },
         { wch: 22 }, { wch: 34 }
       ];
-      wsNotas['!autofilter'] = { ref: `A1:Q${Math.max(1, notasAoa.length)}` };
+      wsNotas['!autofilter'] = { ref: `A1:R${Math.max(1, notasAoa.length)}` };
       XLSX.utils.book_append_sheet(wb, wsNotas, 'POR NF');
 
       const clientesAoa = [[
-        'Cód. Cliente', 'Loja', 'Cliente', 'Unidades', 'Executivos', 'Contratos',
+        'Cód. Cliente', 'Loja', 'Cliente', 'CNPJ', 'Unidades', 'Executivos', 'Contratos',
         'Qtd. Contratos', 'Qtd. NFs', 'Qtd. Itens', 'SD2 Bruto',
         'Fora Escopo TES/CFOP', 'Receita', 'Expurgos', 'Faturamento Comercial'
       ]];
@@ -5088,6 +5092,7 @@
           c.codCliente,
           c.loja,
           c.cliente,
+          c.cnpj,
           [...c.unidades].join(' | '),
           [...c.executivos].join(' | '),
           [...c.contratos].join(' | '),
@@ -5102,15 +5107,15 @@
         ]));
       const wsClientes = XLSX.utils.aoa_to_sheet(clientesAoa);
       wsClientes['!cols'] = [
-        { wch: 13 }, { wch: 7 }, { wch: 42 }, { wch: 28 }, { wch: 34 },
+        { wch: 13 }, { wch: 7 }, { wch: 42 }, { wch: 18 }, { wch: 28 }, { wch: 34 },
         { wch: 38 }, { wch: 14 }, { wch: 10 }, { wch: 11 }, { wch: 16 },
         { wch: 20 }, { wch: 16 }, { wch: 16 }, { wch: 22 }
       ];
-      wsClientes['!autofilter'] = { ref: `A1:N${Math.max(1, clientesAoa.length)}` };
+      wsClientes['!autofilter'] = { ref: `A1:O${Math.max(1, clientesAoa.length)}` };
       XLSX.utils.book_append_sheet(wb, wsClientes, 'POR CLIENTE');
 
       const clienteContratosAoa = [[
-        'Cód. Cliente', 'Loja', 'Cliente', 'Contrato / Negócio', 'Unidades',
+        'Cód. Cliente', 'Loja', 'Cliente', 'CNPJ', 'Contrato / Negócio', 'Unidades',
         'Executivos', 'Qtd. NFs', 'NFs (Filial/Número/Série)', 'Qtd. Itens',
         'SD2 Bruto', 'Fora Escopo TES/CFOP', 'Receita', 'Expurgos',
         'Faturamento Comercial'
@@ -5123,6 +5128,7 @@
           n.codCliente,
           n.loja,
           n.cliente,
+          n.cnpj,
           n.contrato,
           [...n.unidades].join(' | '),
           [...n.executivos].join(' | '),
@@ -5140,12 +5146,12 @@
         ]));
       const wsClienteContratos = XLSX.utils.aoa_to_sheet(clienteContratosAoa);
       wsClienteContratos['!cols'] = [
-        { wch: 13 }, { wch: 7 }, { wch: 42 }, { wch: 20 }, { wch: 28 },
+        { wch: 13 }, { wch: 7 }, { wch: 42 }, { wch: 18 }, { wch: 20 }, { wch: 28 },
         { wch: 34 }, { wch: 10 }, { wch: 56 }, { wch: 11 }, { wch: 16 },
         { wch: 20 }, { wch: 16 }, { wch: 16 }, { wch: 22 }
       ];
       wsClienteContratos['!autofilter'] = {
-        ref: `A1:N${Math.max(1, clienteContratosAoa.length)}`
+        ref: `A1:O${Math.max(1, clienteContratosAoa.length)}`
       };
       XLSX.utils.book_append_sheet(wb, wsClienteContratos, 'CLIENTE X CONTRATO');
 
