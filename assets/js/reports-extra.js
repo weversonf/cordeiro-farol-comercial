@@ -4845,7 +4845,7 @@
       const linhas = dados.linhas || [];
 
       const cabecalho = [
-        'Filial', 'NF', 'Série', 'Item', 'Emissão', 'Cliente', 'Loja', 'Nome Cliente',
+        'Filial', 'NF', 'Série', 'Item', 'Emissão', 'Cliente', 'Loja', 'Nome Cliente', 'CNPJ',
         'Produto', 'Descrição Produto', 'Qtd', 'Vlr. Unitário', 'Vlr. Total',
         'TES', 'CFOP', 'Pedido', 'Contrato', 'Centro Custo', 'Item Conta',
         'Margem Contrato', 'Unidade', 'Cód. Vendedor', 'Executivo',
@@ -4856,7 +4856,7 @@
       for (const l of linhas) {
         aoa.push([
           l.codFilial, l.numeroDocumento, l.serie, l.item, l.emissao,
-          l.codCliente, l.loja, l.cliente, l.codProduto, l.produto,
+          l.codCliente, l.loja, l.cliente, l.cnpj || '', l.codProduto, l.produto,
           Number(l.quantidade || 0), Number(l.valorUnitario || 0), Number(l.valor || 0),
           l.tes, l.cfop, l.numeroPedido, l.numeroContrato, l.centroCusto, l.itemConta,
           l.margemContrato || '', l.unidade, l.codVendedor, l.executivo,
@@ -4873,12 +4873,12 @@
       const wsBase = XLSX.utils.aoa_to_sheet(aoa);
       wsBase['!cols'] = [
         { wch: 8 }, { wch: 11 }, { wch: 6 }, { wch: 5 }, { wch: 11 },
-        { wch: 10 }, { wch: 6 }, { wch: 34 }, { wch: 14 }, { wch: 34 },
+        { wch: 10 }, { wch: 6 }, { wch: 34 }, { wch: 18 }, { wch: 14 }, { wch: 34 },
         { wch: 10 }, { wch: 14 }, { wch: 15 }, { wch: 7 }, { wch: 8 },
         { wch: 10 }, { wch: 11 }, { wch: 12 }, { wch: 14 }, { wch: 10 },
         { wch: 14 }, { wch: 10 }, { wch: 26 }, { wch: 9 }, { wch: 16 }
       ];
-      wsBase['!autofilter'] = { ref: `A1:Y${Math.max(1, aoa.length)}` };
+      wsBase['!autofilter'] = { ref: `A1:Z${Math.max(1, aoa.length)}` };
 
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, wsBase, 'BASE SD2');
@@ -4907,6 +4907,7 @@
             unidades: new Set(),
             executivos: new Set(),
             clientes: new Set(),
+            cnpjs: new Set(),
             notas: new Set(),
             itens: 0,
             bruto: 0,
@@ -4920,6 +4921,7 @@
         if (l.unidade) ctr.unidades.add(l.unidade);
         if (l.executivo) ctr.executivos.add(l.executivo);
         if (l.cliente) ctr.clientes.add(l.cliente);
+        if (l.cnpj) ctr.cnpjs.add(l.cnpj);
         ctr.notas.add(`${l.codFilial}|${l.numeroDocumento}|${l.serie}`);
         somarLinha(ctr, l);
 
@@ -5015,7 +5017,7 @@
       }
 
       const contratosAoa = [[
-        'Contrato', 'Unidade', 'Executivo', 'Clientes', 'Qtd. NFs', 'Qtd. Itens',
+        'Contrato', 'Unidade', 'Executivo', 'Clientes', 'CNPJ', 'Qtd. NFs', 'Qtd. Itens',
         'SD2 Bruto', 'Fora Escopo TES/CFOP', 'Receita', 'Expurgos', 'Faturamento Comercial'
       ]];
       [...contratos.values()]
@@ -5025,6 +5027,7 @@
           [...c.unidades].join(' | '),
           [...c.executivos].join(' | '),
           [...c.clientes].join(' | '),
+          [...c.cnpjs].join(' | '),
           c.notas.size,
           c.itens,
           c.bruto,
@@ -5035,10 +5038,10 @@
         ]));
       const wsContratos = XLSX.utils.aoa_to_sheet(contratosAoa);
       wsContratos['!cols'] = [
-        { wch: 16 }, { wch: 18 }, { wch: 28 }, { wch: 48 }, { wch: 10 },
+        { wch: 16 }, { wch: 18 }, { wch: 28 }, { wch: 48 }, { wch: 18 }, { wch: 10 },
         { wch: 11 }, { wch: 16 }, { wch: 20 }, { wch: 16 }, { wch: 16 }, { wch: 22 }
       ];
-      wsContratos['!autofilter'] = { ref: `A1:K${Math.max(1, contratosAoa.length)}` };
+      wsContratos['!autofilter'] = { ref: `A1:L${Math.max(1, contratosAoa.length)}` };
       XLSX.utils.book_append_sheet(wb, wsContratos, 'POR CONTRATO');
 
       const notasAoa = [[
