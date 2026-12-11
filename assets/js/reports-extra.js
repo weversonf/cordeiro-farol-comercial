@@ -4634,6 +4634,13 @@
     document.querySelectorAll('#fatSd2DetalheViewToggle [data-fat-sd2-view]').forEach(btn => {
       btn.classList.toggle('is-active', btn.dataset.fatSd2View === fatSd2ViewMode);
     });
+    const btnSemFat = document.getElementById('btnFatSd2SemFat');
+    if (btnSemFat) {
+      const semFat = fatSd2Payload?.contratosSemFaturamento;
+      btnSemFat.textContent = semFat?.disponivel
+        ? `Sem faturamento (${fmtInt((semFat.itens || []).length)})`
+        : 'Sem faturamento';
+    }
   }
 
   function fmtQtdFatSd2(v) {
@@ -4774,6 +4781,56 @@
     atualizarBotoesViewFatSd2();
 
     const termo = normalizarBuscaFatSd2(fatSd2SearchQuery);
+    const modo = fatSd2ViewMode || 'clientes';
+
+    if (modo === 'sem-faturamento') {
+      const semFat = fatSd2Payload?.contratosSemFaturamento;
+      const base = semFat?.itens || [];
+      const filtrados = termo
+        ? base.filter(x => {
+            const alvo = normalizarBuscaFatSd2([
+              x.numeroContrato,
+              x.cliente,
+              x.cnpj,
+              x.modalidade,
+              x.unidade,
+              x.executivo,
+              x.codFilial
+            ].join(' '));
+            return alvo.includes(termo);
+          })
+        : base;
+      const totalValorGlobal = filtrados.reduce((s, x) => s + Number(x.valorGlobal || 0), 0);
+      if (tag) {
+        tag.textContent = semFat?.disponivel
+          ? `${fmtInt(filtrados.length)} contratos ativos sem NF · ${fmtMoedaExata(totalValorGlobal)}`
+          : 'ZC0010 indisponível no DW';
+      }
+      thead.innerHTML = '<tr><th>Contrato</th><th>Cliente</th><th>Unidade / Executivo</th><th>Vigência</th><th class="num">Valor Global</th><th class="num">Última NF</th><th class="num">Faturado Hist.</th></tr>';
+      if (!semFat?.disponivel) {
+        tbody.innerHTML = '<tr><td colspan="7">Visão de contratos ativos do Protheus (ZC0010) indisponível neste ambiente.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = filtrados.length
+        ? filtrados.map(x => {
+            const vigIni = x.dataInicio ? core().formatarDataBr(x.dataInicio) : '—';
+            const vigFim = x.dataFim ? core().formatarDataBr(x.dataFim) : 'Sem fim';
+            const ultimaNfTxt = x.ultimaNf ? core().formatarDataBr(x.ultimaNf) : 'Nunca faturou';
+            return `
+              <tr>
+                <td><strong>${esc(x.numeroContrato)}</strong><br><small>${esc(x.modalidade || 'Contrato')} · Filial ${esc(x.codFilial || '—')}</small></td>
+                <td><strong>${esc(x.cliente)}</strong>${x.cnpj ? `<br><small>${esc(x.cnpj)}</small>` : ''}</td>
+                <td>${esc(x.unidade || '—')}<br><small>${esc(x.executivo || '—')}</small></td>
+                <td>${esc(vigIni)} → ${esc(vigFim)}</td>
+                <td class="num"><strong>${fmtMoedaExata(x.valorGlobal)}</strong></td>
+                <td class="num">${x.ultimaNf ? esc(ultimaNfTxt) : '<span class="metric-pill is-warn">Nunca faturou</span>'}</td>
+                <td class="num">${fmtMoedaExata(x.faturadoHistorico)}</td>
+              </tr>`;
+          }).join('')
+        : '<tr><td colspan="7">Todos os contratos ativos do Protheus tiveram faturamento no recorte.</td></tr>';
+      return;
+    }
+
     const linhasBase = (fatSd2Detalhe || []).filter(l => l.isReceita && !l.motivo);
     const linhas = termo
       ? linhasBase.filter(l => {
@@ -4866,7 +4923,6 @@
       acc.itensLista.push(l);
     };
 
-    const modo = fatSd2ViewMode || 'clientes';
     const grupos = new Map();
 
     for (const l of linhas) {

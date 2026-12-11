@@ -1,6 +1,7 @@
 import { toNumber } from './_db.js';
 import {
   CFOPS_RECEITA,
+  PREFIXOS_UNIDADES_COMERCIAIS,
   ROTULOS_EXPURGO,
   TES_COMERCIAIS,
   motivoExpurgoSql,
@@ -369,6 +370,140 @@ export async function queryFaturamentoSd2(pool, { startDate, endDate, unidade, e
     const freshness = await client.query(freshnessQuery);
     const freshRow = freshness.rows[0] || {};
 
+    // Contratos ativos do Protheus (ZC0010 / protheus_gold_medicoes_pendentes) sem faturamento comercial na SD2 no período
+    const paramsSemFat = [
+      paraProtheus(startDate),
+      paraProtheus(endDate),
+      TES_COMERCIAIS,
+      CFOPS_RECEITA,
+      PREFIXOS_UNIDADES_COMERCIAIS
+    ];
+    const filtrosSemFat = [];
+    if (unidade) {
+      paramsSemFat.push(unidade);
+      filtrosSemFat.push(`unidade = $${paramsSemFat.length}`);
+    }
+    if (executivo) {
+      paramsSemFat.push(executivo);
+      filtrosSemFat.push(`executivo = $${paramsSemFat.length}`);
+    }
+    const whereSemFat = filtrosSemFat.length ? `WHERE ${filtrosSemFat.join(' AND ')}` : '';
+
+    const semFatQuery = `
+      WITH ${cteBase({ includeExecutivo: false })},
+      faturados_periodo AS (
+        SELECT DISTINCT TRIM(numero_contrato) AS nr_contrato
+        FROM classificado
+        WHERE is_receita AND motivo IS NULL
+          AND TRIM(COALESCE(numero_contrato, '')) <> ''
+      ),
+      ultima_nf_ctr AS (
+        SELECT
+          TRIM(d2_ynumctr) AS nr_contrato,
+          MAX(TO_CHAR(TO_DATE(TRIM(d2_emissao), 'YYYYMMDD'), 'YYYY-MM-DD')) AS ultima_nf,
+          COALESCE(SUM(d2_total), 0)::numeric AS faturado_historico
+        FROM stage_protheus.sd2010
+        WHERE COALESCE(TRIM(d_e_l_e_t_), '') <> '*'
+          AND TRIM(COALESCE(d2_ynumctr, '')) <> ''
+          AND TRIM(COALESCE(d2_emissao, '')) ~ '^\\d{8}$'
+          AND TRIM(COALESCE(d2_tes, '')) = ANY($3::text[])
+          AND TRIM(COALESCE(d2_cf, '')) = ANY($4::text[])
+          AND LEFT(TRIM(COALESCE(d2_ccusto, '')), 3) = ANY($5::text[])
+        GROUP BY 1
+      ),
+      ctr_base AS (
+        SELECT DISTINCT ON (TRIM(numero_contrato))
+          TRIM(numero_contrato) AS nr_contrato,
+          TRIM(COALESCE(cod_filial, '')) AS cod_filial,
+          COALESCE(NULLIF(TRIM(modalidade), ''), 'Contrato') AS modalidade,
+          COALESCE(NULLIF(TRIM(cliente), ''), 'Cliente N/I') AS cliente,
+          REGEXP_REPLACE(COALESCE(cnpj::text, ''), '[^0-9]', '', 'g') AS cnpj,
+          NULLIF(LEFT(TRIM(COALESCE(centro_custo, '')), 3), '') AS cc3,
+          COALESCE(NULLIF(TRIM(vendedor), ''), 'Sem executivo') AS executivo,
+          dt_inicio::date AS dt_ini,
+          CASE
+            WHEN dt_inicio IS NULL OR COALESCE(duracao, 0) <= 0 THEN NULL
+            WHEN UPPER(COALESCE(tipo_duracao, '')) LIKE 'DIA%' THEN (dt_inicio::date + (duracao || ' days')::interval)::date
+            WHEN UPPER(COALESCE(tipo_duracao, '')) LIKE 'M%' THEN (dt_inicio::date + (duracao || ' months')::interval)::date
+            WHEN UPPER(COALESCE(tipo_duracao, '')) LIKE 'ANO%' THEN (dt_inicio::date + (duracao || ' years')::interval)::date
+            ELSE NULL
+          END AS dt_fim,
+          COALESCE(valor_global, 0)::numeric AS valor_global
+        FROM comercial.protheus_gold_medicoes_pendentes
+        WHERE situacao = 'Aberto'
+          AND NULLIF(TRIM(COALESCE(numero_contrato, '')), '') IS NOT NULL
+          AND LEFT(TRIM(COALESCE(centro_custo, '')), 3) NOT IN ('321', '330', '421')
+          AND LEFT(TRIM(COALESCE(centro_custo, '')), 2) <> '32'
+        ORDER BY TRIM(numero_contrato), dt_inicio DESC NULLS LAST, valor_global DESC
+      ),
+      ctr_sem_fat AS (
+        SELECT
+          c.nr_contrato,
+          c.cod_filial,
+          c.modalidade,
+          c.cliente,
+          c.cnpj,
+          CASE
+            WHEN c.cc3 = '413' THEN 'Pecém'
+            WHEN c.cc3 IN ('414', '423') THEN 'Wind'
+            WHEN c.cc3 = '415' THEN 'Engenharia'
+            WHEN c.cc3 = '416' THEN 'Norte'
+            WHEN c.cc3 IN ('417', '424', '425') THEN 'Complexo'
+            WHEN c.cc3 IN ('420', '426') THEN 'Transportes'
+            WHEN UPPER(c.executivo) LIKE '%BRUNO%' THEN 'Wind'
+            WHEN UPPER(c.executivo) LIKE '%CRISTIANO%' THEN 'Norte'
+            WHEN UPPER(c.executivo) LIKE '%MARCIO%' THEN 'Engenharia'
+            WHEN UPPER(c.executivo) LIKE '%THIAGO%' THEN 'Pecém'
+            WHEN UPPER(c.executivo) LIKE '%FERNANDO%' OR UPPER(c.executivo) LIKE '%FABRICIO%' THEN 'Complexo'
+            WHEN c.cod_filial = '030301' THEN 'Norte'
+            WHEN c.cod_filial = '060601' THEN 'Pecém'
+            ELSE 'Outras / Controladoria'
+          END AS unidade,
+          c.executivo,
+          TO_CHAR(c.dt_ini, 'YYYY-MM-DD') AS data_inicio,
+          TO_CHAR(c.dt_fim, 'YYYY-MM-DD') AS data_fim,
+          c.valor_global,
+          u.ultima_nf,
+          COALESCE(u.faturado_historico, 0)::numeric AS faturado_historico
+        FROM ctr_base c
+        LEFT JOIN faturados_periodo fp ON fp.nr_contrato = c.nr_contrato
+        LEFT JOIN ultima_nf_ctr u ON u.nr_contrato = c.nr_contrato
+        WHERE fp.nr_contrato IS NULL
+          AND (c.dt_fim IS NULL OR c.dt_fim >= TO_DATE($1, 'YYYYMMDD'))
+          AND (c.dt_ini IS NULL OR c.dt_ini <= TO_DATE($2, 'YYYYMMDD'))
+      )
+      SELECT * FROM ctr_sem_fat
+      ${whereSemFat}
+      ORDER BY valor_global DESC, cliente ASC
+    `;
+
+    let contratosSemFaturamento = { disponivel: false, itens: [] };
+    try {
+      await client.query('SAVEPOINT sp_sem_fat');
+      const semFatRes = await client.query(semFatQuery, paramsSemFat);
+      await client.query('RELEASE SAVEPOINT sp_sem_fat');
+      contratosSemFaturamento = {
+        disponivel: true,
+        itens: semFatRes.rows.map(x => ({
+          numeroContrato: x.nr_contrato,
+          codFilial: x.cod_filial,
+          modalidade: x.modalidade,
+          cliente: x.cliente,
+          cnpj: x.cnpj || '',
+          unidade: x.unidade,
+          executivo: x.executivo,
+          dataInicio: x.data_inicio || null,
+          dataFim: x.data_fim || null,
+          valorGlobal: toNumber(x.valor_global),
+          ultimaNf: x.ultima_nf || null,
+          faturadoHistorico: toNumber(x.faturado_historico)
+        }))
+      };
+    } catch (semFatErr) {
+      await client.query('ROLLBACK TO SAVEPOINT sp_sem_fat').catch(() => {});
+      console.warn('Consulta ZC0010 contratos sem faturamento indisponível:', semFatErr.message);
+    }
+
     const r = resumo.rows[0] || {};
     const comercial = toNumber(r.comercial);
     const nfs = Number(r.nfs || 0);
@@ -427,7 +562,8 @@ export async function queryFaturamentoSd2(pool, { startDate, endDate, unidade, e
       filtros: {
         unidades: listaUnidades.rows.map(x => x.unidade).filter(Boolean),
         executivos: listaExecutivos.rows.map(x => x.executivo).filter(Boolean)
-      }
+      },
+      contratosSemFaturamento
     };
   } finally {
     await client.query('ROLLBACK').catch(() => {});
