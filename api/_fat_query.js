@@ -415,6 +415,7 @@ export async function queryFaturamentoSd2(pool, { startDate, endDate, unidade, e
         SELECT DISTINCT ON (TRIM(numero_contrato))
           TRIM(numero_contrato) AS nr_contrato,
           TRIM(COALESCE(cod_filial, '')) AS cod_filial,
+          COALESCE(NULLIF(TRIM(situacao), ''), 'Sem status') AS situacao,
           COALESCE(NULLIF(TRIM(modalidade), ''), 'Contrato') AS modalidade,
           COALESCE(NULLIF(TRIM(cliente), ''), 'Cliente N/I') AS cliente,
           REGEXP_REPLACE(COALESCE(cnpj::text, ''), '[^0-9]', '', 'g') AS cnpj,
@@ -430,7 +431,7 @@ export async function queryFaturamentoSd2(pool, { startDate, endDate, unidade, e
           END AS dt_fim,
           COALESCE(valor_global, 0)::numeric AS valor_global
         FROM comercial.protheus_gold_medicoes_pendentes
-        WHERE situacao = 'Aberto'
+        WHERE UPPER(TRIM(COALESCE(situacao, ''))) NOT IN ('ENCERRADO', 'FECHADO', 'CANCELADO', 'FINALIZADO', 'RESCINDIDO', 'BAIXADO')
           AND NULLIF(TRIM(COALESCE(numero_contrato, '')), '') IS NOT NULL
           AND LEFT(TRIM(COALESCE(centro_custo, '')), 3) NOT IN ('321', '330', '421')
           AND LEFT(TRIM(COALESCE(centro_custo, '')), 2) <> '32'
@@ -440,6 +441,7 @@ export async function queryFaturamentoSd2(pool, { startDate, endDate, unidade, e
         SELECT
           c.nr_contrato,
           c.cod_filial,
+          c.situacao,
           c.modalidade,
           c.cliente,
           c.cnpj,
@@ -487,6 +489,7 @@ export async function queryFaturamentoSd2(pool, { startDate, endDate, unidade, e
         itens: semFatRes.rows.map(x => ({
           numeroContrato: x.nr_contrato,
           codFilial: x.cod_filial,
+          situacao: x.situacao || 'Sem status',
           modalidade: x.modalidade,
           cliente: x.cliente,
           cnpj: x.cnpj || '',

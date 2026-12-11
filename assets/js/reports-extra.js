@@ -4819,6 +4819,7 @@
         ? comDiag.filter(x => {
             const alvo = normalizarBuscaFatSd2([
               x.numeroContrato,
+              x.situacao,
               x.cliente,
               x.cnpj,
               x.modalidade,
@@ -4837,9 +4838,9 @@
           ? `${fmtInt(filtrados.length)} contratos ativos sem NF · ${fmtMoedaExata(totalValorGlobal)}`
           : 'ZC0010 indisponível no DW';
       }
-      thead.innerHTML = '<tr><th>Contrato</th><th>Cliente</th><th>Unidade / Executivo</th><th>Vigência</th><th>Diagnóstico (SD2)</th><th class="num">Valor Global</th><th class="num">Última NF</th><th class="num">Faturado Hist.</th></tr>';
+      thead.innerHTML = '<tr><th>Contrato</th><th>Status (ZC0)</th><th>Cliente</th><th>Unidade / Executivo</th><th>Vigência</th><th>Diagnóstico (SD2)</th><th class="num">Valor Global</th><th class="num">Última NF</th><th class="num">Faturado Hist.</th></tr>';
       if (!semFat?.disponivel) {
-        tbody.innerHTML = '<tr><td colspan="8">Visão de contratos ativos do Protheus (ZC0010) indisponível neste ambiente.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="9">Visão de contratos ativos do Protheus (ZC0010) indisponível neste ambiente.</td></tr>';
         return;
       }
       tbody.innerHTML = filtrados.length
@@ -4848,9 +4849,14 @@
             const vigFim = x.dataFim ? core().formatarDataBr(x.dataFim) : 'Sem fim';
             const ultimaNfTxt = x.ultimaNf ? core().formatarDataBr(x.ultimaNf) : '—';
             const d = x._diag;
+            const sitNorm = String(x.situacao || 'Sem status').trim();
+            const sitCls = sitNorm.toLowerCase() === 'aberto'
+              ? 'is-good'
+              : (sitNorm.toLowerCase().includes('sequenc') ? 'is-info' : 'is-neutral');
             return `
               <tr>
                 <td><strong>${esc(x.numeroContrato)}</strong><br><small>${esc(x.modalidade || 'Contrato')} · Filial ${esc(x.codFilial || '—')}</small></td>
+                <td><span class="metric-pill ${sitCls}">${esc(sitNorm)}</span></td>
                 <td><strong>${esc(x.cliente)}</strong>${x.cnpj ? `<br><small>${esc(x.cnpj)}</small>` : ''}</td>
                 <td>${esc(x.unidade || '—')}<br><small>${esc(x.executivo || '—')}</small></td>
                 <td>${esc(vigIni)} → ${esc(vigFim)}</td>
@@ -4860,7 +4866,7 @@
                 <td class="num">${fmtMoedaExata(x.faturadoHistorico)}</td>
               </tr>`;
           }).join('')
-        : '<tr><td colspan="8">Todos os contratos ativos do Protheus tiveram faturamento no recorte.</td></tr>';
+        : '<tr><td colspan="9">Todos os contratos ativos do Protheus tiveram faturamento no recorte.</td></tr>';
       return;
     }
 
