@@ -4636,6 +4636,135 @@
     });
   }
 
+  function fmtQtdFatSd2(v) {
+    const num = Number(v || 0);
+    return Number.isInteger(num)
+      ? fmtInt(num)
+      : num.toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  }
+
+  function renderProdutosFatSd2Html(itens) {
+    const ordenados = [...(itens || [])].sort((a, b) => (
+      String(a.item || '').localeCompare(String(b.item || ''), 'pt-BR', { numeric: true }) ||
+      (Number(b.valor || 0) - Number(a.valor || 0))
+    ));
+    if (!ordenados.length) {
+      return '<div style="font-size:11px;color:#64748b;">Sem itens/produtos detalhados nesta NF.</div>';
+    }
+    return `
+      <div style="font-size:11px;font-weight:700;color:#475569;margin-bottom:4px;">Produtos / itens da NF (${fmtInt(ordenados.length)}):</div>
+      <table class="contracts-table" style="background:#fff;border:1px solid #cbd5e1;">
+        <thead>
+          <tr>
+            <th>Item</th>
+            <th>Código</th>
+            <th>Produto</th>
+            <th class="num">Qtd.</th>
+            <th class="num">Unitário</th>
+            <th class="num">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${ordenados.map(it => `
+            <tr>
+              <td>${esc(it.item || '—')}</td>
+              <td><code>${esc(it.codProduto || '—')}</code></td>
+              <td><strong>${esc(it.produto || 'Produto sem descrição')}</strong></td>
+              <td class="num">${fmtQtdFatSd2(it.quantidade)}</td>
+              <td class="num">${fmtMoedaExata(it.valorUnitario)}</td>
+              <td class="num"><strong>${fmtMoedaExata(it.valor)}</strong></td>
+            </tr>`).join('')}
+        </tbody>
+      </table>`;
+  }
+
+  function renderNfsFatSd2Html(nfs, idPrefix, btnStyle) {
+    const lista = [...(nfs || [])].sort((a, b) => (
+      String(b.emissao || '').localeCompare(String(a.emissao || '')) ||
+      (b.valor - a.valor)
+    ));
+    return `
+      <div style="font-size:11px;font-weight:700;color:#475569;margin-bottom:4px;">Notas fiscais (${fmtInt(lista.length)}):</div>
+      <table class="contracts-table" style="background:#fff;border:1px solid #cbd5e1;">
+        <thead>
+          <tr>
+            <th>Data</th>
+            <th>NF / Série</th>
+            <th>Unidade / Executivo</th>
+            <th class="num">Itens</th>
+            <th class="num">Faturado</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${lista.map((n, nIdx) => {
+            const subId = `${idPrefix}-nf-${nIdx}`;
+            const temItens = (n.itensLista || []).length > 0;
+            return `
+              <tr>
+                <td>${n.emissao ? core().formatarDataBr(n.emissao) : '—'}</td>
+                <td>
+                  <div class="rmr-cell-expand">
+                    ${temItens ? `<button type="button" class="rmr-expand-btn" data-expand-target="${esc(subId)}" style="${btnStyle}" title="Expandir produtos da NF">+</button>` : '<span style="display:inline-block;width:20px;flex-shrink:0;"></span>'}
+                    <span class="rmr-cell-expand-text"><strong>${esc(n.nf || '—')}</strong> / ${esc(n.serie || '—')}<br><small>Filial ${esc(n.filial || '—')}</small></span>
+                  </div>
+                </td>
+                <td>${esc([...n.unidades].join(' | ') || '—')}<br><small>${esc([...n.executivos].join(' | ') || '—')}</small></td>
+                <td class="num">${fmtInt(n.itens)}</td>
+                <td class="num"><strong>${fmtMoedaExata(n.valor)}</strong></td>
+              </tr>
+              ${temItens ? `
+              <tr id="${esc(subId)}" style="display:none;background:#e2e8f0;">
+                <td colspan="5" style="padding:8px 12px 8px 28px;">
+                  ${renderProdutosFatSd2Html(n.itensLista)}
+                </td>
+              </tr>` : ''}`;
+          }).join('')}
+        </tbody>
+      </table>`;
+  }
+
+  function renderContratosFatSd2Html(contratos, idPrefix, btnStyle) {
+    const lista = [...(contratos || [])].sort((a, b) => b.valor - a.valor);
+    return `
+      <div style="font-size:11.5px;font-weight:700;color:#475569;margin-bottom:6px;">Contratos (${fmtInt(lista.length)}):</div>
+      <table class="contracts-table" style="background:#fff;border:1px solid #cbd5e1;">
+        <thead>
+          <tr>
+            <th>Contrato</th>
+            <th>Unidade / Executivo</th>
+            <th class="num">NFs</th>
+            <th class="num">Itens</th>
+            <th class="num">Faturado</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${lista.map((ctr, kIdx) => {
+            const subId = `${idPrefix}-ctr-${kIdx}`;
+            const nfs = [...ctr.nfsMap.values()];
+            return `
+              <tr>
+                <td>
+                  <div class="rmr-cell-expand">
+                    ${nfs.length ? `<button type="button" class="rmr-expand-btn" data-expand-target="${esc(subId)}" style="${btnStyle}" title="Expandir NFs do contrato">+</button>` : '<span style="display:inline-block;width:20px;flex-shrink:0;"></span>'}
+                    <span class="rmr-cell-expand-text"><strong>${esc(ctr.contrato)}</strong></span>
+                  </div>
+                </td>
+                <td>${esc([...ctr.unidades].join(' | ') || '—')}<br><small>${esc([...ctr.executivos].join(' | ') || '—')}</small></td>
+                <td class="num">${fmtInt(ctr.nfsMap.size)}</td>
+                <td class="num">${fmtInt(ctr.itens)}</td>
+                <td class="num"><strong>${fmtMoedaExata(ctr.valor)}</strong></td>
+              </tr>
+              ${nfs.length ? `
+              <tr id="${esc(subId)}" style="display:none;background:#f1f5f9;">
+                <td colspan="5" style="padding:8px 12px 8px 28px;">
+                  ${renderNfsFatSd2Html(nfs, subId, btnStyle)}
+                </td>
+              </tr>` : ''}`;
+          }).join('')}
+        </tbody>
+      </table>`;
+  }
+
   function renderizarEstratificacaoFatSd2() {
     const thead = document.getElementById('theadFatSd2Detalhe');
     const tbody = document.getElementById('tbodyFatSd2Detalhe');
@@ -4655,12 +4784,16 @@
             l.numeroContrato || 'Sem contrato',
             l.numeroDocumento,
             l.codFilial,
+            l.codProduto,
+            l.produto,
             l.unidade,
             l.executivo
           ].join(' '));
           return alvo.includes(termo);
         })
       : linhasBase;
+
+    const btnExpandStyle = 'display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border:1px solid #cbd5e1;border-radius:4px;background:#f8fafc;color:#0f2942;font-weight:700;cursor:pointer;font-size:13px;line-height:1;';
 
     const acumular = (map, key, extra) => {
       if (!map.has(key)) {
@@ -4672,10 +4805,35 @@
           contratos: new Set(),
           unidades: new Set(),
           executivos: new Set(),
+          contratosMap: new Map(),
+          nfsMap: new Map(),
+          itensLista: [],
           ...extra
         });
       }
       return map.get(key);
+    };
+
+    const registrarNf = (nfsMap, l, chaveNf) => {
+      if (!nfsMap.has(chaveNf)) {
+        nfsMap.set(chaveNf, {
+          filial: l.codFilial || '',
+          nf: l.numeroDocumento || '',
+          serie: l.serie || '',
+          emissao: l.emissao || '',
+          valor: 0,
+          itens: 0,
+          unidades: new Set(),
+          executivos: new Set(),
+          itensLista: []
+        });
+      }
+      const nfObj = nfsMap.get(chaveNf);
+      nfObj.valor += Number(l.valor || 0);
+      nfObj.itens += 1;
+      if (l.unidade) nfObj.unidades.add(l.unidade);
+      if (l.executivo) nfObj.executivos.add(l.executivo);
+      nfObj.itensLista.push(l);
     };
 
     const registrarLinha = (acc, l, chaveNf, chaveCliente, contrato) => {
@@ -4686,6 +4844,26 @@
       acc.contratos.add(contrato);
       if (l.unidade) acc.unidades.add(l.unidade);
       if (l.executivo) acc.executivos.add(l.executivo);
+
+      if (!acc.contratosMap.has(contrato)) {
+        acc.contratosMap.set(contrato, {
+          contrato,
+          valor: 0,
+          itens: 0,
+          unidades: new Set(),
+          executivos: new Set(),
+          nfsMap: new Map()
+        });
+      }
+      const ctrObj = acc.contratosMap.get(contrato);
+      ctrObj.valor += Number(l.valor || 0);
+      ctrObj.itens += 1;
+      if (l.unidade) ctrObj.unidades.add(l.unidade);
+      if (l.executivo) ctrObj.executivos.add(l.executivo);
+      registrarNf(ctrObj.nfsMap, l, chaveNf);
+
+      registrarNf(acc.nfsMap, l, chaveNf);
+      acc.itensLista.push(l);
     };
 
     const modo = fatSd2ViewMode || 'clientes';
@@ -4740,29 +4918,59 @@
         rotulo: 'clientes',
         headers: '<tr><th>Cliente</th><th>Unidade / Executivo</th><th class="num">Contratos</th><th class="num">NFs</th><th class="num">Itens</th><th class="num">Faturado</th></tr>',
         colspan: 6,
-        render: c => `
-          <tr>
-            <td><strong>${esc(c.cliente)}</strong><br><small>${esc(c.codCliente)}${c.loja ? `/${esc(c.loja)}` : ''}</small></td>
-            <td>${esc([...c.unidades].join(' | ') || '—')}<br><small>${esc([...c.executivos].join(' | ') || '—')}</small></td>
-            <td class="num">${fmtInt(c.contratos.size)}</td>
-            <td class="num">${fmtInt(c.nfs.size)}</td>
-            <td class="num">${fmtInt(c.itens)}</td>
-            <td class="num"><strong>${fmtMoedaExata(c.valor)}</strong></td>
-          </tr>`
+        render: (c, idx) => {
+          const subId = `fat-sd2-cli-${idx}`;
+          const contratos = [...c.contratosMap.values()];
+          return `
+            <tr>
+              <td>
+                <div class="rmr-cell-expand">
+                  ${contratos.length ? `<button type="button" class="rmr-expand-btn" data-expand-target="${subId}" style="${btnExpandStyle}" title="Expandir contratos do cliente">+</button>` : '<span style="display:inline-block;width:20px;flex-shrink:0;"></span>'}
+                  <span class="rmr-cell-expand-text"><strong>${esc(c.cliente)}</strong><br><small>${esc(c.codCliente)}${c.loja ? `/${esc(c.loja)}` : ''}</small></span>
+                </div>
+              </td>
+              <td>${esc([...c.unidades].join(' | ') || '—')}<br><small>${esc([...c.executivos].join(' | ') || '—')}</small></td>
+              <td class="num">${fmtInt(c.contratos.size)}</td>
+              <td class="num">${fmtInt(c.nfs.size)}</td>
+              <td class="num">${fmtInt(c.itens)}</td>
+              <td class="num"><strong>${fmtMoedaExata(c.valor)}</strong></td>
+            </tr>
+            ${contratos.length ? `
+            <tr id="${subId}" style="display:none;background:#f8fafc;">
+              <td colspan="6" style="padding:10px 14px 10px 28px;">
+                ${renderContratosFatSd2Html(contratos, subId, btnExpandStyle)}
+              </td>
+            </tr>` : ''}`;
+        }
       },
       contratos: {
         rotulo: 'negócios',
         headers: '<tr><th>Cliente</th><th>Contrato</th><th>Unidade / Executivo</th><th class="num">NFs</th><th class="num">Itens</th><th class="num">Faturado</th></tr>',
         colspan: 6,
-        render: c => `
-          <tr>
-            <td><strong>${esc(c.cliente)}</strong><br><small>${esc(c.codCliente)}${c.loja ? `/${esc(c.loja)}` : ''}</small></td>
-            <td><strong>${esc(c.contrato)}</strong></td>
-            <td>${esc([...c.unidades].join(' | ') || '—')}<br><small>${esc([...c.executivos].join(' | ') || '—')}</small></td>
-            <td class="num">${fmtInt(c.nfs.size)}</td>
-            <td class="num">${fmtInt(c.itens)}</td>
-            <td class="num"><strong>${fmtMoedaExata(c.valor)}</strong></td>
-          </tr>`
+        render: (c, idx) => {
+          const subId = `fat-sd2-ctr-${idx}`;
+          const nfs = [...c.nfsMap.values()];
+          return `
+            <tr>
+              <td>
+                <div class="rmr-cell-expand">
+                  ${nfs.length ? `<button type="button" class="rmr-expand-btn" data-expand-target="${subId}" style="${btnExpandStyle}" title="Expandir NFs do contrato">+</button>` : '<span style="display:inline-block;width:20px;flex-shrink:0;"></span>'}
+                  <span class="rmr-cell-expand-text"><strong>${esc(c.cliente)}</strong><br><small>${esc(c.codCliente)}${c.loja ? `/${esc(c.loja)}` : ''}</small></span>
+                </div>
+              </td>
+              <td><strong>${esc(c.contrato)}</strong></td>
+              <td>${esc([...c.unidades].join(' | ') || '—')}<br><small>${esc([...c.executivos].join(' | ') || '—')}</small></td>
+              <td class="num">${fmtInt(c.nfs.size)}</td>
+              <td class="num">${fmtInt(c.itens)}</td>
+              <td class="num"><strong>${fmtMoedaExata(c.valor)}</strong></td>
+            </tr>
+            ${nfs.length ? `
+            <tr id="${subId}" style="display:none;background:#f1f5f9;">
+              <td colspan="6" style="padding:10px 14px 10px 28px;">
+                ${renderNfsFatSd2Html(nfs, subId, btnExpandStyle)}
+              </td>
+            </tr>` : ''}`;
+        }
       },
       unidades: {
         rotulo: 'unidades',
@@ -4796,17 +5004,32 @@
         rotulo: 'NFs',
         headers: '<tr><th>Data</th><th>NF / Série</th><th>Cliente</th><th>Contrato</th><th>Unidade</th><th>Executivo</th><th class="num">Itens</th><th class="num">Faturado</th></tr>',
         colspan: 8,
-        render: n => `
-          <tr>
-            <td>${n.emissao ? core().formatarDataBr(n.emissao) : '—'}</td>
-            <td><strong>${esc(n.nf)}</strong> / ${esc(n.serie || '—')}<br><small>Filial ${esc(n.filial)}</small></td>
-            <td><strong>${esc(n.cliente)}</strong><br><small>${esc(n.codCliente)}${n.loja ? `/${esc(n.loja)}` : ''}</small></td>
-            <td>${esc([...n.contratos].join(' | '))}</td>
-            <td>${esc([...n.unidades].join(' | ') || '—')}</td>
-            <td>${esc([...n.executivos].join(' | ') || '—')}</td>
-            <td class="num">${fmtInt(n.itens)}</td>
-            <td class="num"><strong>${fmtMoedaExata(n.valor)}</strong></td>
-          </tr>`
+        render: (n, idx) => {
+          const subId = `fat-sd2-nf-${idx}`;
+          const temItens = (n.itensLista || []).length > 0;
+          return `
+            <tr>
+              <td>${n.emissao ? core().formatarDataBr(n.emissao) : '—'}</td>
+              <td>
+                <div class="rmr-cell-expand">
+                  ${temItens ? `<button type="button" class="rmr-expand-btn" data-expand-target="${subId}" style="${btnExpandStyle}" title="Expandir produtos da NF">+</button>` : '<span style="display:inline-block;width:20px;flex-shrink:0;"></span>'}
+                  <span class="rmr-cell-expand-text"><strong>${esc(n.nf)}</strong> / ${esc(n.serie || '—')}<br><small>Filial ${esc(n.filial)}</small></span>
+                </div>
+              </td>
+              <td><strong>${esc(n.cliente)}</strong><br><small>${esc(n.codCliente)}${n.loja ? `/${esc(n.loja)}` : ''}</small></td>
+              <td>${esc([...n.contratos].join(' | '))}</td>
+              <td>${esc([...n.unidades].join(' | ') || '—')}</td>
+              <td>${esc([...n.executivos].join(' | ') || '—')}</td>
+              <td class="num">${fmtInt(n.itens)}</td>
+              <td class="num"><strong>${fmtMoedaExata(n.valor)}</strong></td>
+            </tr>
+            ${temItens ? `
+            <tr id="${subId}" style="display:none;background:#e2e8f0;">
+              <td colspan="8" style="padding:10px 14px 10px 28px;">
+                ${renderProdutosFatSd2Html(n.itensLista)}
+              </td>
+            </tr>` : ''}`;
+        }
       }
     };
 
@@ -4816,8 +5039,22 @@
     }
     thead.innerHTML = cfg.headers;
     tbody.innerHTML = lista.length
-      ? lista.map(cfg.render).join('')
+      ? lista.map((item, idx) => cfg.render(item, idx)).join('')
       : `<tr><td colspan="${cfg.colspan}">Sem faturamento comercial no recorte.</td></tr>`;
+
+    tbody.querySelectorAll('.rmr-expand-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.getAttribute('data-expand-target');
+        const row = targetId ? document.getElementById(targetId) : null;
+        if (!row) return;
+        const isOpen = row.style.display !== 'none';
+        row.style.display = isOpen ? 'none' : 'table-row';
+        btn.textContent = isOpen ? '+' : '−';
+        btn.classList.toggle('is-open', !isOpen);
+        btn.closest('tr')?.classList.toggle('rmr-row-expanded', !isOpen);
+        row.classList.toggle('rmr-subrow-open', !isOpen);
+      });
+    });
   }
 
   async function exportarBaseSd2Xlsx() {
