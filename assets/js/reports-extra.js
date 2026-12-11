@@ -4786,8 +4786,37 @@
     if (modo === 'sem-faturamento') {
       const semFat = fatSd2Payload?.contratosSemFaturamento;
       const base = semFat?.itens || [];
+      const refEnd = fatSd2Payload?.periodo?.endDate || new Date().toISOString().slice(0, 10);
+      const refStart = fatSd2Payload?.periodo?.startDate || refEnd;
+      const diffDias = (isoA, isoB) => {
+        if (!isoA || !isoB) return null;
+        const a = Date.parse(`${String(isoA).slice(0, 10)}T00:00:00Z`);
+        const b = Date.parse(`${String(isoB).slice(0, 10)}T00:00:00Z`);
+        if (Number.isNaN(a) || Number.isNaN(b)) return null;
+        return Math.max(0, Math.round((b - a) / 86400000));
+      };
+      const diagnosticar = x => {
+        if (!x.ultimaNf && Number(x.faturadoHistorico || 0) <= 0) {
+          const diasDesdeInicio = diffDias(x.dataInicio, refEnd);
+          const isNovo = Boolean(x.dataInicio && (x.dataInicio >= refStart || (diasDesdeInicio !== null && diasDesdeInicio <= 45)));
+          return isNovo
+            ? { pill: 'is-info', rotulo: 'Contrato novo', detalhe: 'Início recente sem 1ª NF' }
+            : { pill: 'is-warn', rotulo: 'Nunca faturou', detalhe: 'Sem NF na SD2' };
+        }
+        const diasSemNf = diffDias(x.ultimaNf, refEnd);
+        if (diasSemNf !== null && diasSemNf <= 45) {
+          return { pill: 'is-neutral', rotulo: 'Sem NF no recorte', detalhe: `Última NF há ${diasSemNf}d` };
+        }
+        return {
+          pill: 'is-bad',
+          rotulo: diasSemNf !== null ? `Parado há ${diasSemNf}d` : 'Parado',
+          detalhe: 'Já faturou antes'
+        };
+      };
+
+      const comDiag = base.map(x => ({ ...x, _diag: diagnosticar(x) }));
       const filtrados = termo
-        ? base.filter(x => {
+        ? comDiag.filter(x => {
             const alvo = normalizarBuscaFatSd2([
               x.numeroContrato,
               x.cliente,
@@ -4795,39 +4824,43 @@
               x.modalidade,
               x.unidade,
               x.executivo,
-              x.codFilial
+              x.codFilial,
+              x._diag.rotulo,
+              x._diag.detalhe
             ].join(' '));
             return alvo.includes(termo);
           })
-        : base;
+        : comDiag;
       const totalValorGlobal = filtrados.reduce((s, x) => s + Number(x.valorGlobal || 0), 0);
       if (tag) {
         tag.textContent = semFat?.disponivel
           ? `${fmtInt(filtrados.length)} contratos ativos sem NF · ${fmtMoedaExata(totalValorGlobal)}`
           : 'ZC0010 indisponível no DW';
       }
-      thead.innerHTML = '<tr><th>Contrato</th><th>Cliente</th><th>Unidade / Executivo</th><th>Vigência</th><th class="num">Valor Global</th><th class="num">Última NF</th><th class="num">Faturado Hist.</th></tr>';
+      thead.innerHTML = '<tr><th>Contrato</th><th>Cliente</th><th>Unidade / Executivo</th><th>Vigência</th><th>Diagnóstico (SD2)</th><th class="num">Valor Global</th><th class="num">Última NF</th><th class="num">Faturado Hist.</th></tr>';
       if (!semFat?.disponivel) {
-        tbody.innerHTML = '<tr><td colspan="7">Visão de contratos ativos do Protheus (ZC0010) indisponível neste ambiente.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8">Visão de contratos ativos do Protheus (ZC0010) indisponível neste ambiente.</td></tr>';
         return;
       }
       tbody.innerHTML = filtrados.length
         ? filtrados.map(x => {
             const vigIni = x.dataInicio ? core().formatarDataBr(x.dataInicio) : '—';
             const vigFim = x.dataFim ? core().formatarDataBr(x.dataFim) : 'Sem fim';
-            const ultimaNfTxt = x.ultimaNf ? core().formatarDataBr(x.ultimaNf) : 'Nunca faturou';
+            const ultimaNfTxt = x.ultimaNf ? core().formatarDataBr(x.ultimaNf) : '—';
+            const d = x._diag;
             return `
               <tr>
                 <td><strong>${esc(x.numeroContrato)}</strong><br><small>${esc(x.modalidade || 'Contrato')} · Filial ${esc(x.codFilial || '—')}</small></td>
                 <td><strong>${esc(x.cliente)}</strong>${x.cnpj ? `<br><small>${esc(x.cnpj)}</small>` : ''}</td>
                 <td>${esc(x.unidade || '—')}<br><small>${esc(x.executivo || '—')}</small></td>
                 <td>${esc(vigIni)} → ${esc(vigFim)}</td>
+                <td><span class="metric-pill ${esc(d.pill)}">${esc(d.rotulo)}</span><br><small>${esc(d.detalhe)}</small></td>
                 <td class="num"><strong>${fmtMoedaExata(x.valorGlobal)}</strong></td>
-                <td class="num">${x.ultimaNf ? esc(ultimaNfTxt) : '<span class="metric-pill is-warn">Nunca faturou</span>'}</td>
+                <td class="num">${esc(ultimaNfTxt)}</td>
                 <td class="num">${fmtMoedaExata(x.faturadoHistorico)}</td>
               </tr>`;
           }).join('')
-        : '<tr><td colspan="7">Todos os contratos ativos do Protheus tiveram faturamento no recorte.</td></tr>';
+        : '<tr><td colspan="8">Todos os contratos ativos do Protheus tiveram faturamento no recorte.</td></tr>';
       return;
     }
 
