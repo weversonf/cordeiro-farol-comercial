@@ -2723,11 +2723,10 @@ function isExecutivoComercialOficial(nome) {
               dataFechamento: r.data_fechamento,
               diasNegociacao: Number(r.dias_negociacao || 0)
             });
-            return [
-              ...ganhosMes.sort((a, b) => toNumber(b.valor) - toNumber(a.valor)).slice(0, 60).map(r => mapDealPrazo(r, 'Ganho')),
-              ...perdidosMes.sort((a, b) => toNumber(b.valor) - toNumber(a.valor)).slice(0, 60).map(r => mapDealPrazo(r, 'Perdido')),
-              ...abertos.sort((a, b) => toNumber(b.valor) - toNumber(a.valor)).slice(0, 60).map(r => mapDealPrazo(r, 'Aberto'))
-            ].sort((a, b) => b.valor - a.valor);
+            return ganhosMes
+              .sort((a, b) => toNumber(b.valor) - toNumber(a.valor))
+              .slice(0, 100)
+              .map(r => mapDealPrazo(r, 'Ganho'));
           })()
         };
       } catch (ePrazo) {

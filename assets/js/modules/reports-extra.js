@@ -2495,24 +2495,20 @@
       document.getElementById('rmrPrazoAberto').textContent = fmtDias(pzRes.mediaDiasAberto);
       document.getElementById('rmrPrazoAbertoSub').textContent = `${fmtInt(pzRes.qtdAberto)} negócios em aberto (C19)`;
 
-      const allPzNegs = Array.isArray(pz.negocios) ? pz.negocios : [];
+      const allPzNegs = (Array.isArray(pz.negocios) ? pz.negocios : []).filter(n => !n.statusGrupo || n.statusGrupo === 'Ganho');
       const elBuscaPz = document.getElementById('rmrPrazoBusca');
-      const elBtnsPz = document.getElementById('rmrPrazoStatusBtns');
 
       const renderPrazoTabela = () => {
-        const activeBtn = elBtnsPz?.querySelector('.rmr-bl-view-btn.is-active');
-        const statusSel = activeBtn?.dataset?.pzStatus || 'ALL';
         const q = String(elBuscaPz?.value || '').trim().toLowerCase();
 
         const rows = allPzNegs.filter(n => {
-          if (statusSel !== 'ALL' && String(n.statusGrupo || '') !== statusSel) return false;
           if (!q) return true;
           const hay = `${n.contrato || ''} ${n.negocio || ''} ${n.pipeline || ''} ${n.fase || ''} ${n.vendedor || n.executivo || ''}`.toLowerCase();
           return hay.includes(q);
         });
 
         const elSubPz = document.getElementById('rmrPrazoNegSub');
-        if (elSubPz) elSubPz.textContent = `Bitrix24 (C19/C4) · ${fmtInt(rows.length)} negócios exibidos`;
+        if (elSubPz) elSubPz.textContent = `Bitrix24 (C19/C4) · ${fmtInt(rows.length)} negócios ganhos exibidos`;
 
         document.getElementById('tbodyRmrPrazoNegocios').innerHTML = rows.length
           ? rows.map(n => `
@@ -2524,22 +2520,12 @@
                 <td>${esc(n.vendedor || n.executivo || '—')}</td>
                 <td class="num"><strong>${fmtMoedaExata(n.valor)}</strong></td>
               </tr>`).join('')
-          : '<tr><td colspan="6" class="contracts-empty">Nenhum negócio encontrado para os filtros selecionados.</td></tr>';
+          : '<tr><td colspan="6" class="contracts-empty">Nenhum negócio ganho encontrado no período.</td></tr>';
       };
 
       if (elBuscaPz && !elBuscaPz._bound) {
         elBuscaPz._bound = true;
         elBuscaPz.addEventListener('input', renderPrazoTabela);
-      }
-      if (elBtnsPz && !elBtnsPz._bound) {
-        elBtnsPz._bound = true;
-        elBtnsPz.querySelectorAll('.rmr-bl-view-btn').forEach(btn => {
-          btn.addEventListener('click', () => {
-            elBtnsPz.querySelectorAll('.rmr-bl-view-btn').forEach(b => b.classList.remove('is-active'));
-            btn.classList.add('is-active');
-            renderPrazoTabela();
-          });
-        });
       }
 
       renderPrazoTabela();
