@@ -5,7 +5,9 @@
 
 const ADMIN_MASTER_EMAIL = 'weverson.feitosa@cordeiroguindastes.com.br';
 const ADMIN_MASTER_EMAILS = new Set([
-  'weverson.feitosa@cordeiroguindastes.com.br'
+  'weverson.feitosa@cordeiroguindastes.com.br',
+  'weverson.feitosa@grupocordeiro.com',
+  'weverson.feitosa@grupocordeiro.srv.br'
 ]);
 
 const RELATORIOS_CATALOGO_IDS = [

@@ -4,13 +4,7 @@ const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || 'sb_publishable_KNpBa
 const ALLOWED_MASTER_EMAILS = new Set([
   'weverson.feitosa@cordeiroguindastes.com.br',
   'weverson.feitosa@grupocordeiro.com',
-  'weverson.feitosa@grupocordeiro.srv.br',
-  'erika.santos@cordeiroguindastes.com.br',
-  'erika.santos@grupocordeiro.com',
-  'erika.santos@grupocordeiro.srv.br',
-  'marcio.funghi@cordeiroguindastes.com.br',
-  'marcio.funghi@grupocordeiro.com',
-  'marcio.funghi@grupocordeiro.srv.br'
+  'weverson.feitosa@grupocordeiro.srv.br'
 ]);
 
 const RELATORIOS_CATALOGO_IDS = ['contratos', 'contratos-tipos', 'rmr', 'inadimplencia', 'faturamento', 'backoffice', 'executivos'];
