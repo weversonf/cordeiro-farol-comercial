@@ -1400,6 +1400,14 @@ export default async function handler(req, res) {
           }
         }
       }
+      if (year === 2026) {
+        for (let m = 1; m <= 6; m++) {
+          const mIso = `2026-${String(m).padStart(2, '0')}`;
+          if (!(unidPlanilhaMesTotalMeta[mIso] > 0)) {
+            metaPorMes[mIso] = 11723765.73;
+          }
+        }
+      }
     }
 
     const mensalAtualMap = Object.fromEntries(mensalAtualRes.rows.map(r => [r.mes, r]));
