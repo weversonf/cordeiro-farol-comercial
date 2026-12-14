@@ -2503,7 +2503,7 @@
 
         const rows = allPzNegs.filter(n => {
           if (!q) return true;
-          const hay = `${n.contrato || ''} ${n.negocio || ''} ${n.pipeline || ''} ${n.fase || ''} ${n.vendedor || n.executivo || ''}`.toLowerCase();
+          const hay = `${n.contrato || ''} ${n.negocio || ''} ${n.cliente || ''} ${n.fase || ''} ${n.vendedor || n.executivo || ''}`.toLowerCase();
           return hay.includes(q);
         });
 
@@ -2515,7 +2515,7 @@
               <tr>
                 <td><strong>${esc(n.contrato || (n.id ? `#${n.id}` : '—'))}</strong></td>
                 <td>${esc(n.negocio || '—')}</td>
-                <td>${esc(n.pipeline || '—')}</td>
+                <td>${esc(n.cliente || '—')}</td>
                 <td>${esc(n.fase || '—')}</td>
                 <td>${esc(n.vendedor || n.executivo || '—')}</td>
                 <td class="num"><strong>${fmtMoedaExata(n.valor)}</strong></td>
