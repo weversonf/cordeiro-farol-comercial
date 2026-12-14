@@ -860,38 +860,8 @@
             <td class="num"><strong>${fmtMoedaExata(tot.backlogMes)}</strong></td>
             <td class="num"><strong>${fmtMoedaExata(tot.blProjEntregue)}</strong></td>
           </tr>`;
-
-        const refMonthNum = Number(d.parametros?.month || 1);
-        const nextMonthName = MESES_PT[refMonthNum < 12 ? refMonthNum : 0] || 'Mês seguinte';
-        const thBlSeg = document.getElementById('thRmrBacklogSeguinte');
-        if (thBlSeg) thBlSeg.textContent = `Backlog mês seguinte (${nextMonthName})`;
-
-        const tbodyAnualBl = document.getElementById('tbodyRmrMetasAnualBacklog');
-        if (tbodyAnualBl) {
-          tbodyAnualBl.innerHTML = unidades.map(u => `
-            <tr>
-              <td><strong>${esc(u.unidade)}</strong></td>
-              <td class="num">${fmtMoedaExata(u.metaAnual)}</td>
-              <td class="num"><strong>${fmtMoedaExata(u.realizadoYtd)}</strong></td>
-              <td class="num">${fmtMoedaExata(u.backlogMesSeguinte)}</td>
-            </tr>`).join('');
-        }
-        const tfootAnualBl = document.getElementById('tfootRmrMetasAnualBacklog');
-        if (tfootAnualBl) {
-          tfootAnualBl.innerHTML = `
-            <tr class="table-total-row">
-              <td><strong>Total</strong></td>
-              <td class="num"><strong>${fmtMoedaExata(tot.metaAnual)}</strong></td>
-              <td class="num"><strong>${fmtMoedaExata(tot.realizadoYtd)}</strong></td>
-              <td class="num"><strong>${fmtMoedaExata(tot.backlogMesSeguinte)}</strong></td>
-            </tr>`;
-        }
       } else {
         tfootUnidades.innerHTML = '';
-        const tbodyAnualBl = document.getElementById('tbodyRmrMetasAnualBacklog');
-        if (tbodyAnualBl) tbodyAnualBl.innerHTML = '<tr><td colspan="4" class="contracts-empty">Sem dados de unidades no período.</td></tr>';
-        const tfootAnualBl = document.getElementById('tfootRmrMetasAnualBacklog');
-        if (tfootAnualBl) tfootAnualBl.innerHTML = '';
       }
     }
 
