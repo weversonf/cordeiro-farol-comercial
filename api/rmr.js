@@ -1730,8 +1730,8 @@ function isExecutivoComercialOficial(nome) {
           : toNumber(f?.realizado_mes);
         const realizadoYtd = calcRealizadoYtdUnidade(unidade, f?.realizado_ytd);
         const backlogMes = toNumber(planMes?.backlogContratado);
-        const backlogProjetadoMaisEntregue = realizadoMes + backlogMes;
         const backlogMesSeguinte = toNumber(planNextMes?.backlogContratado);
+        const backlogProjetadoMaisEntregue = realizadoYtd + backlogMesSeguinte;
         const runRateAnual = month > 0 ? (realizadoYtd / month) * 12 : realizadoYtd;
         return {
           unidade,

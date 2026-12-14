@@ -737,7 +737,7 @@
     document.getElementById('tbodyRmrMetasUnidades').innerHTML = unidades.length
       ? unidades.map((u, uIdx) => {
           const clis = u.clientes || [];
-          const blProjEntregue = Number(u.backlogProjetadoMaisEntregue ?? (Number(u.realizadoMes || 0) + Number(u.backlogMes || 0)));
+          const blProjEntregue = Number(u.backlogProjetadoMaisEntregue ?? (Number(u.realizadoYtd || 0) + Number(u.backlogMesSeguinte || 0)));
           return `
           <tr>
             <td>
@@ -750,7 +750,7 @@
             <td class="num">${fmtMoedaExata(u.metaYtd)}</td>
             <td class="num"><strong>${fmtMoedaExata(u.realizadoYtd)}</strong></td>
             <td class="num">${fmtMoedaExata(u.backlogMesSeguinte)}</td>
-            <td class="num" title="Realizado: ${esc(fmtMoedaExata(u.realizadoMes))} + Backlog: ${esc(fmtMoedaExata(u.backlogMes))}">
+            <td class="num" title="Realizado YTD: ${esc(fmtMoedaExata(u.realizadoYtd))} + Backlog de ${esc(nextMName)}: ${esc(fmtMoedaExata(u.backlogMesSeguinte))}">
               <strong>${fmtMoedaExata(blProjEntregue)}</strong>
             </td>
           </tr>
@@ -849,7 +849,7 @@
           acc.realizadoYtd += Number(u.realizadoYtd || 0);
           acc.metaYtd += Number(u.metaYtd || 0);
           acc.backlogMes += Number(u.backlogMes || 0);
-          acc.blProjEntregue += Number(u.backlogProjetadoMaisEntregue ?? (Number(u.realizadoMes || 0) + Number(u.backlogMes || 0)));
+          acc.blProjEntregue += Number(u.backlogProjetadoMaisEntregue ?? (Number(u.realizadoYtd || 0) + Number(u.backlogMesSeguinte || 0)));
           acc.metaAnual += Number(u.metaAnual || 0);
           acc.backlogMesSeguinte += Number(u.backlogMesSeguinte || 0);
           return acc;
@@ -2923,7 +2923,7 @@
         numVal(u.metaYtd),
         numVal(u.realizadoYtd),
         numVal(u.backlogMes),
-        numVal(u.backlogProjetadoMaisEntregue ?? (Number(u.realizadoMes || 0) + Number(u.backlogMes || 0))),
+        numVal(u.backlogProjetadoMaisEntregue ?? (Number(u.realizadoYtd || 0) + Number(u.backlogMesSeguinte || 0))),
         numVal(u.metaAnual),
         numVal(u.backlogMesSeguinte),
         u.isExpurgoUnidade ? 'Expurgo/Rateio' : 'Comercial Core'
