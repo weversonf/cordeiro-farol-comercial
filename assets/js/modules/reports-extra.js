@@ -743,14 +743,14 @@
             <td class="num">${badgePct(u.atingimentoMesPct)}</td>
             <td class="num">${fmtMoedaExata(u.metaYtd)}</td>
             <td class="num"><strong>${fmtMoedaExata(u.realizadoYtd)}</strong></td>
-            <td class="num" title="Entregue: ${esc(fmtMoedaExata(u.realizadoMes))} + Backlog: ${esc(fmtMoedaExata(u.backlogMes))}">
+            <td class="num">${fmtMoedaExata(u.backlogMes)}</td>
+            <td class="num" title="Realizado: ${esc(fmtMoedaExata(u.realizadoMes))} + Backlog: ${esc(fmtMoedaExata(u.backlogMes))}">
               <strong>${fmtMoedaExata(blProjEntregue)}</strong>
-              ${Number(u.backlogMes || 0) > 0 ? `<div style="font-size:10px;color:#64748b;">BL ${fmtMoeda(u.backlogMes)}</div>` : ''}
             </td>
           </tr>
           ${clis.length ? `
           <tr id="rmr-unid-clis-${uIdx}" style="display:none;background:#f8fafc;">
-            <td colspan="7" style="padding:10px 14px 10px 28px;">
+            <td colspan="8" style="padding:10px 14px 10px 28px;">
               <div style="font-size:11.5px;font-weight:700;color:#475569;margin-bottom:6px;">Clientes de ${esc(u.unidade)} (${fmtInt(clis.length)}):</div>
               <table class="contracts-table" style="background:#fff;border:1px solid #cbd5e1;">
                 <thead>
@@ -818,7 +818,7 @@
             </td>
           </tr>` : ''}`;
         }).join('')
-      : '<tr><td colspan="7" class="contracts-empty">Sem dados de unidades no período.</td></tr>';
+      : '<tr><td colspan="8" class="contracts-empty">Sem dados de unidades no período.</td></tr>';
 
     document.querySelectorAll('#tbodyRmrMetasUnidades .rmr-expand-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -857,6 +857,7 @@
             <td class="num">${badgePct(atingMesTot)}</td>
             <td class="num"><strong>${fmtMoedaExata(tot.metaYtd)}</strong></td>
             <td class="num"><strong>${fmtMoedaExata(tot.realizadoYtd)}</strong></td>
+            <td class="num"><strong>${fmtMoedaExata(tot.backlogMes)}</strong></td>
             <td class="num"><strong>${fmtMoedaExata(tot.blProjEntregue)}</strong></td>
           </tr>`;
 
@@ -2946,7 +2947,7 @@
     };
 
     const unidAoa = [
-      ['Unidade', 'Meta Mes (R$)', 'Realizado Mes (R$)', 'Atingimento Mes %', 'Meta YTD (R$)', 'Realizado YTD (R$)', 'Backlog Proj. + Entregue (R$)', 'Meta Anual (R$)', 'Backlog Mes Seguinte (R$)', 'Tipo'],
+      ['Unidade', 'Meta Mes (R$)', 'Realizado Mes (R$)', 'Atingimento Mes %', 'Meta YTD (R$)', 'Realizado YTD (R$)', 'Backlog Mes (R$)', 'Backlog Proj. + Realizado (R$)', 'Meta Anual (R$)', 'Backlog Mes Seguinte (R$)', 'Tipo'],
       ...(rmrPayload.metasVsRealizado?.unidades || []).map(u => [
         u.unidade || '',
         numVal(u.metaMes),
@@ -2954,6 +2955,7 @@
         u.atingimentoMesPct === null ? null : Number(Number(u.atingimentoMesPct).toFixed(1)),
         numVal(u.metaYtd),
         numVal(u.realizadoYtd),
+        numVal(u.backlogMes),
         numVal(u.backlogProjetadoMaisEntregue ?? (Number(u.realizadoMes || 0) + Number(u.backlogMes || 0))),
         numVal(u.metaAnual),
         numVal(u.backlogMesSeguinte),
@@ -2961,8 +2963,8 @@
       ])
     ];
     const wsUnid = XLSX.utils.aoa_to_sheet(unidAoa);
-    wsUnid['!cols'] = [{ wch: 24 }, { wch: 18 }, { wch: 18 }, { wch: 16 }, { wch: 18 }, { wch: 18 }, { wch: 22 }, { wch: 18 }, { wch: 20 }, { wch: 18 }];
-    applyNumFmt(wsUnid, [1, 2, 4, 5, 6, 7, 8]);
+    wsUnid['!cols'] = [{ wch: 24 }, { wch: 18 }, { wch: 18 }, { wch: 16 }, { wch: 18 }, { wch: 18 }, { wch: 18 }, { wch: 24 }, { wch: 18 }, { wch: 20 }, { wch: 18 }];
+    applyNumFmt(wsUnid, [1, 2, 4, 5, 6, 7, 8, 9]);
     XLSX.utils.book_append_sheet(wb, wsUnid, 'Unidades');
 
     const execAoa = [
