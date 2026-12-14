@@ -1176,14 +1176,39 @@
     {
       "competencia": "2026-11",
       "dataCorte": "2026-11-30",
-      "comercialSe1": 1399154.63,
+      "comercialSe1": 1374754.63,
       "informakonEngenharia": 17016.65,
-      "totalOficial": 1416171.28,
-      "ate30Dias": 1091013.04,
-      "de31a365Dias": 325158.24,
-      "qtdTitulosComercial": 33,
-      "qtdClientes": 22,
-      "observacao": "11 - Inadimplência Novembro 2026 + Enge.xlsx (INDICADOR!E6 = R$ 1.416.171,28)"
+      "totalOficial": 1391771.28,
+      "ate30Dias": 1076013.04,
+      "ate30DiasQtd": 20,
+      "de31a365Dias": 315758.24,
+      "de31a365DiasQtd": 12,
+      "qtdTitulosComercial": 30,
+      "qtdClientes": 18,
+      "porFaixa": [
+        { "ordem": 1, "faixa": "1 a 30 dias (Atraso)", "qtd": 20, "valor": 1076013.04 },
+        { "ordem": 2, "faixa": "31 a 90 dias", "qtd": 7, "valor": 29284.28 },
+        { "ordem": 3, "faixa": "91 a 180 dias", "qtd": 3, "valor": 19401.18 },
+        { "ordem": 4, "faixa": "181 a 365 dias", "qtd": 2, "valor": 267072.78 }
+      ],
+      "topClientes": [
+        { "cliente": "PIAUI MAR SPE LTDA", "qtdTitulos": 1, "maxDiasAtraso": 14, "valor": 700000.0 },
+        { "cliente": "MAGALHAES DEMOLICAO", "qtdTitulos": 1, "maxDiasAtraso": 362, "valor": 266000.0 },
+        { "cliente": "TECER", "qtdTitulos": 1, "maxDiasAtraso": 21, "valor": 175000.0 },
+        { "cliente": "HEATING E COOLING TE", "qtdTitulos": 3, "maxDiasAtraso": 3, "valor": 74018.06 },
+        { "cliente": "AVB MINERACAO LTDA", "qtdTitulos": 1, "maxDiasAtraso": 7, "valor": 39616.15 },
+        { "cliente": "TEMON TECNICA DE MON", "qtdTitulos": 5, "maxDiasAtraso": 70, "valor": 26467.2 },
+        { "cliente": "PORTO DO PECEM GERAC", "qtdTitulos": 1, "maxDiasAtraso": 0, "valor": 26032.34 },
+        { "cliente": "F J ADRIANO CAVALCAN", "qtdTitulos": 1, "maxDiasAtraso": 0, "valor": 12000.0 },
+        { "cliente": "ENESA ENGENHARIA S.A", "qtdTitulos": 1, "maxDiasAtraso": 12, "valor": 11997.27 },
+        { "cliente": "EVERFORD INVESTIMENT", "qtdTitulos": 4, "maxDiasAtraso": 102, "valor": 9976.8 },
+        { "cliente": "TEMON TECNICA (ENG. INFORMAKON)", "qtdTitulos": 1, "maxDiasAtraso": 91, "valor": 9276.65 },
+        { "cliente": "PECEM LOGISTICS CENT", "qtdTitulos": 1, "maxDiasAtraso": 103, "valor": 8200.0 },
+        { "cliente": "TRANSPORTES PESADOS MINAS (ENG. INFORMAKON)", "qtdTitulos": 1, "maxDiasAtraso": 33, "valor": 7740.0 },
+        { "cliente": "MULTIWAY", "qtdTitulos": 2, "maxDiasAtraso": 5, "valor": 5800.0 },
+        { "cliente": "COSAMPA", "qtdTitulos": 1, "maxDiasAtraso": 7, "valor": 5779.4 }
+      ],
+      "observacao": "11 - Inadimplência Novembro 2026 + Enge.xlsx (INDICADOR!E6 = R$ 1.391.771,28)"
     }
   ]
 }

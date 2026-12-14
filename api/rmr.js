@@ -1335,9 +1335,9 @@ export default async function handler(req, res) {
           ? `Fechamento Oficial Financeiro (${mesRefIso}) · SE1 R$ ${toNumber(inadFechOficial.comercialSe1).toLocaleString('pt-BR', { minimumFractionDigits: 2 })} + Informakon R$ ${toNumber(inadFechOficial.informakonEngenharia).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`
           : 'stage_protheus.se1010 (Query unificada _inad_query · Vencrea <= corte · Sem CM/Intercompany/RA/Ativos/Petrobras)',
         resumo: {
-          ate30DiasQtd: ate30Qtd,
+          ate30DiasQtd: inadFechOficial?.ate30DiasQtd ?? ate30Qtd,
           ate30DiasValor: inadFechOficial ? toNumber(inadFechOficial.ate30Dias) : ate30Val,
-          de31a365DiasQtd: de31a365Qtd,
+          de31a365DiasQtd: inadFechOficial?.de31a365DiasQtd ?? de31a365Qtd,
           de31a365DiasValor: inadFechOficial ? toNumber(inadFechOficial.de31a365Dias) : de31a365Val,
           total365DiasQtd: inadFechOficial ? Number(inadFechOficial.qtdTitulosComercial || 0) : inadResult.titulos.length,
           total365DiasValor: inadFechOficial ? toNumber(inadFechOficial.totalOficial) : totalDw365,
@@ -1345,11 +1345,13 @@ export default async function handler(req, res) {
           perdaAcima365Qtd: Number(impactoPerda?.qtd || 0),
           perdaAcima365Valor: toNumber(impactoPerda?.saldo)
         },
-        porFaixa: faixasDef.filter(f => f.qtd > 0 || f.valor !== 0),
-        topClientes: Object.values(cliInadMap)
-          .filter(c => c.valor > 0)
-          .sort((a, b) => b.valor - a.valor)
-          .slice(0, 15)
+        porFaixa: (inadFechOficial?.porFaixa?.length ? inadFechOficial.porFaixa : faixasDef.filter(f => f.qtd > 0 || f.valor !== 0)),
+        topClientes: (inadFechOficial?.topClientes?.length
+          ? inadFechOficial.topClientes
+          : Object.values(cliInadMap)
+              .filter(c => c.valor > 0)
+              .sort((a, b) => b.valor - a.valor)
+              .slice(0, 15))
       };
     }
 
