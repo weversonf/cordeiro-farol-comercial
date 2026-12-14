@@ -155,6 +155,10 @@
                 <i class="ph ph-files"></i>
                 <span>Gestão de Contratos Ativos (180 dias)</span>
               </a>
+              <a href="/relatorios/contratos-tipos" class="nav-dropdown-item" data-launcher-report="contratos-tipos" role="menuitem">
+                <i class="ph ph-table"></i>
+                <span>Contratos Ativos · Valores &amp; Tipos</span>
+              </a>
               <a href="/relatorios/rmr-comercial" class="nav-dropdown-item is-rmr" data-launcher-report="rmr" role="menuitem">
                 <i class="ph ph-presentation-chart"></i>
                 <span>RMR Comercial</span>
@@ -330,6 +334,12 @@
                   <li>
                     <a href="/relatorios/contratos" class="launcher-report-link" data-launcher-report="contratos">
                       <span class="launcher-report-label"><i class="ph ph-files"></i> Gestão de Contratos Ativos (180 dias)</span>
+                      <i class="ph ph-arrow-right launcher-report-arrow" aria-hidden="true"></i>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="/relatorios/contratos-tipos" class="launcher-report-link" data-launcher-report="contratos-tipos">
+                      <span class="launcher-report-label"><i class="ph ph-table"></i> Contratos Ativos · Valores &amp; Tipos</span>
                       <i class="ph ph-arrow-right launcher-report-arrow" aria-hidden="true"></i>
                     </a>
                   </li>
@@ -589,6 +599,11 @@
               <button type="button" id="btnAtualizarContratos" class="btn-refresh-reports"><i class="ph ph-arrows-clockwise"></i> Atualizar</button>
             </div>
 
+            <div id="acoesContratosTipos" class="reports-actions" style="display: none;">
+              <button type="button" id="btnExportarContratosTiposCsv" class="btn-secondary-reports"><i class="ph ph-download-simple"></i> Exportar CSV</button>
+              <button type="button" id="btnAtualizarContratosTipos" class="btn-refresh-reports"><i class="ph ph-arrows-clockwise"></i> Atualizar</button>
+            </div>
+
             <div id="acoesRmr" class="reports-actions" style="display: none;">
               <label class="rmr-bl-field" style="height:38px;border-radius:6px;" title="Selecionar competência (Mês / Ano)">
                 <i class="ph ph-calendar-blank"></i>
@@ -659,6 +674,32 @@
                   <div class="report-direct-btns">
                     <button type="button" class="btn-report-share" data-copy-report-url="/relatorios/contratos" title="Copiar link direto"><i class="ph ph-copy"></i> Copiar</button>
                     <a href="/relatorios/contratos" target="_blank" rel="noopener noreferrer" class="btn-report-share" title="Abrir em nova guia"><i class="ph ph-arrow-square-out"></i></a>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <article class="report-option-card" data-report="contratos-tipos">
+              <div class="report-option-top">
+                <div class="report-option-icon icon-contratos"><i class="ph ph-table"></i></div>
+                <span class="report-source-pill is-live">Supabase · Protheus SD2</span>
+              </div>
+              <h3>Contratos Ativos · Valores &amp; Tipos</h3>
+              <p>Cópia analítica da Gestão de Contratos Ativos com Valor Global, Valor Previsto, Total Faturado, Saldo Contratual e classificação por tipo.</p>
+              <ul class="report-option-meta">
+                <li><i class="ph ph-check"></i> Valor Global, Prev. Fat., Total Fat. e Saldo</li>
+                <li><i class="ph ph-check"></i> Filtro por tipo: Dedicado, Spot, Chamado, Mensal</li>
+              </ul>
+              <div class="report-card-actions">
+                <a href="/relatorios/contratos-tipos" class="btn-open-report is-primary" data-report-trigger="contratos-tipos">
+                  <span>Abrir Valores &amp; Tipos</span>
+                  <i class="ph ph-arrow-right"></i>
+                </a>
+                <div class="report-direct-link-bar">
+                  <span class="report-direct-url">/relatorios/contratos-tipos</span>
+                  <div class="report-direct-btns">
+                    <button type="button" class="btn-report-share" data-copy-report-url="/relatorios/contratos-tipos" title="Copiar link direto"><i class="ph ph-copy"></i> Copiar</button>
+                    <a href="/relatorios/contratos-tipos" target="_blank" rel="noopener noreferrer" class="btn-report-share" title="Abrir em nova guia"><i class="ph ph-arrow-square-out"></i></a>
                   </div>
                 </div>
               </div>
@@ -976,6 +1017,120 @@
             </div>
 
             <p class="reports-disclaimer"><i class="ph ph-info"></i> Cadastro mestre em <code>backoffice.contratos</code> (editável no Farol por perfis Editor/Admin) cruzado ao vivo com faturamento 12m (Protheus SD2) e link direto para o card no Bitrix24 na coluna <strong>Contrato</strong>.</p>
+          </div>
+        </div>
+
+        <!-- Relatório 2B: Contratos Ativos · Valores & Tipos -->
+        <div id="relatorioContratosTipos" style="display: none;">
+          <div id="contratosTiposLoading" class="reports-loading-state">
+            <i class="ph ph-spinner-gap animate-spin"></i>
+            <span>Carregando contratos ativos e valores financeiros...</span>
+          </div>
+
+          <div id="contratosTiposErro" class="reports-error-state" style="display: none;"></div>
+
+          <div id="contratosTiposConteudo" style="display: none;">
+            <div class="reports-source-bar">
+              <span id="contratosTiposFonteLabel"><i class="ph ph-database"></i> Base de Contratos (Supabase · backoffice.contratos) + Protheus SD2</span>
+              <span id="contratosTiposAtualizadoEm" class="reports-updated-at"></span>
+            </div>
+
+            <div class="contracts-kpi-grid">
+              <article class="report-kpi-card kpi-total">
+                <span>Contratos no filtro</span>
+                <strong id="kpiCtTiposTotal">—</strong>
+                <small id="kpiCtTiposSubTotal">Carteira ativa filtrada</small>
+              </article>
+              <article class="report-kpi-card kpi-180">
+                <span>Valor Global</span>
+                <strong id="kpiCtTiposValorGlobal">—</strong>
+                <small>Soma do valor global dos contratos</small>
+              </article>
+              <article class="report-kpi-card kpi-assinatura">
+                <span>Valor Prev. Fat.</span>
+                <strong id="kpiCtTiposPrevFat">—</strong>
+                <small>Proporcional à vigência decorrida</small>
+              </article>
+              <article class="report-kpi-card kpi-semdata">
+                <span>Valor Total Fat.</span>
+                <strong id="kpiCtTiposTotalFat">—</strong>
+                <small>Acumulado faturado (Protheus SD2)</small>
+              </article>
+              <article class="report-kpi-card kpi-critico">
+                <span>Saldo Contratual</span>
+                <strong id="kpiCtTiposSaldo">—</strong>
+                <small>Valor Global − Valor Total Fat.</small>
+              </article>
+            </div>
+
+            <!-- Filtro por Tipo de Contrato -->
+            <div class="contracts-semaphore-bar" id="contratosTiposSemaforoBar" role="tablist" aria-label="Filtro por tipo de contrato">
+              <button type="button" class="semaphore-pill active" data-tipo-ct="todos">Todos <span id="pillCtTipoTodos">0</span></button>
+              <button type="button" class="semaphore-pill pill-vigente" data-tipo-ct="DEDICADO">Dedicado <span id="pillCtTipoDedicado">0</span></button>
+              <button type="button" class="semaphore-pill pill-180" data-tipo-ct="MENSAL">Mensal <span id="pillCtTipoMensal">0</span></button>
+              <button type="button" class="semaphore-pill pill-alerta" data-tipo-ct="SPOT">Spot <span id="pillCtTipoSpot">0</span></button>
+              <button type="button" class="semaphore-pill pill-atencao" data-tipo-ct="CHAMADO">Chamado <span id="pillCtTipoChamado">0</span></button>
+              <button type="button" class="semaphore-pill pill-semdata" data-tipo-ct="OUTROS">Outros / N/I <span id="pillCtTipoOutros">0</span></button>
+            </div>
+
+            <!-- Barra de Filtros -->
+            <div class="contracts-filters-bar">
+              <div class="contracts-search-box">
+                <i class="ph ph-magnifying-glass"></i>
+                <input type="text" id="filtroCtTiposBusca" placeholder="Buscar nº contrato ou cliente...">
+              </div>
+
+              <div class="contract-filter-pill" title="Filtrar por unidade">
+                <i class="ph ph-buildings"></i>
+                <select id="filtroCtTiposUnidade" class="contracts-filter-select" aria-label="Filtrar por unidade">
+                  <option value="">Unidade</option>
+                </select>
+              </div>
+
+              <div class="contract-filter-pill" title="Filtrar por executivo">
+                <i class="ph ph-user"></i>
+                <select id="filtroCtTiposConsultor" class="contracts-filter-select" aria-label="Filtrar por executivo">
+                  <option value="">Executivo</option>
+                </select>
+              </div>
+
+              <label class="contract-toggle-chip" title="Exibir apenas contratos com vencimento em até 180 dias">
+                <input type="checkbox" id="filtroCtTipos180d">
+                <i class="ph ph-clock-countdown"></i>
+                <span>A vencer ≤ 180d</span>
+              </label>
+
+              <button type="button" id="btnLimparFiltrosCtTipos" class="btn-clear-filters is-icon" title="Limpar todos os filtros" aria-label="Limpar filtros">
+                <i class="ph ph-x-circle"></i>
+                <span class="clear-label-mobile">Limpar</span>
+              </button>
+            </div>
+
+            <div class="contracts-table-card">
+              <div class="contracts-table-meta">
+                <span id="ctTiposResumoTabela">Exibindo 0 registros</span>
+                <span class="contracts-table-hint">Valores financeiros consolidados por contrato ativo</span>
+              </div>
+
+              <div class="contracts-table-scroll">
+                <table class="contracts-table contracts-table-centered">
+                  <thead>
+                    <tr>
+                      <th>Nº CONT.</th>
+                      <th>CLIENTE</th>
+                      <th>VALOR GLOBAL</th>
+                      <th>VALOR PREV. FAT.</th>
+                      <th>VALOR TOTAL FAT.</th>
+                      <th>SALDO CONTRATUAL</th>
+                      <th>TIPO CONTRATO</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbodyContratosTipos"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <p class="reports-disclaimer"><i class="ph ph-info"></i> Cópia analítica da Gestão de Contratos Ativos (<code>backoffice.contratos</code> + Protheus <code>SD2010</code> / <code>protheus_gold_medicoes_pendentes</code>). Saldo Contratual = Valor Global − Valor Total Faturado.</p>
           </div>
         </div>
 

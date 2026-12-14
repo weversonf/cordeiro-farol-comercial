@@ -119,7 +119,7 @@ async function fetchDwContractEnrichment() {
     const currentMonthIso = hojeIso.slice(0, 7);
     const baseCte = buildBillingBaseCte({ startParam: '$1', endParam: '$2', escopo: 'pbix' });
 
-    const [fatRes, medRes] = await Promise.all([
+    const [fatRes, medRes, fatHistRes] = await Promise.all([
       permSd2.canSelect
         ? pool.query(`
             ${baseCte}
@@ -144,10 +144,22 @@ async function fetchDwContractEnrichment() {
               MAX(NULLIF(TRIM(cliente), '')) AS cliente,
               REGEXP_REPLACE(COALESCE(cnpj::text, ''), '[^0-9]', '', 'g') AS cnpj,
               MAX(COALESCE(valor_global, 0))::numeric AS valor_global,
-              MAX(NULLIF(TRIM(situacao), '')) AS situacao
+              MAX(NULLIF(TRIM(situacao), '')) AS situacao,
+              MAX(NULLIF(TRIM(modalidade), '')) AS modalidade
             FROM comercial.protheus_gold_medicoes_pendentes
             WHERE NULLIF(TRIM(COALESCE(numero_contrato::text, '')), '') IS NOT NULL
             GROUP BY 1, 3
+          `).catch(() => ({ rows: [] }))
+        : Promise.resolve({ rows: [] }),
+      permSd2.canSelect
+        ? pool.query(`
+            SELECT
+              TRIM(d2_ynumctr) AS numero_contrato,
+              ROUND(COALESCE(SUM(d2_total), 0)::numeric, 2) AS faturamento_total
+            FROM stage_protheus.sd2010
+            WHERE COALESCE(TRIM(d_e_l_e_t_), '') <> '*'
+              AND NULLIF(TRIM(COALESCE(d2_ynumctr, '')), '') IS NOT NULL
+            GROUP BY 1
           `).catch(() => ({ rows: [] }))
         : Promise.resolve({ rows: [] })
     ]);
@@ -158,15 +170,20 @@ async function fetchDwContractEnrichment() {
       fatMap.get(r.numero_contrato).push(r);
     }
 
+    const fatHistMap = new Map();
+    for (const r of (fatHistRes?.rows || [])) {
+      fatHistMap.set(r.numero_contrato, toNumber(r.faturamento_total));
+    }
+
     const medMap = new Map();
     for (const r of medRes.rows) {
       if (!medMap.has(r.numero_contrato)) medMap.set(r.numero_contrato, []);
       medMap.get(r.numero_contrato).push(r);
     }
 
-    return { ok: true, fatMap, medMap };
+    return { ok: true, fatMap, fatHistMap, medMap };
   } catch {
-    return { ok: false, fatMap: new Map(), medMap: new Map() };
+    return { ok: false, fatMap: new Map(), fatHistMap: new Map(), medMap: new Map() };
   }
 }
 
@@ -254,6 +271,32 @@ export async function buildContratosPayload({ canEdit = false } = {}) {
       ? Number(row.valor)
       : toNumber(medMatch?.valor_global);
 
+    let valorTotalFat = toNumber(fatMatch?.faturamento_12m);
+    if (dwEnrich.ok && dwEnrich.fatHistMap) {
+      for (const k of buildContractLookupKeys(row.id)) {
+        if (dwEnrich.fatHistMap.has(k)) {
+          valorTotalFat = toNumber(dwEnrich.fatHistMap.get(k));
+          break;
+        }
+      }
+    }
+
+    let valorPrevFat = 0;
+    if (valorGlobal > 0) {
+      if (row.dataInicio && row.dataFim && vigenciaDias && vigenciaDias > 0) {
+        const decorridos = diffDaysIso(hojeIso, row.dataInicio);
+        const diasPassados = decorridos === null ? 0 : Math.max(0, Math.min(vigenciaDias, decorridos));
+        valorPrevFat = Number(((valorGlobal * diasPassados) / vigenciaDias).toFixed(2));
+      } else {
+        valorPrevFat = valorGlobal;
+      }
+    }
+    const saldoContratual = Number(Math.max(valorGlobal - valorTotalFat, 0).toFixed(2));
+    const tipoContratoResolvido =
+      row.tipoContrato && row.tipoContrato !== 'Não informado'
+        ? row.tipoContrato
+        : (medMatch?.modalidade || 'Não informado');
+
     return {
       id: row.id,
       numeroSeq: row.numeroSeq || null,
@@ -263,7 +306,7 @@ export async function buildContratosPayload({ canEdit = false } = {}) {
       cnpj: normalizeCnpj(row.cnpj) || normalizeCnpj(fatMatch?.cnpj) || normalizeCnpj(medMatch?.cnpj) || null,
       consultor: row.consultor || 'Sem consultor',
       unidade: row.unidade || 'Não informado',
-      tipoContrato: row.tipoContrato || 'Não informado',
+      tipoContrato: tipoContratoResolvido,
       contratoAssinado,
       indiceReajuste: row.indiceReajuste || null,
       dataReajuste: row.dataReajuste || extractDataReajuste(row.observacao) || null,
@@ -273,6 +316,10 @@ export async function buildContratosPayload({ canEdit = false } = {}) {
       etapa: row.etapa || 'Em andamento',
       equipamentos: row.equipamentos || '',
       valor: valorGlobal,
+      valorGlobal,
+      valorPrevFat,
+      valorTotalFat,
+      saldoContratual,
       faturamento12m: toNumber(fatMatch?.faturamento_12m),
       faturamentoMes: toNumber(fatMatch?.faturamento_mes),
       ultimaNf: fatMatch?.ultima_nf || null,
