@@ -27,12 +27,6 @@ let telaAtualKey = 'launcher';
 let catalogoStatusLastFetch = 0;
 let autoRefreshEmCurso = false;
 
-function formatarDataHoraBr(valor) {
-  if (!valor) return '—';
-  const d = valor instanceof Date ? valor : new Date(valor);
-  if (Number.isNaN(d.getTime())) return '—';
-  return d.toLocaleString('pt-BR');
-}
 
 function registrarAtualizacaoTela(chave, { updatedAt = Date.now(), sourceInfo = '', autoRefresh = false } = {}) {
   const ts = typeof updatedAt === 'number' ? updatedAt : new Date(updatedAt).getTime();
@@ -949,18 +943,6 @@ const ROTA_PARA_RELATORIO = {
   '/relatorios/backoffice': 'backoffice'
 };
 
-function copiarLinkDireto(rotaOuUrl) {
-  const destino = rotaOuUrl.startsWith('http')
-    ? rotaOuUrl
-    : `${window.location.origin}${rotaOuUrl.startsWith('/') ? '' : '/'}${rotaOuUrl}`;
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(destino)
-      .then(() => showToast(`Link copiado: ${destino}`, 'success'))
-      .catch(() => showToast(`Link direto: ${destino}`, 'info'));
-  } else {
-    showToast(`Link direto: ${destino}`, 'info');
-  }
-}
 
 function sincronizarUrlNavegador(caminho, { skipHistory = false, replace = false } = {}) {
   if (skipHistory || !window.history || !caminho) return;
@@ -1466,23 +1448,8 @@ function inicializarDropdownsContratos() {
   sincronizarDropdownsContratos();
 }
 
-function formatarMoeda(valor) {
-  return new Intl.NumberFormat('pt-BR', {
-    style: 'currency', currency: 'BRL', notation: 'compact', maximumFractionDigits: 1
-  }).format(Number(valor || 0));
-}
 
-function formatarMoedaCompleta(valor) {
-  return new Intl.NumberFormat('pt-BR', {
-    style: 'currency', currency: 'BRL', maximumFractionDigits: 0
-  }).format(Number(valor || 0));
-}
 
-function escaparHtml(valor) {
-  return String(valor ?? '').replace(/[&<>'"]/g, char => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#039;', '"': '&quot;'
-  }[char]));
-}
 
 function toggleFiltroVisaoGeral(campo, valor) {
   if (!campo) return;
@@ -1802,20 +1769,7 @@ async function carregarRelatorios(forcar = false) {
   }
 }
 
-function formatarDataBr(isoDate) {
-  if (!isoDate) return '—';
-  const [ano, mes, dia] = String(isoDate).slice(0, 10).split('-');
-  if (!ano || !mes || !dia) return '—';
-  return `${dia}/${mes}/${ano}`;
-}
 
-function preencherSelectFiltro(selectId, opcoes, rotuloPadrao) {
-  const select = document.getElementById(selectId);
-  const valorAtual = select.value;
-  select.innerHTML = `<option value="">${escaparHtml(rotuloPadrao)}</option>` +
-    opcoes.map(op => `<option value="${escaparHtml(op)}">${escaparHtml(op)}</option>`).join('');
-  if (opcoes.includes(valorAtual)) select.value = valorAtual;
-}
 
 // Módulo Gestão de Contratos carregado via /assets/js/modules/contratos.js
 
@@ -2112,30 +2066,8 @@ async function handleSalvarPrimeiroAcesso(e) {
   }
 }
 
-function abrirModal(id) {
-  const el = document.getElementById(id);
-  if (el) el.classList.add('open');
-}
 
-function fecharModal(id) {
-  const el = document.getElementById(id);
-  if (el) el.classList.remove('open');
-}
 
-function showToast(mensagem, tipo = 'success') {
-  const container = document.getElementById('toastContainer');
-  const toast = document.createElement('div');
-  toast.className = `toast-item ${tipo}`;
-  toast.innerHTML = `
-    <i class="ph ${tipo === 'success' ? 'ph-check-circle' : 'ph-warning-circle'}" style="font-size:18px;"></i>
-    <span>${mensagem}</span>
-  `;
-  container.appendChild(toast);
-  setTimeout(() => {
-    toast.style.opacity = '0';
-    setTimeout(() => toast.remove(), 250);
-  }, 4000);
-}
 
 window.FarolReportsCore = {
   podeAcessarRelatorios: () => podeAcessarRelatorios(currentUser),
