@@ -1015,14 +1015,14 @@ export default async function handler(req, res) {
                     CASE
                       WHEN COALESCE(d."STAGE_SEMANTIC_ID", '') = 'F' OR COALESCE(d."STAGE_ID", '') LIKE '%:LOSE'
                         THEN COALESCE((p19.dt_perda_19 AT TIME ZONE 'America/Fortaleza')::date, d."CLOSEDATE"::date, d."MOVED_TIME"::date)
-                      WHEN COALESCE(d."STAGE_SEMANTIC_ID", '') = 'S' AND d."CATEGORY_ID"::text IN ('4', '19')
-                        THEN COALESCE(d."CLOSEDATE"::date, (gc.dt_negocio_ganho AT TIME ZONE 'America/Fortaleza')::date, d."MOVED_TIME"::date)
+                      WHEN d."STAGE_ID" = 'C4:UC_RPFFJU' OR UPPER(TRIM(COALESCE(st."NAME", ''))) = 'NEGÓCIO GANHO'
+                        THEN COALESCE((gc.dt_negocio_ganho AT TIME ZONE 'America/Fortaleza')::date, d."CLOSEDATE"::date, d."MOVED_TIME"::date)
                       ELSE CURRENT_DATE
                     END AS dt_fim,
                     CASE
                       WHEN COALESCE(d."STAGE_SEMANTIC_ID", '') = 'F' OR COALESCE(d."STAGE_ID", '') LIKE '%:LOSE'
                         THEN CASE WHEN p19.deal_id IS NOT NULL THEN 'F' ELSE NULL END
-                      WHEN COALESCE(d."STAGE_SEMANTIC_ID", '') = 'S' AND d."CATEGORY_ID"::text IN ('4', '19')
+                      WHEN d."STAGE_ID" = 'C4:UC_RPFFJU' OR UPPER(TRIM(COALESCE(st."NAME", ''))) = 'NEGÓCIO GANHO'
                         THEN 'S'
                       WHEN d."CATEGORY_ID" = '19' AND COALESCE(d."STAGE_SEMANTIC_ID", '') = 'P'
                         THEN 'P'
@@ -1042,7 +1042,8 @@ export default async function handler(req, res) {
                     AND COALESCE(d."TITLE", '') NOT ILIKE '%ORCAMENTO ORIENTATIVO%'
                     AND TRIM(CONCAT(COALESCE(u."NAME", ''), ' ', COALESCE(u."LAST_NAME", ''))) NOT ILIKE '%Weverson%'
                     AND (
-                      (COALESCE(d."STAGE_SEMANTIC_ID", '') = 'S' AND d."CATEGORY_ID"::text IN ('4', '19'))
+                      d."STAGE_ID" = 'C4:UC_RPFFJU'
+                      OR UPPER(TRIM(COALESCE(st."NAME", ''))) = 'NEGÓCIO GANHO'
                       OR p19.deal_id IS NOT NULL
                       OR (d."CATEGORY_ID" = '19' AND d."STAGE_SEMANTIC_ID" = 'P')
                     )
