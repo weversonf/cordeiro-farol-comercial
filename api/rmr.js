@@ -1016,7 +1016,7 @@ export default async function handler(req, res) {
                       WHEN COALESCE(d."STAGE_SEMANTIC_ID", '') = 'F' OR COALESCE(d."STAGE_ID", '') LIKE '%:LOSE'
                         THEN COALESCE((p19.dt_perda_19 AT TIME ZONE 'America/Fortaleza')::date, d."CLOSEDATE"::date, d."MOVED_TIME"::date)
                       WHEN d."STAGE_ID" = 'C4:UC_RPFFJU' OR UPPER(TRIM(COALESCE(st."NAME", ''))) = 'NEGÓCIO GANHO'
-                        THEN COALESCE((gc.dt_negocio_ganho AT TIME ZONE 'America/Fortaleza')::date, d."CLOSEDATE"::date, d."MOVED_TIME"::date)
+                        THEN COALESCE(d."MOVED_TIME"::date, (gc.dt_negocio_ganho AT TIME ZONE 'America/Fortaleza')::date, d."CLOSEDATE"::date)
                       ELSE CURRENT_DATE
                     END AS dt_fim,
                     CASE
