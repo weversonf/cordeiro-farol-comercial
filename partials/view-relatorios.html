@@ -1316,63 +1316,36 @@
                 </article>
               </div>
               <div class="reports-grid">
-                <article class="report-panel">
-                  <div class="report-panel-header">
-                    <h3 id="rmrPrazoUnidTitulo">Prazo Médio por Unidade (Mês Ref.)</h3>
-                    <span class="report-panel-tag">Funil de Vendas (C19) · Criação → Negócio Ganho / Perda</span>
-                  </div>
-                  <div class="table-responsive">
-                    <table class="contracts-table">
-                      <thead>
-                        <tr>
-                          <th>Unidade</th>
-                          <th class="num">Ganhos</th>
-                          <th class="num">Média Ganhos</th>
-                          <th class="num">Perdidos</th>
-                          <th class="num">Média Perdidos</th>
-                          <th class="num">Abertos</th>
-                          <th class="num">Aging Aberto</th>
-                        </tr>
-                      </thead>
-                      <tbody id="tbodyRmrPrazoUnidades"></tbody>
-                    </table>
-                  </div>
-                </article>
-                <article class="report-panel">
-                  <div class="report-panel-header">
-                    <h3 id="rmrPrazoExecTitulo">Prazo Médio por Executivo (Ganhos no Mês)</h3>
-                    <span class="report-panel-tag">Bitrix24 · Funil de Vendas (C19)</span>
-                  </div>
-                  <div class="table-responsive">
-                    <table class="contracts-table">
-                      <thead>
-                        <tr>
-                          <th>Executivo</th>
-                          <th class="num">Qtd. Ganhos</th>
-                          <th class="num">Prazo Médio</th>
-                          <th class="num">Valor Ganho</th>
-                        </tr>
-                      </thead>
-                      <tbody id="tbodyRmrPrazoExecutivos"></tbody>
-                    </table>
-                  </div>
-                </article>
                 <article class="report-panel wide">
                   <div class="report-panel-header">
-                    <h3 id="rmrPrazoNegTitulo">Negócios Ganhos no Mês (Ciclo de Negociação)</h3>
-                    <span class="report-panel-tag">Top 30 por Valor</span>
+                    <div style="min-width:0;">
+                      <h3 id="rmrPrazoNegTitulo">Negócios · Prazo Médio de Negociação</h3>
+                      <span class="report-panel-tag" id="rmrPrazoNegSub" style="display:inline-block;margin-top:4px;">Bitrix24 · Funil de Vendas (C19) + Contratos (C4)</span>
+                    </div>
+                    <div class="rmr-bl-toolbar">
+                      <div class="rmr-bl-filters">
+                        <label class="rmr-bl-field" title="Buscar contrato, negócio, fase ou vendedor">
+                          <i class="ph ph-magnifying-glass"></i>
+                          <input type="search" id="rmrPrazoBusca" placeholder="Buscar..." />
+                        </label>
+                      </div>
+                      <div class="rmr-view-toggle" id="rmrPrazoStatusBtns" role="group" aria-label="Filtrar por status do negócio">
+                        <button type="button" class="rmr-bl-view-btn is-active" data-pz-status="ALL">Todos</button>
+                        <button type="button" class="rmr-bl-view-btn" data-pz-status="Ganho">Ganhos</button>
+                        <button type="button" class="rmr-bl-view-btn" data-pz-status="Perdido">Perdidos</button>
+                        <button type="button" class="rmr-bl-view-btn" data-pz-status="Aberto">Abertos</button>
+                      </div>
+                    </div>
                   </div>
                   <div class="table-responsive">
                     <table class="contracts-table">
                       <thead>
                         <tr>
-                          <th>Negócio</th>
-                          <th>Cliente</th>
-                          <th>Unidade</th>
-                          <th>Executivo</th>
-                          <th>Criação</th>
-                          <th>Fechamento</th>
-                          <th class="num">Ciclo</th>
+                          <th>Nº Contrato</th>
+                          <th>Nome do Negócio</th>
+                          <th>Pipeline</th>
+                          <th>Fase</th>
+                          <th>Vendedor</th>
                           <th class="num">Valor</th>
                         </tr>
                       </thead>

@@ -997,6 +997,14 @@ export default async function handler(req, res) {
                 base AS (
                   SELECT
                     d."ID"::text AS id,
+                    d."CATEGORY_ID"::text AS category_id,
+                    CASE
+                      WHEN d."CATEGORY_ID"::text = '19' THEN 'Funil de Vendas'
+                      WHEN d."CATEGORY_ID"::text = '4' THEN 'Contratos / Operação'
+                      ELSE 'Pipeline ' || COALESCE(d."CATEGORY_ID"::text, '—')
+                    END AS pipeline,
+                    d."STAGE_ID"::text AS stage_id,
+                    COALESCE(NULLIF(TRIM(st."NAME"), ''), d."STAGE_ID"::text, '—') AS fase,
                     COALESCE(NULLIF(TRIM(d."TITLE"), ''), 'Sem título') AS negocio,
                     COALESCE(NULLIF(TRIM(c."TITLE"), ''), 'Cliente não identificado') AS cliente,
                     COALESCE(NULLIF(TRIM(CONCAT(u."NAME", ' ', COALESCE(u."LAST_NAME", ''))), ''), 'Sem executivo') AS executivo,
@@ -1026,6 +1034,9 @@ export default async function handler(req, res) {
                   LEFT JOIN stage_bitrix.b_crm_deal_uf uf ON uf."ID"::text = d."ID"::text
                   LEFT JOIN stage_bitrix.b_user u ON u."ID"::text = d."ASSIGNED_BY_ID"::text
                   LEFT JOIN stage_bitrix.b_crm_company c ON c."ID"::text = d."COMPANY_ID"::text
+                  LEFT JOIN stage_bitrix.b_crm_status st
+                    ON st."STATUS_ID"::text = d."STAGE_ID"::text
+                   AND st."ENTITY_ID" = ('DEAL_STAGE_' || d."CATEGORY_ID"::text)
                   WHERE d."DATE_CREATE" IS NOT NULL
                     AND COALESCE(d."TITLE", '') NOT ILIKE '%ORÇAMENTO ORIENTATIVO%'
                     AND COALESCE(d."TITLE", '') NOT ILIKE '%ORCAMENTO ORIENTATIVO%'
@@ -1034,6 +1045,10 @@ export default async function handler(req, res) {
                 )
                 SELECT
                   id,
+                  category_id,
+                  pipeline,
+                  stage_id,
+                  fase,
                   semantic_id,
                   negocio,
                   cliente,
@@ -1053,6 +1068,14 @@ export default async function handler(req, res) {
               : `
                 SELECT
                   d."ID"::text AS id,
+                  d."CATEGORY_ID"::text AS category_id,
+                  CASE
+                    WHEN d."CATEGORY_ID"::text = '19' THEN 'Funil de Vendas'
+                    WHEN d."CATEGORY_ID"::text = '4' THEN 'Contratos / Operação'
+                    ELSE 'Pipeline ' || COALESCE(d."CATEGORY_ID"::text, '—')
+                  END AS pipeline,
+                  d."STAGE_ID"::text AS stage_id,
+                  COALESCE(NULLIF(TRIM(st."NAME"), ''), d."STAGE_ID"::text, '—') AS fase,
                   d."STAGE_SEMANTIC_ID"::text AS semantic_id,
                   COALESCE(NULLIF(TRIM(d."TITLE"), ''), 'Sem título') AS negocio,
                   COALESCE(NULLIF(TRIM(c."TITLE"), ''), 'Cliente não identificado') AS cliente,
@@ -1070,6 +1093,9 @@ export default async function handler(req, res) {
                 LEFT JOIN stage_bitrix.b_crm_deal_uf uf ON uf."ID"::text = d."ID"::text
                 LEFT JOIN stage_bitrix.b_user u ON u."ID"::text = d."ASSIGNED_BY_ID"::text
                 LEFT JOIN stage_bitrix.b_crm_company c ON c."ID"::text = d."COMPANY_ID"::text
+                LEFT JOIN stage_bitrix.b_crm_status st
+                  ON st."STATUS_ID"::text = d."STAGE_ID"::text
+                 AND st."ENTITY_ID" = ('DEAL_STAGE_' || d."CATEGORY_ID"::text)
                 WHERE d."CATEGORY_ID" = '19'
                   AND d."DATE_CREATE" IS NOT NULL
                   AND COALESCE(d."TITLE", '') NOT ILIKE '%ORÇAMENTO ORIENTATIVO%'
@@ -2664,20 +2690,43 @@ function isExecutivoComercialOficial(nome) {
               valorGanhos: e.valorGanhos
             }))
             .sort((a, b) => b.qtdGanhos - a.qtdGanhos || (a.mediaDiasGanhos || 0) - (b.mediaDiasGanhos || 0)),
-          negocios: ganhosMes
-            .sort((a, b) => toNumber(b.valor) - toNumber(a.valor))
-            .slice(0, 30)
-            .map(r => ({
+          negocios: (() => {
+            const knownContratos = [
+              ...new Set([
+                ...((protheusAggRes?.rows?.[0]?.contratos) || []).map(c => String(c.numero_contrato || '').trim()),
+                ...((contratosOpResult?.[1]?.rows) || []).map(c => String(c.nr_contrato || '').trim())
+              ].filter(c => c.length >= 4 && c !== 'SEM_CONTRATO'))
+            ];
+            const resolveContratoDeal = (negocio, id) => {
+              const title = String(negocio || '');
+              const matched = knownContratos.find(c => title.includes(c));
+              if (matched) return matched;
+              const m = title.match(/^\s*(?:CT|CONT\.?|CONTRATO)?\s*#?(\d{5,9})\b/i);
+              if (m) return m[1];
+              return `#${id}`;
+            };
+            const mapDealPrazo = (r, statusGrupo) => ({
               id: r.id,
+              contrato: resolveContratoDeal(r.negocio, r.id),
               negocio: r.negocio,
-              cliente: r.cliente,
+              pipeline: r.pipeline || (String(r.category_id || '') === '4' ? 'Contratos / Operação' : 'Funil de Vendas'),
+              fase: r.fase || r.stage_id || '—',
+              vendedor: r.executivo,
               executivo: r.executivo,
+              cliente: r.cliente,
               unidade: r.unidade,
               valor: toNumber(r.valor),
+              statusGrupo,
               dataCriacao: r.data_criacao,
               dataFechamento: r.data_fechamento,
               diasNegociacao: Number(r.dias_negociacao || 0)
-            }))
+            });
+            return [
+              ...ganhosMes.sort((a, b) => toNumber(b.valor) - toNumber(a.valor)).slice(0, 60).map(r => mapDealPrazo(r, 'Ganho')),
+              ...perdidosMes.sort((a, b) => toNumber(b.valor) - toNumber(a.valor)).slice(0, 60).map(r => mapDealPrazo(r, 'Perdido')),
+              ...abertos.sort((a, b) => toNumber(b.valor) - toNumber(a.valor)).slice(0, 60).map(r => mapDealPrazo(r, 'Aberto'))
+            ].sort((a, b) => b.valor - a.valor);
+          })()
         };
       } catch (ePrazo) {
         console.warn('Falha ao consultar Prazo Médio de Negociação:', ePrazo.message);

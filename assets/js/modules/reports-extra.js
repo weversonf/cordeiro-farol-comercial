@@ -2466,7 +2466,7 @@
       emptyMsg: 'Sem cancelamentos pelo cliente no período.'
     });
 
-    // Aba Prazo Médio de Negociação (travado no mês selecionado; Aberto = posição atual C19)
+    // Aba Prazo Médio de Negociação (resumida: KPIs + tabela direta com contrato, negócio, pipeline, fase, vendedor, valor)
     const pz = d.prazoNegociacao || {};
     const pzRes = pz.resumo || {};
     const fmtDias = v => (v === null || v === undefined || Number.isNaN(Number(v))) ? '—' : `${Number(v).toFixed(1).replace('.', ',')} dias`;
@@ -2477,12 +2477,8 @@
       if (elLblG) elLblG.textContent = `Prazo Médio · Ganhos ${mesAnoPz}`;
       const elLblP = document.getElementById('rmrPrazoPerdidosMesLabel');
       if (elLblP) elLblP.textContent = `Prazo Médio · Perdidos ${mesAnoPz}`;
-      const elTitU = document.getElementById('rmrPrazoUnidTitulo');
-      if (elTitU) elTitU.textContent = `Prazo Médio por Unidade (${mesAnoPz})`;
-      const elTitE = document.getElementById('rmrPrazoExecTitulo');
-      if (elTitE) elTitE.textContent = `Prazo Médio por Executivo · Ganhos (${mesAnoPz})`;
       const elTitN = document.getElementById('rmrPrazoNegTitulo');
-      if (elTitN) elTitN.textContent = `Negócios Ganhos em ${mesAnoPz} (Ciclo de Negociação)`;
+      if (elTitN) elTitN.textContent = `Negócios · Prazo Médio (${mesAnoPz})`;
 
       elPzMes.textContent = fmtDias(pzRes.mediaDiasGanhosMes);
       document.getElementById('rmrPrazoGanhosMesSub').textContent = `${fmtInt(pzRes.qtdGanhosMes)} ganhos em ${mesAnoPz}`;
@@ -2493,45 +2489,54 @@
       document.getElementById('rmrPrazoAberto').textContent = fmtDias(pzRes.mediaDiasAberto);
       document.getElementById('rmrPrazoAbertoSub').textContent = `${fmtInt(pzRes.qtdAberto)} negócios em aberto (C19)`;
 
-      const pzUnids = pz.porUnidade || [];
-      document.getElementById('tbodyRmrPrazoUnidades').innerHTML = pzUnids.length
-        ? pzUnids.map(u => `
-            <tr>
-              <td><strong>${esc(u.unidade)}</strong></td>
-              <td class="num">${fmtInt(u.qtdGanhos)}</td>
-              <td class="num"><strong>${fmtDias(u.mediaDiasGanhos)}</strong></td>
-              <td class="num">${fmtInt(u.qtdPerdidos)}</td>
-              <td class="num">${fmtDias(u.mediaDiasPerdidos)}</td>
-              <td class="num">${fmtInt(u.qtdAbertos)}</td>
-              <td class="num">${fmtDias(u.mediaDiasAbertos)}</td>
-            </tr>`).join('')
-        : '<tr><td colspan="7" class="contracts-empty">Sem dados de prazo de negociação por unidade.</td></tr>';
+      const allPzNegs = Array.isArray(pz.negocios) ? pz.negocios : [];
+      const elBuscaPz = document.getElementById('rmrPrazoBusca');
+      const elBtnsPz = document.getElementById('rmrPrazoStatusBtns');
 
-      const pzExecs = pz.porExecutivo || [];
-      document.getElementById('tbodyRmrPrazoExecutivos').innerHTML = pzExecs.length
-        ? pzExecs.map(e => `
-            <tr>
-              <td><strong>${esc(e.executivo)}</strong></td>
-              <td class="num">${fmtInt(e.qtdGanhos)}</td>
-              <td class="num"><strong>${fmtDias(e.mediaDiasGanhos)}</strong></td>
-              <td class="num">${fmtMoedaExata(e.valorGanhos)}</td>
-            </tr>`).join('')
-        : '<tr><td colspan="4" class="contracts-empty">Sem dados de prazo por executivo.</td></tr>';
+      const renderPrazoTabela = () => {
+        const activeBtn = elBtnsPz?.querySelector('.rmr-bl-view-btn.is-active');
+        const statusSel = activeBtn?.dataset?.pzStatus || 'ALL';
+        const q = String(elBuscaPz?.value || '').trim().toLowerCase();
 
-      const pzNegs = pz.negocios || [];
-      document.getElementById('tbodyRmrPrazoNegocios').innerHTML = pzNegs.length
-        ? pzNegs.map(n => `
-            <tr>
-              <td><strong>${esc(n.negocio)}</strong></td>
-              <td>${esc(n.cliente)}</td>
-              <td>${esc(n.unidade)}</td>
-              <td>${esc(n.executivo)}</td>
-              <td>${esc(fmtDataBr(n.dataCriacao))}</td>
-              <td>${esc(fmtDataBr(n.dataFechamento))}</td>
-              <td class="num"><span class="metric-pill is-info">${fmtInt(n.diasNegociacao)}d</span></td>
-              <td class="num"><strong>${fmtMoedaExata(n.valor)}</strong></td>
-            </tr>`).join('')
-        : '<tr><td colspan="8" class="contracts-empty">Sem negócios ganhos no período.</td></tr>';
+        const rows = allPzNegs.filter(n => {
+          if (statusSel !== 'ALL' && String(n.statusGrupo || '') !== statusSel) return false;
+          if (!q) return true;
+          const hay = `${n.contrato || ''} ${n.negocio || ''} ${n.pipeline || ''} ${n.fase || ''} ${n.vendedor || n.executivo || ''}`.toLowerCase();
+          return hay.includes(q);
+        });
+
+        const elSubPz = document.getElementById('rmrPrazoNegSub');
+        if (elSubPz) elSubPz.textContent = `Bitrix24 (C19/C4) · ${fmtInt(rows.length)} negócios exibidos`;
+
+        document.getElementById('tbodyRmrPrazoNegocios').innerHTML = rows.length
+          ? rows.map(n => `
+              <tr>
+                <td><strong>${esc(n.contrato || (n.id ? `#${n.id}` : '—'))}</strong></td>
+                <td>${esc(n.negocio || '—')}</td>
+                <td>${esc(n.pipeline || '—')}</td>
+                <td>${esc(n.fase || '—')}</td>
+                <td>${esc(n.vendedor || n.executivo || '—')}</td>
+                <td class="num"><strong>${fmtMoedaExata(n.valor)}</strong></td>
+              </tr>`).join('')
+          : '<tr><td colspan="6" class="contracts-empty">Nenhum negócio encontrado para os filtros selecionados.</td></tr>';
+      };
+
+      if (elBuscaPz && !elBuscaPz._bound) {
+        elBuscaPz._bound = true;
+        elBuscaPz.addEventListener('input', renderPrazoTabela);
+      }
+      if (elBtnsPz && !elBtnsPz._bound) {
+        elBtnsPz._bound = true;
+        elBtnsPz.querySelectorAll('.rmr-bl-view-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            elBtnsPz.querySelectorAll('.rmr-bl-view-btn').forEach(b => b.classList.remove('is-active'));
+            btn.classList.add('is-active');
+            renderPrazoTabela();
+          });
+        });
+      }
+
+      renderPrazoTabela();
     }
 
     // Aba Novos Clientes Convertidos (Somente Mês · Rosca por Quantidade + Tabela Detalhada)
