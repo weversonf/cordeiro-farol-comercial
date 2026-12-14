@@ -1,0 +1,514 @@
+  <div id="modalNovoUsuario" class="modal-overlay">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3><i class="ph ph-user-plus"></i> Novo Colaborador</h3>
+        <button type="button" id="btnFecharNovo" class="btn-close-modal" title="Fechar"><i class="ph ph-x"></i></button>
+      </div>
+      <form id="formNovoUsuario">
+        
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
+          <div class="form-field">
+            <label for="novoNome">Nome Completo *</label>
+            <input type="text" id="novoNome" required placeholder="Ex: Roberto Silva">
+          </div>
+
+          <div class="form-field">
+            <label for="novoEmail">E-mail Corporativo *</label>
+            <input type="email" id="novoEmail" required placeholder="roberto.silva@cordeiroguindastes.com.br">
+          </div>
+        </div>
+
+        <div class="form-field" style="margin-bottom: 18px;">
+          <label for="novoCargo">Cargo / Função *</label>
+          <input type="text" id="novoCargo" required placeholder="Ex: Supervisor Operacional">
+        </div>
+
+        <div class="modal-section-title">
+          <i class="ph ph-shield-check"></i>
+          <span>Matriz de Permissões no Farol</span>
+        </div>
+
+        <div class="app-permissions-stack">
+          <!-- Mapa -->
+          <div class="app-permission-card ativo" id="cardNovoMapa">
+            <div class="perm-card-top">
+              <div class="perm-card-brand">
+                <div class="perm-card-icon icon-mapa"><i class="ph ph-crane"></i></div>
+                <div>
+                  <div class="perm-card-title">Mapa de Ocupação</div>
+                  <div class="perm-card-sub">Logística, Frota & Alocação</div>
+                </div>
+              </div>
+              <label class="switch-control" title="Liberar Acesso">
+                <input type="checkbox" id="novoPermMapa" checked onchange="document.getElementById('cardNovoMapa').className = this.checked ? 'app-permission-card ativo' : 'app-permission-card inativo'">
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+            <div class="perm-card-bottom">
+              <label for="novoPerfilMapa">Nível de Permissão:</label>
+              <select id="novoPerfilMapa" class="select-role-custom">
+                <option value="Operação">Operação / CCO</option>
+                <option value="Comercial">Comercial</option>
+                <option value="Manutenção">Manutenção</option>
+                <option value="Admin">Administrador Master</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- NPS -->
+          <div class="app-permission-card inativo" id="cardNovoNps">
+            <div class="perm-card-top">
+              <div class="perm-card-brand">
+                <div class="perm-card-icon icon-nps"><i class="ph ph-star"></i></div>
+                <div>
+                  <div class="perm-card-title">Pesquisa NPS</div>
+                  <div class="perm-card-sub">Satisfação & Relacionamento</div>
+                </div>
+              </div>
+              <label class="switch-control" title="Liberar Acesso">
+                <input type="checkbox" id="novoPermNps" onchange="document.getElementById('cardNovoNps').className = this.checked ? 'app-permission-card ativo' : 'app-permission-card inativo'">
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+            <div class="perm-card-bottom">
+              <label for="novoPerfilNps">Nível de Permissão:</label>
+              <select id="novoPerfilNps" class="select-role-custom">
+                <option value="Comercial">Comercial NPS</option>
+                <option value="Visualizador">Visualizador de Relatórios</option>
+                <option value="Admin">Administrador NPS</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Funil -->
+          <div class="app-permission-card ativo" id="cardNovoFunil">
+            <div class="perm-card-top">
+              <div class="perm-card-brand">
+                <div class="perm-card-icon icon-funil"><i class="ph ph-chart-pie-slice"></i></div>
+                <div>
+                  <div class="perm-card-title">Funil de Vendas</div>
+                  <div class="perm-card-sub">Comercial, Pipeline & Metas</div>
+                </div>
+              </div>
+              <label class="switch-control" title="Liberar Acesso">
+                <input type="checkbox" id="novoPermFunil" checked onchange="document.getElementById('cardNovoFunil').className = this.checked ? 'app-permission-card ativo' : 'app-permission-card inativo'">
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+            <div class="perm-card-bottom">
+              <label for="novoPerfilFunil">Nível de Permissão:</label>
+              <select id="novoPerfilFunil" class="select-role-custom">
+                <option value="Comercial">Executivo Comercial</option>
+                <option value="Gestor">Gestor / Diretoria</option>
+                <option value="Admin">Administrador Geral</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Relatórios -->
+          <div class="app-permission-card inativo" id="cardNovoRelatorios">
+            <div class="perm-card-top">
+              <div class="perm-card-brand">
+                <div class="perm-card-icon icon-relatorios"><i class="ph ph-chart-bar"></i></div>
+                <div>
+                  <div class="perm-card-title">Relatórios</div>
+                  <div class="perm-card-sub">Contratos, Faturamento &amp; BI</div>
+                </div>
+              </div>
+              <label class="switch-control" title="Liberar Acesso">
+                <input type="checkbox" id="novoPermRelatorios" onchange="document.getElementById('cardNovoRelatorios').className = this.checked ? 'app-permission-card ativo' : 'app-permission-card inativo'">
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+            <div class="perm-card-bottom">
+              <label for="novoPerfilRelatorios">Nível de Permissão:</label>
+              <select id="novoPerfilRelatorios" class="select-role-custom" disabled>
+                <option value="Executivo">Executivo (Painel Executivos)</option>
+                <option value="Visualizador">Visualizador</option>
+                <option value="Editor">Editor (Contratos &amp; Backoffice)</option>
+                <option value="Gestor">Gestor / Diretoria</option>
+                <option value="Admin">Administrador Master</option>
+              </select>
+            </div>
+            <div class="perm-reports-checklist" id="novoRelatoriosChecklist" style="display: none;">
+              <div class="perm-reports-header">
+                <span>Relatórios Liberados:</span>
+                <button type="button" class="btn-toggle-all-reports" data-target="novo">Alternar todos</button>
+              </div>
+              <div class="perm-reports-grid">
+                <label class="perm-report-item">
+                  <input type="checkbox" name="novoRelatorioItem" value="contratos">
+                  <span>Gestão de Contratos</span>
+                </label>
+                <label class="perm-report-item">
+                  <input type="checkbox" name="novoRelatorioItem" value="rmr">
+                  <span>RMR Comercial</span>
+                </label>
+                <label class="perm-report-item">
+                  <input type="checkbox" name="novoRelatorioItem" value="inadimplencia">
+                  <span>Inadimplência</span>
+                </label>
+                <label class="perm-report-item">
+                  <input type="checkbox" name="novoRelatorioItem" value="faturamento">
+                  <span>Faturamento (SD2)</span>
+                </label>
+                <label class="perm-report-item">
+                  <input type="checkbox" name="novoRelatorioItem" value="backoffice">
+                  <span>Backoffice · Propostas &amp; AS</span>
+                </label>
+                <label class="perm-report-item">
+                  <input type="checkbox" name="novoRelatorioItem" value="executivos" checked>
+                  <span>Painel Executivos</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="btnCancelarNovo" class="btn-modal-cancel">Cancelar</button>
+          <button type="submit" id="btnSalvarNovoUsuario" class="btn-modal-submit">
+            <i class="ph ph-plus-circle"></i>
+            <span>Cadastrar Colaborador</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Editar Permissões (Totalmente Redesenhado) -->
+  <div id="modalEditarUsuario" class="modal-overlay">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3><i class="ph ph-sliders-horizontal"></i> Editar Acessos no Farol</h3>
+        <button type="button" id="btnFecharEditar" class="btn-close-modal" title="Fechar"><i class="ph ph-x"></i></button>
+      </div>
+      <form id="formEditarUsuario">
+        
+        <!-- Card Resumo do Usuário (Substitui inputs feios) -->
+        <div class="user-modal-summary">
+          <div class="summary-left">
+            <div class="summary-avatar">
+              <i class="ph ph-user"></i>
+            </div>
+            <div class="summary-details">
+              <div id="editNomeDisplay" class="summary-name">Colaborador</div>
+              <div id="editEmailDisplay" class="summary-email">
+                <i class="ph ph-envelope-simple"></i>
+                <span>email@cordeiroguindastes.com.br</span>
+              </div>
+            </div>
+          </div>
+          <div class="summary-cargo-box">
+            <label for="editCargo">Cargo / Função *</label>
+            <input type="text" id="editCargo" required placeholder="Ex: Executivo Comercial">
+          </div>
+        </div>
+
+        <!-- Campos ocultos para integridade -->
+        <input type="hidden" id="editNome">
+        <input type="hidden" id="editEmail">
+
+        <div class="modal-section-title">
+          <i class="ph ph-shield-check"></i>
+          <span>Permissões por Ferramenta</span>
+        </div>
+
+        <div class="app-permissions-stack">
+          
+          <!-- Card Mapa -->
+          <div class="app-permission-card" id="cardEditMapa">
+            <div class="perm-card-top">
+              <div class="perm-card-brand">
+                <div class="perm-card-icon icon-mapa"><i class="ph ph-crane"></i></div>
+                <div>
+                  <div class="perm-card-title">Mapa de Ocupação</div>
+                  <div class="perm-card-sub">Logística, Frota & Alocação</div>
+                </div>
+              </div>
+              <label class="switch-control" title="Ativar ou desativar acesso">
+                <input type="checkbox" id="editPermMapa">
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+            <div class="perm-card-bottom">
+              <label for="editPerfilMapa">Nível de Acesso:</label>
+              <select id="editPerfilMapa" class="select-role-custom">
+                <option value="Operação">Operação / CCO</option>
+                <option value="Comercial">Comercial</option>
+                <option value="Manutenção">Manutenção</option>
+                <option value="Admin">Administrador Master</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Card NPS -->
+          <div class="app-permission-card" id="cardEditNps">
+            <div class="perm-card-top">
+              <div class="perm-card-brand">
+                <div class="perm-card-icon icon-nps"><i class="ph ph-star"></i></div>
+                <div>
+                  <div class="perm-card-title">Pesquisa NPS</div>
+                  <div class="perm-card-sub">Satisfação & Relacionamento</div>
+                </div>
+              </div>
+              <label class="switch-control" title="Ativar ou desativar acesso">
+                <input type="checkbox" id="editPermNps">
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+            <div class="perm-card-bottom">
+              <label for="editPerfilNps">Nível de Acesso:</label>
+              <select id="editPerfilNps" class="select-role-custom">
+                <option value="Comercial">Comercial NPS</option>
+                <option value="Visualizador">Visualizador de Relatórios</option>
+                <option value="Admin">Administrador NPS</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Card Funil -->
+          <div class="app-permission-card" id="cardEditFunil">
+            <div class="perm-card-top">
+              <div class="perm-card-brand">
+                <div class="perm-card-icon icon-funil"><i class="ph ph-chart-pie-slice"></i></div>
+                <div>
+                  <div class="perm-card-title">Funil de Vendas</div>
+                  <div class="perm-card-sub">Comercial, Pipeline & Metas</div>
+                </div>
+              </div>
+              <label class="switch-control" title="Ativar ou desativar acesso">
+                <input type="checkbox" id="editPermFunil">
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+            <div class="perm-card-bottom">
+              <label for="editPerfilFunil">Nível de Acesso:</label>
+              <select id="editPerfilFunil" class="select-role-custom">
+                <option value="Comercial">Executivo Comercial</option>
+                <option value="Gestor">Gestor / Diretoria</option>
+                <option value="Admin">Administrador Geral</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Card Relatórios -->
+          <div class="app-permission-card" id="cardEditRelatorios">
+            <div class="perm-card-top">
+              <div class="perm-card-brand">
+                <div class="perm-card-icon icon-relatorios"><i class="ph ph-chart-bar"></i></div>
+                <div>
+                  <div class="perm-card-title">Relatórios</div>
+                  <div class="perm-card-sub">Contratos, Faturamento &amp; BI</div>
+                </div>
+              </div>
+              <label class="switch-control" title="Ativar ou desativar acesso">
+                <input type="checkbox" id="editPermRelatorios">
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+            <div class="perm-card-bottom">
+              <label for="editPerfilRelatorios">Nível de Acesso:</label>
+              <select id="editPerfilRelatorios" class="select-role-custom">
+                <option value="Executivo">Executivo (Painel Executivos)</option>
+                <option value="Visualizador">Visualizador</option>
+                <option value="Editor">Editor (Contratos &amp; Backoffice)</option>
+                <option value="Gestor">Gestor / Diretoria</option>
+                <option value="Admin">Administrador Master</option>
+              </select>
+            </div>
+            <div class="perm-reports-checklist" id="editRelatoriosChecklist" style="display: none;">
+              <div class="perm-reports-header">
+                <span>Relatórios Liberados:</span>
+                <button type="button" class="btn-toggle-all-reports" data-target="edit">Alternar todos</button>
+              </div>
+              <div class="perm-reports-grid">
+                <label class="perm-report-item">
+                  <input type="checkbox" name="editRelatorioItem" value="contratos">
+                  <span>Gestão de Contratos</span>
+                </label>
+                <label class="perm-report-item">
+                  <input type="checkbox" name="editRelatorioItem" value="rmr">
+                  <span>RMR Comercial</span>
+                </label>
+                <label class="perm-report-item">
+                  <input type="checkbox" name="editRelatorioItem" value="inadimplencia">
+                  <span>Inadimplência</span>
+                </label>
+                <label class="perm-report-item">
+                  <input type="checkbox" name="editRelatorioItem" value="faturamento">
+                  <span>Faturamento (SD2)</span>
+                </label>
+                <label class="perm-report-item">
+                  <input type="checkbox" name="editRelatorioItem" value="backoffice">
+                  <span>Backoffice · Propostas &amp; AS</span>
+                </label>
+                <label class="perm-report-item">
+                  <input type="checkbox" name="editRelatorioItem" value="executivos">
+                  <span>Painel Executivos</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="btnCancelarEditar" class="btn-modal-cancel">Cancelar</button>
+          <button type="submit" id="btnSalvarEdicaoUsuario" class="btn-modal-submit">
+            <i class="ph ph-check-bold"></i>
+            <span>Salvar Alterações</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Confirmar Exclusão -->
+  <div id="modalConfirmExclusao" class="modal-overlay">
+    <div class="modal-content" style="max-width: 440px;">
+      <div class="modal-header">
+        <h3 style="color: #fca5a5;"><i class="ph ph-warning-circle" style="color: var(--accent-red);"></i> Confirmar Exclusão</h3>
+        <button type="button" id="btnFecharConfirmExclusao" class="btn-close-modal"><i class="ph ph-x"></i></button>
+      </div>
+      <div style="padding: 10px 0 16px;">
+        <p style="font-size: 14px; color: #fff; line-height: 1.5;">
+          Tem certeza que deseja excluir permanentemente o colaborador <strong id="nomeExcluirDisplay" style="color: var(--accent-gold);"></strong>?
+        </p>
+        <p style="font-size: 12px; color: var(--text-dimmed); margin-top: 8px; line-height: 1.5;">
+          Esta ação revogará todos os acessos ao Mapa de Ocupação, Pesquisa NPS e Funil de Vendas de forma definitiva.
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btnCancelarExclusao" class="btn-modal-cancel">Cancelar</button>
+        <button type="button" id="btnConfirmarExclusaoAcao" class="btn-modal-submit" style="background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); box-shadow: 0 4px 14px rgba(239, 68, 68, 0.4);">
+          <i class="ph ph-trash"></i>
+          <span>Excluir Permanentemente</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Criar / Editar Contrato -->
+  <div id="modalEditarContrato" class="modal-overlay">
+    <div class="modal-content" style="max-width: 680px;">
+      <div class="modal-header">
+        <h3 id="modalContratoTitulo"><i class="ph ph-files"></i> Editar Contrato</h3>
+        <button type="button" id="btnFecharEditarContrato" class="btn-close-modal" title="Fechar"><i class="ph ph-x"></i></button>
+      </div>
+      <form id="formEditarContrato">
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+          <div class="form-field">
+            <label for="ctrNumero">Nº Contrato *</label>
+            <input type="text" id="ctrNumero" required placeholder="Ex: 2025.67779">
+          </div>
+          <div class="form-field">
+            <label for="ctrDealId">Card Bitrix (Deal ID)</label>
+            <input type="text" id="ctrDealId" inputmode="numeric" placeholder="Ex: 67779">
+          </div>
+          <div class="form-field">
+            <label for="ctrCnpj">CNPJ Cliente</label>
+            <input type="text" id="ctrCnpj" placeholder="Somente números ou formatado">
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1.4fr 1fr; gap: 12px; margin-bottom: 12px;">
+          <div class="form-field">
+            <label for="ctrCliente">Cliente *</label>
+            <input type="text" id="ctrCliente" required placeholder="Razão social do cliente">
+          </div>
+          <div class="form-field">
+            <label for="ctrUnidade">Unidade</label>
+            <select id="ctrUnidade" class="select-role-custom" style="width: 100%; height: 40px;">
+              <option value="Centro Logístico">Centro Logístico</option>
+              <option value="Pecém">Pecém</option>
+              <option value="Wind">Wind</option>
+              <option value="Norte">Norte</option>
+              <option value="Engenharia">Engenharia</option>
+              <option value="Transportes">Transportes</option>
+              <option value="Não informado">Não informado</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-field" style="margin-bottom: 12px;">
+          <label for="ctrTitulo">Objeto / Equipamentos *</label>
+          <input type="text" id="ctrTitulo" required placeholder="Ex: Empilhadeira 25T / Locação de área">
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+          <div class="form-field">
+            <label for="ctrConsultor">Executivo</label>
+            <input type="text" id="ctrConsultor" placeholder="Ex: Cristiano Assis">
+          </div>
+          <div class="form-field">
+            <label for="ctrTipo">Tipo de Contrato</label>
+            <input type="text" id="ctrTipo" placeholder="Ex: Dedicado / Contrato Mensal">
+          </div>
+          <div class="form-field">
+            <label for="ctrEtapa">Etapa / Status</label>
+            <select id="ctrEtapa" class="select-role-custom" style="width: 100%; height: 40px;">
+              <option value="Em andamento">Em andamento</option>
+              <option value="Em renovação">Em renovação</option>
+              <option value="Em assinatura">Em assinatura</option>
+              <option value="Encerrado">Encerrado</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+          <div class="form-field">
+            <label for="ctrInicio">Data Início</label>
+            <input type="date" id="ctrInicio">
+          </div>
+          <div class="form-field">
+            <label for="ctrFim">Data Fim</label>
+            <input type="date" id="ctrFim">
+          </div>
+          <div class="form-field">
+            <label for="ctrAssinado">Assinado?</label>
+            <select id="ctrAssinado" class="select-role-custom" style="width: 100%; height: 40px;">
+              <option value="">Não informado</option>
+              <option value="Sim">Sim</option>
+              <option value="Não">Não</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="ctrValor">Valor (R$)</label>
+            <input type="number" step="0.01" min="0" id="ctrValor" placeholder="0.00">
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+          <div class="form-field">
+            <label for="ctrIndiceReajuste">Índice de Reajuste</label>
+            <input type="text" id="ctrIndiceReajuste" placeholder="Ex: IPCA / IGP-M/FGV / Não prevê">
+          </div>
+          <div class="form-field">
+            <label for="ctrDataReajuste">Próx. Reajuste</label>
+            <input type="text" id="ctrDataReajuste" placeholder="Ex: Ago/2027 ou 15/08/2027">
+          </div>
+        </div>
+
+        <div class="form-field" style="margin-bottom: 14px;">
+          <label for="ctrObservacao">Observação</label>
+          <textarea id="ctrObservacao" rows="3" style="width:100%; border-radius:8px; padding:10px; background:rgba(9,24,41,0.75); border:1px solid rgba(255,255,255,0.18); color:#fff; font:inherit; font-size:13px;" placeholder="Notas de renovação, aditivo ou pendência..."></textarea>
+        </div>
+
+        <div class="modal-footer" style="justify-content: space-between;">
+          <button type="button" id="btnArquivarContrato" class="btn-modal-cancel" style="color:#fca5a5; border-color:rgba(239,68,68,0.4); display:none;">
+            <i class="ph ph-archive"></i> Arquivar contrato
+          </button>
+          <div style="display:flex; gap:10px; margin-left:auto;">
+            <button type="button" id="btnCancelarEditarContrato" class="btn-modal-cancel">Cancelar</button>
+            <button type="submit" id="btnSalvarContrato" class="btn-modal-submit">
+              <i class="ph ph-floppy-disk"></i>
+              <span>Salvar Contrato</span>
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Container de Toasts -->

@@ -359,9 +359,12 @@ function sincronizarSessaoNuvemSilenciosa() {
   }
 }
 
-// Inicialização sem flash (restaura sessão do cache antes de consultar a nuvem)
-document.addEventListener('DOMContentLoaded', () => {
+// Inicialização sem flash (carrega parciais e restaura sessão do cache antes de consultar a nuvem)
+document.addEventListener('DOMContentLoaded', async () => {
   try {
+    if (window.FarolPartials?.loadAll) {
+      await window.FarolPartials.loadAll();
+    }
     setupEventListeners();
     setupModalSwitches();
     checkPasswordRecovery();

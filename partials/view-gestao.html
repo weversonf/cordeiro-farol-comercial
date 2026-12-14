@@ -1,0 +1,48 @@
+      <section id="viewGestao" class="tab-view">
+        <div class="section-header">
+          <div>
+            <h1 class="section-title">Gestão de Perfis & Permissões (IAM)</h1>
+            <p class="section-desc">Controle de acessos, permissões e bloqueios instantâneos em todas as ferramentas do Farol Comercial.</p>
+          </div>
+        </div>
+
+        <!-- Barra de Controle e Busca -->
+        <div class="iam-controls-bar">
+          <div class="search-filter-box">
+            <div class="search-input-wrapper">
+              <i class="ph ph-magnifying-glass"></i>
+              <input type="text" id="buscaUsuarios" placeholder="Buscar por nome, e-mail ou cargo...">
+            </div>
+          </div>
+
+          <button type="button" id="btnNovoColaborador" class="btn-novo-usuario">
+            <i class="ph ph-user-plus"></i>
+            <span>Novo Colaborador</span>
+          </button>
+        </div>
+
+        <!-- Tabela de Usuários e Permissões -->
+        <div class="tabela-card">
+          <table class="tabela-perfis">
+            <thead>
+              <tr>
+                <th>Colaborador</th>
+                <th>Cargo / Área</th>
+                <th>Status</th>
+                <th>Mapa Ocupação</th>
+                <th>Pesquisa NPS</th>
+                <th>Funil Vendas</th>
+                <th>Relatórios</th>
+                <th style="text-align: right;">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyUsuarios">
+              <!-- Injetado via JS -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ==================================================================
+           VISÃO 3: CENTRAL DE RELATÓRIOS (EXCLUSIVO WEVERSON)
+           ================================================================== -->
