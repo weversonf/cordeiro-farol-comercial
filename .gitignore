@@ -7,7 +7,6 @@ dist/
 Thumbs.db
 ~$*
 *.tmp
+_tmp*
+scripts/_*.mjs
 .vercel
-
-.vercel
-.env*

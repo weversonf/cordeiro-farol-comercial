@@ -13,7 +13,14 @@ const ALLOWED_MASTER_EMAILS = new Set([
   'marcio.funghi@grupocordeiro.srv.br'
 ]);
 
-const RELATORIOS_CATALOGO_IDS = ['contratos', 'rmr', 'inadimplencia', 'faturamento', 'backoffice', 'executivos'];
+const RELATORIOS_CATALOGO_IDS = ['contratos', 'contratos-tipos', 'rmr', 'inadimplencia', 'faturamento', 'backoffice', 'executivos'];
+
+export function userCanWrite(user) {
+  if (!user) return false;
+  if (user.farolIsMaster) return true;
+  const perfil = String(user.farolPerfilRelatorios || '').trim().toLowerCase();
+  return perfil === 'editor' || perfil === 'admin';
+}
 
 export function parsePerfilRelatorios(raw) {
   const txt = String(raw || '').trim();
@@ -73,7 +80,7 @@ async function hasDelegatedReportsPermission(email, bearerToken) {
   return { checked: false, allowed: false, ativo: false, perfil: '', itens: [] };
 }
 
-export async function requireAdminMaster(req, res, { allowExecutivo = false, reportKey = null } = {}) {
+export async function requireAdminMaster(req, res, { allowExecutivo = false, reportKey = null, requireMaster = false, requireEditor = false } = {}) {
   res.setHeader('Cache-Control', 'no-store');
 
   const authHeader = String(req.headers?.authorization || '');
@@ -113,6 +120,14 @@ export async function requireAdminMaster(req, res, { allowExecutivo = false, rep
       return user;
     }
 
+    if (requireMaster) {
+      res.status(403).json({
+        ok: false,
+        error: 'Acesso exclusivo do Administrador Master.'
+      });
+      return null;
+    }
+
     const delegated = await hasDelegatedReportsPermission(email, token);
     if (!delegated.allowed) {
       res.status(403).json({
@@ -126,7 +141,11 @@ export async function requireAdminMaster(req, res, { allowExecutivo = false, rep
       return null;
     }
 
-    if (reportKey && !delegated.itens.includes(reportKey)) {
+    const hasReportAccess = !reportKey
+      || delegated.itens.includes(reportKey)
+      || (reportKey === 'contratos-tipos' && delegated.itens.includes('contratos'));
+
+    if (!hasReportAccess) {
       res.status(403).json({
         ok: false,
         error: 'Seu usuário não possui permissão para acessar este relatório específico.'
@@ -144,6 +163,13 @@ export async function requireAdminMaster(req, res, { allowExecutivo = false, rep
 
     user.farolIsMaster = false;
     user.farolPerfilRelatorios = delegated.perfil || 'Visualizador';
+    if (requireEditor && !userCanWrite(user)) {
+      res.status(403).json({
+        ok: false,
+        error: 'Seu perfil é somente leitura (Visualizador). Ação permitida apenas para Editor ou Admin.'
+      });
+      return null;
+    }
     return user;
   } catch (error) {
     console.error('Falha ao validar sessão no Supabase Auth:', error);

@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { getPool, toNumber } from './_db.js';
-import { requireAdminMaster } from './_auth.js';
+import { requireAdminMaster, userCanWrite } from './_auth.js';
 import { checkTableReadable, normalizeDealUnitSql, safeNumericDealSql } from './_dw.js';
 import { REGRAS_PADRAO } from './_inad_rules.js';
 import { queryInadimplencia } from './_inad_query.js';
@@ -231,6 +231,12 @@ export default async function handler(req, res) {
   if (!user) return;
 
   if (req.method === 'POST') {
+    if (!userCanWrite(user)) {
+      return res.status(403).json({
+        ok: false,
+        error: 'Seu perfil é somente leitura (Visualizador). Edição permitida apenas para Editor ou Admin.'
+      });
+    }
     try {
       let body = req.body;
       if (typeof body === 'string') {

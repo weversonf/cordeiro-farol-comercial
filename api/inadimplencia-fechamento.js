@@ -1,5 +1,5 @@
 import { getPool, toNumber } from './_db.js';
-import { requireAdminMaster } from './_auth.js';
+import { requireAdminMaster, userCanWrite } from './_auth.js';
 import { INAD_RULES_VERSION, parseRegras, REGRAS_PADRAO } from './_inad_rules.js';
 import { queryInadimplencia } from './_inad_query.js';
 
@@ -245,6 +245,12 @@ export default async function handler(req, res) {
   if (!modoCron) {
     const user = await requireAdminMaster(req, res, { reportKey: 'inadimplencia' });
     if (!user) return;
+    if (!userCanWrite(user)) {
+      return res.status(403).json({
+        ok: false,
+        error: 'Seu perfil é somente leitura (Visualizador). Fechamento permitido apenas para Editor ou Admin.'
+      });
+    }
     usuario = String(user.email || 'desconhecido');
   }
 

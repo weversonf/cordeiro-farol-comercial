@@ -37,7 +37,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ ok: false, error: 'Método não permitido.' });
   }
 
-  const user = await requireAdminMaster(req, res);
+  const user = await requireAdminMaster(req, res, { requireMaster: true });
   if (!user) return;
 
   const nowBr = new Date(Date.now() - 3 * 60 * 60 * 1000);
