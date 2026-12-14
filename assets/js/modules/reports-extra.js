@@ -743,7 +743,7 @@
             <td class="num">${badgePct(u.atingimentoMesPct)}</td>
             <td class="num">${fmtMoedaExata(u.metaYtd)}</td>
             <td class="num"><strong>${fmtMoedaExata(u.realizadoYtd)}</strong></td>
-            <td class="num">${fmtMoedaExata(u.backlogMes)}</td>
+            <td class="num">${fmtMoedaExata(u.backlogMesSeguinte)}</td>
             <td class="num" title="Realizado: ${esc(fmtMoedaExata(u.realizadoMes))} + Backlog: ${esc(fmtMoedaExata(u.backlogMes))}">
               <strong>${fmtMoedaExata(blProjEntregue)}</strong>
             </td>
@@ -857,7 +857,7 @@
             <td class="num">${badgePct(atingMesTot)}</td>
             <td class="num"><strong>${fmtMoedaExata(tot.metaYtd)}</strong></td>
             <td class="num"><strong>${fmtMoedaExata(tot.realizadoYtd)}</strong></td>
-            <td class="num"><strong>${fmtMoedaExata(tot.backlogMes)}</strong></td>
+            <td class="num"><strong>${fmtMoedaExata(tot.backlogMesSeguinte)}</strong></td>
             <td class="num"><strong>${fmtMoedaExata(tot.blProjEntregue)}</strong></td>
           </tr>`;
       } else {
