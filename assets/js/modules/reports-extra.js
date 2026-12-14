@@ -728,6 +728,12 @@
         </table>`;
     };
 
+    const nextMName = MESES_PT[(d.parametros?.month || 1) % 12] || 'Seguinte';
+    const elThBacklogSubseq = document.getElementById('thRmrBacklogSubseq');
+    if (elThBacklogSubseq) elThBacklogSubseq.textContent = `Backlog de ${nextMName}`;
+    const elDesempTag = document.getElementById('rmrDesempenhoTag');
+    if (elDesempTag) elDesempTag.textContent = `Mês Ref · YTD · Backlog de ${nextMName} · Backlog Proj. + Realizado`;
+
     document.getElementById('tbodyRmrMetasUnidades').innerHTML = unidades.length
       ? unidades.map((u, uIdx) => {
           const clis = u.clientes || [];
