@@ -736,7 +736,7 @@
     const elThBacklogSubseq = document.getElementById('thRmrBacklogSubseq');
     if (elThBacklogSubseq) elThBacklogSubseq.textContent = `Backlog de ${nextMName}`;
     const elDesempTag = document.getElementById('rmrDesempenhoTag');
-    if (elDesempTag) elDesempTag.textContent = `Mês Ref · YTD · Backlog de ${nextMName} · Backlog Proj. + Realizado`;
+    if (elDesempTag) elDesempTag.textContent = `Mês Ref · YTD · Backlog de ${nextMName} · Realizado + Backlog`;
 
     document.getElementById('tbodyRmrMetasUnidades').innerHTML = unidades.length
       ? unidades.map((u, uIdx) => {
@@ -2927,7 +2927,7 @@
     };
 
     const unidAoa = [
-      ['Unidade', 'Meta Mes (R$)', 'Realizado Mes (R$)', 'Atingimento Mes %', 'Meta YTD (R$)', 'Realizado YTD (R$)', 'Backlog Mes (R$)', 'Backlog Proj. + Realizado (R$)', 'Meta Anual (R$)', 'Backlog Mes Seguinte (R$)', 'Tipo'],
+      ['Unidade', 'Meta Mes (R$)', 'Realizado Mes (R$)', 'Atingimento Mes %', 'Meta YTD (R$)', 'Realizado YTD (R$)', 'Backlog Mes (R$)', 'Realizado + Backlog (R$)', 'Meta Anual (R$)', 'Backlog Mes Seguinte (R$)', 'Tipo'],
       ...(rmrPayload.metasVsRealizado?.unidades || []).map(u => [
         u.unidade || '',
         numVal(u.metaMes),
