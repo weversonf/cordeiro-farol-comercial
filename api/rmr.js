@@ -1379,6 +1379,30 @@ export default async function handler(req, res) {
       bitrixTempMap = tempRes || {};
     }
 
+    const UNIDADES_COMERCIAIS_OFICIAIS = new Set([
+      'Wind',
+      'Norte',
+      'Pecém',
+      'Complexo',
+      'Engenharia',
+      'Transportes'
+    ]);
+
+    const EXECUTIVOS_COMERCIAIS_OFICIAIS = [
+      'CRISTIANO',
+      'BRUNO',
+      'FERNANDO',
+      'CORDEIRO',
+      'CRISTIANE',
+      'MARCIO',
+      'FABRICIO'
+    ];
+
+    function isExecutivoComercialOficial(nome) {
+      const norm = String(nome || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+      return EXECUTIVOS_COMERCIAIS_OFICIAIS.some(ex => norm.includes(ex));
+    }
+
     // --- Montagem 1: Metas de Unidades & Série Mensal Consolidada ---
     const unidPlanilhaMesMap = {};
     const unidPlanilhaAnualMap = {};
@@ -1497,29 +1521,6 @@ export default async function handler(req, res) {
     const ytdPrincipal = ytdSlices.reduce((s, r) => s + r.valorPrincipal, 0);
     const ytdMeta = ytdSlices.reduce((s, r) => s + r.metaUnidades, 0);
     const ytdAnoAnterior = ytdSlices.reduce((s, r) => s + r.anoAnterior, 0);
-const UNIDADES_COMERCIAIS_OFICIAIS = new Set([
-  'Wind',
-  'Norte',
-  'Pecém',
-  'Complexo',
-  'Engenharia',
-  'Transportes'
-]);
-
-const EXECUTIVOS_COMERCIAIS_OFICIAIS = [
-  'CRISTIANO',
-  'BRUNO',
-  'FERNANDO',
-  'CORDEIRO',
-  'CRISTIANE',
-  'MARCIO',
-  'FABRICIO'
-];
-
-function isExecutivoComercialOficial(nome) {
-  const norm = String(nome || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
-  return EXECUTIVOS_COMERCIAIS_OFICIAIS.some(ex => norm.includes(ex));
-}
 
     const metaAnualTotal = Array.from(UNIDADES_COMERCIAIS_OFICIAIS)
       .reduce((s, u) => s + (metaUnidadeAnualMap[u] || 0), 0);
