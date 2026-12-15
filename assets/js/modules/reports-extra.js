@@ -2786,8 +2786,21 @@
           return true;
         });
 
+        const infQtd = Number(mcRes.informakonQtd || 0);
+        const infVal = Number(mcRes.informakonValor || 0);
+        const elInfAlert = document.getElementById('rmrMargemInformakonAlert');
+        if (elInfAlert) {
+          if (infQtd > 0) {
+            elInfAlert.style.display = 'flex';
+            elInfAlert.innerHTML = `<i class="ph ph-warning-circle" style="font-size:16px;flex-shrink:0;"></i><span><strong>Informakon (Engenharia):</strong> ${fmtInt(infQtd)} contratos (${fmtMoedaExata(infVal)}) foram importados da planilha oficial (Aba ENG) para fechar 100% do faturamento do mês e estão sinalizados com a tag <strong>Informakon</strong> na tabela abaixo.</span>`;
+          } else {
+            elInfAlert.style.display = 'none';
+            elInfAlert.innerHTML = '';
+          }
+        }
+
         const elTag = document.getElementById('rmrMargemTag');
-        if (elTag) elTag.textContent = `Protheus SD2 (D2_YMARGCT) · ${fmtInt(filtrados.length)} contratos exibidos`;
+        if (elTag) elTag.textContent = `${infQtd > 0 ? 'Protheus SD2 (D2_YMARGCT) + Informakon' : 'Protheus SD2 (D2_YMARGCT)'} · ${fmtInt(filtrados.length)} contratos exibidos`;
 
         const elTbody = document.getElementById('tbodyRmrMargem');
         if (elTbody) {
@@ -2798,9 +2811,12 @@
                   : (c.margem === 'B'
                     ? 'background:#fef3c7;color:#92400e;border:1px solid #fcd34d;'
                     : 'background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;');
+                const infBadge = c.isInformakon
+                  ? '<span style="margin-left:6px;padding:2px 7px;border-radius:999px;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;font-size:10.5px;font-weight:700;" title="Faturamento importado da planilha oficial (Informakon / Engenharia)">Informakon</span>'
+                  : '';
                 return `
                   <tr>
-                    <td><strong>${esc(c.numeroContrato)}</strong></td>
+                    <td><strong>${esc(c.numeroContrato)}</strong>${infBadge}</td>
                     <td>${esc(c.cliente)}</td>
                     <td>${esc(c.unidade)}</td>
                     <td>${esc(c.executivo)}</td>

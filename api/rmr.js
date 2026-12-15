@@ -2581,8 +2581,41 @@ function isExecutivoComercialOficial(nome) {
         unidade: r.unidade || 'Outras / Controladoria',
         executivo: r.executivo || 'Sem executivo',
         margem: r.margem,
-        valorContrato: toNumber(r.valor_contrato)
+        valorContrato: toNumber(r.valor_contrato),
+        isInformakon: false
       }));
+      let informakonQtd = 0;
+      let informakonValor = 0;
+      if (!incluirExpurgos) {
+        const infMap = new Map();
+        for (const it of (baseOficial.faturamentoInformakon || [])) {
+          if (it.competencia !== mesRefIso) continue;
+          const ctr = String(it.contrato || 'INFORMAKON').trim();
+          const cli = String(it.cliente || 'Cliente não identificado').trim();
+          const unid = String(it.unidade || 'Engenharia').trim();
+          const key = `${ctr}|${cli}|${unid}`;
+          if (!infMap.has(key)) {
+            infMap.set(key, {
+              numeroContrato: ctr,
+              cliente: cli,
+              unidade: unid,
+              executivo: String(it.executivo || 'Engenharia (Informakon)').trim(),
+              margem: String(it.margem || 'A').trim(),
+              valorContrato: 0,
+              isInformakon: true
+            });
+          }
+          infMap.get(key).valorContrato += toNumber(it.valor);
+        }
+        for (const infRow of infMap.values()) {
+          if (infRow.valorContrato > 0) {
+            contratosMargem.push(infRow);
+            informakonQtd += 1;
+            informakonValor += infRow.valorContrato;
+          }
+        }
+      }
+      contratosMargem.sort((a, b) => b.valorContrato - a.valorContrato);
       const listA = contratosMargem.filter(c => c.margem === 'A');
       const listB = contratosMargem.filter(c => c.margem === 'B');
       const listC = contratosMargem.filter(c => c.margem === 'C');
@@ -2600,7 +2633,9 @@ function isExecutivoComercialOficial(nome) {
           valorB,
           contratosC: listC.length,
           valorC,
-          valorTotal: valorA + valorB + valorC
+          valorTotal: valorA + valorB + valorC,
+          informakonQtd,
+          informakonValor
         },
         contratos: contratosMargem
       };
