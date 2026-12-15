@@ -2800,8 +2800,6 @@ function isExecutivoComercialOficial(nome) {
       const rowsNovos = (rmrAgg.clientes_ano_novos || [])
         .map(r => {
           const codCli = String(r.cod_cliente || '').trim();
-          const nomeCliUpper = String(r.cliente || '').toUpperCase();
-          if (codCli === '003243' || nomeCliUpper.includes('QUALIENG')) return null;
           const prim = String(r.primeira_emissao_ano || '').slice(0, 10);
           const ultimaAnt = priorMap.get(codCli) || null;
           const cutoff12m = subtract12MonthsIso(prim);
