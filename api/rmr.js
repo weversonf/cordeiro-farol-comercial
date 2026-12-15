@@ -52,7 +52,7 @@ function sortByUnitOrder(list, key = 'unidade') {
 let cacheBitrixTempC4 = { ts: 0, map: {} };
 async function getBitrixTemperaturasC4() {
   const agora = Date.now();
-  if (agora - cacheBitrixTempC4.ts < 5 * 60 * 1000 && Object.keys(cacheBitrixTempC4.map).length > 0) {
+  if (agora - cacheBitrixTempC4.ts < 60 * 1000 && Object.keys(cacheBitrixTempC4.map).length > 0) {
     return cacheBitrixTempC4.map;
   }
   const webhook = process.env.BITRIX_WEBHOOK_URL || 'https://grupocordeiro.bitrix24.com.br/rest/15605/83aqgne7c875cvkz';
@@ -70,6 +70,7 @@ async function getBitrixTemperaturasC4() {
         if (raw === '14580' || raw.toLowerCase().includes('quente')) map[String(d.ID)] = 'quente';
         else if (raw === '14582' || raw.toLowerCase().includes('morno')) map[String(d.ID)] = 'morno';
         else if (raw === '14584' || raw.toLowerCase().includes('frio')) map[String(d.ID)] = 'frio';
+        else map[String(d.ID)] = 'sem_temperatura';
       }
       if (!data.next) break;
       start = data.next;
@@ -2075,7 +2076,9 @@ function isExecutivoComercialOficial(nome) {
     };
     const negociosAbertosLista = [];
 
+    const hasLiveBitrixC19 = Object.keys(bitrixTempMap).length > 0;
     for (const deal of pipelineRows) {
+      if (hasLiveBitrixC19 && !Object.prototype.hasOwnProperty.call(bitrixTempMap, String(deal.id))) continue;
       const val = toNumber(deal.valor);
       if (val <= 0) continue;
       const { peso, grupo, etapaLabel } = getStageWeight(deal.stage_id, deal.category_id);
@@ -2488,6 +2491,7 @@ function isExecutivoComercialOficial(nome) {
       eq.emContratosValor += toNumber(it.valor_ytd);
     }
     for (const deal of pipelineRows) {
+      if (hasLiveBitrixC19 && !Object.prototype.hasOwnProperty.call(bitrixTempMap, String(deal.id))) continue;
       const val = toNumber(deal.valor);
       if (val <= 0) continue;
       const k = normExecKey(deal.executivo);
