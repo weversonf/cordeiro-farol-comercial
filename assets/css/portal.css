@@ -2905,22 +2905,29 @@ body {
   border-left: 1px solid #cbd5e1;
   padding-left: 14px;
 }
-.contracts-table th.rmr-col-bl-highlight {
+.contracts-table th.rmr-col-bl-highlight,
+.contracts-table.rmr-table-11cols th.rmr-col-real-mes {
   background: #fef3c7;
   color: #92400e;
   border-bottom: 2px solid #f59e0b;
 }
-.contracts-table td.rmr-col-bl-highlight {
+.contracts-table td.rmr-col-bl-highlight,
+.contracts-table.rmr-table-11cols td.rmr-col-real-mes {
   background: #fffbeb;
   color: #78350f;
 }
-.contracts-table tfoot td.rmr-col-bl-highlight {
+.contracts-table tfoot td.rmr-col-bl-highlight,
+.contracts-table.rmr-table-11cols tfoot td.rmr-col-real-mes {
   background: #fef3c7;
   color: #78350f;
 }
 .contracts-table th.rmr-col-bl-first,
 .contracts-table td.rmr-col-bl-first {
   border-left: 2px solid #f59e0b;
+}
+.contracts-table.rmr-table-11cols th.rmr-col-real-mes,
+.contracts-table.rmr-table-11cols td.rmr-col-real-mes {
+  border-right: 2px solid #f59e0b;
 }
 .contracts-table.rmr-table-11cols th {
   padding: 9px 7px;
