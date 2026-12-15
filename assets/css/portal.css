@@ -2845,20 +2845,27 @@ body {
   font-weight: 700;
 }
 
+.report-panel:has(.rmr-funnel-wrap) {
+  display: flex;
+  flex-direction: column;
+}
 .rmr-funnel-wrap {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: 10px 4px;
+  justify-content: space-evenly;
+  flex: 1;
+  gap: 14px;
+  padding: 16px 4px 12px;
 }
 .rmr-funnel-stage {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 11px 18px;
-  border-radius: 10px;
+  padding: 18px 22px;
+  min-height: 76px;
+  border-radius: 12px;
   color: #fff;
   box-shadow: 0 4px 12px rgba(15, 41, 66, 0.12);
   transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
