@@ -757,10 +757,11 @@
             <td class="num" title="Realizado YTD: ${esc(fmtMoedaExata(u.realizadoYtd))} + Backlog de ${esc(nextMName)}: ${esc(fmtMoedaExata(u.backlogMesSeguinte))}">
               <strong>${fmtMoedaExata(blProjEntregue)}</strong>
             </td>
+            <td class="num" title="Realizado YTD / Meta YTD">${badgePct(u.atingimentoYtdPct)}</td>
           </tr>
           ${clis.length ? `
           <tr id="rmr-unid-clis-${uIdx}" style="display:none;background:#f8fafc;">
-            <td colspan="8" style="padding:10px 14px 10px 28px;">
+            <td colspan="9" style="padding:10px 14px 10px 28px;">
               <div style="font-size:11.5px;font-weight:700;color:#475569;margin-bottom:6px;">Clientes de ${esc(u.unidade)} (${fmtInt(clis.length)}):</div>
               <table class="contracts-table" style="background:#fff;border:1px solid #cbd5e1;">
                 <thead>
@@ -859,6 +860,7 @@
           return acc;
         }, { realizadoMes: 0, metaMes: 0, realizadoYtd: 0, metaYtd: 0, backlogMes: 0, blProjEntregue: 0, metaAnual: 0, backlogMesSeguinte: 0 });
         const atingMesTot = tot.metaMes > 0 ? (tot.realizadoMes / tot.metaMes) * 100 : null;
+        const atingYtdTot = tot.metaYtd > 0 ? (tot.realizadoYtd / tot.metaYtd) * 100 : null;
         tfootUnidades.innerHTML = `
           <tr class="table-total-row">
             <td><strong>Total</strong></td>
@@ -869,6 +871,7 @@
             <td class="num"><strong>${fmtMoedaExata(tot.realizadoYtd)}</strong></td>
             <td class="num"><strong>${fmtMoedaExata(tot.backlogMesSeguinte)}</strong></td>
             <td class="num"><strong>${fmtMoedaExata(tot.blProjEntregue)}</strong></td>
+            <td class="num">${badgePct(atingYtdTot)}</td>
           </tr>`;
       } else {
         tfootUnidades.innerHTML = '';
