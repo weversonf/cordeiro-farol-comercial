@@ -2481,19 +2481,12 @@
       const mesAnoPz = `${mName}/${ex.ano || d.parametros?.year || ''}`;
       const elLblG = document.getElementById('rmrPrazoGanhosMesLabel');
       if (elLblG) elLblG.textContent = `Prazo Médio · Ganhos ${mesAnoPz}`;
-      const elLblP = document.getElementById('rmrPrazoPerdidosMesLabel');
-      if (elLblP) elLblP.textContent = `Prazo Médio · Perdidos ${mesAnoPz}`;
       const elTitN = document.getElementById('rmrPrazoNegTitulo');
       if (elTitN) elTitN.textContent = `Negócios · Prazo Médio (${mesAnoPz})`;
 
       elPzMes.textContent = fmtDias(pzRes.mediaDiasGanhosMes);
-      document.getElementById('rmrPrazoGanhosMesSub').textContent = `${fmtInt(pzRes.qtdGanhosMes)} ganhos em ${mesAnoPz}`;
-      const elPzPerd = document.getElementById('rmrPrazoPerdidosMes');
-      if (elPzPerd) elPzPerd.textContent = fmtDias(pzRes.mediaDiasPerdidosMes ?? pzRes.mediaDiasPerdidosYtd);
-      const elPzPerdSub = document.getElementById('rmrPrazoPerdidosMesSub');
-      if (elPzPerdSub) elPzPerdSub.textContent = `${fmtInt(pzRes.qtdPerdidosMes ?? pzRes.qtdPerdidosYtd)} perdidos em ${mesAnoPz}`;
-      document.getElementById('rmrPrazoAberto').textContent = fmtDias(pzRes.mediaDiasAberto);
-      document.getElementById('rmrPrazoAbertoSub').textContent = `${fmtInt(pzRes.qtdAberto)} negócios em aberto (C19)`;
+      const elPzMesSub = document.getElementById('rmrPrazoGanhosMesSub');
+      if (elPzMesSub) elPzMesSub.textContent = `${fmtInt(pzRes.qtdGanhosMes)} ganhos em ${mesAnoPz}`;
 
       const allPzNegs = (Array.isArray(pz.negocios) ? pz.negocios : []).filter(n => !n.statusGrupo || n.statusGrupo === 'Ganho');
       const elBuscaPz = document.getElementById('rmrPrazoBusca');
