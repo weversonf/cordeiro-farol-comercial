@@ -583,12 +583,16 @@
 
     const blReal = d.backlogMedicoes?.backlogProtheusReal || {};
     const blRealRes = blReal.resumo || {};
+    const nextMNameExec = MESES_PT[(d.parametros?.month || 1) % 12] || 'Seguinte';
+    const backlogSubseqTotal = (d.metasVsRealizado?.unidades || []).reduce((s, u) => s + Number(u.backlogMesSeguinte || 0), 0);
+    const elExecBlLbl = document.getElementById('rmrKpiExecBacklogLabel');
+    if (elExecBlLbl) elExecBlLbl.textContent = `Backlog de ${nextMNameExec}`;
     const elExecBl = document.getElementById('rmrKpiExecBacklog');
     if (elExecBl) {
-      elExecBl.textContent = blReal.disponivel ? fmtMoeda(blRealRes.backlogReal) : '—';
+      elExecBl.textContent = fmtMoeda(backlogSubseqTotal);
       document.getElementById('rmrKpiExecBacklogSub').textContent = blReal.disponivel
-        ? `${fmtInt(blRealRes.qtdVigentes)} contratos vigentes · Global: ${fmtMoeda(blRealRes.valorGlobal)}`
-        : 'Dados Protheus indisponíveis';
+        ? `Saldo vigente (Protheus): ${fmtMoeda(blRealRes.backlogReal)} · ${fmtInt(blRealRes.qtdVigentes)} contratos`
+        : 'Base oficial · 6 unidades';
     }
 
     const btnResumoConv = document.getElementById('btnRmrResumoConversao');
