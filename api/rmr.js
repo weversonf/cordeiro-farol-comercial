@@ -1435,10 +1435,20 @@ export default async function handler(req, res) {
         }
       }
       if (year === 2026) {
+        const officialUnitsArr = Array.from(UNIDADES_COMERCIAIS_OFICIAIS);
         for (let m = 1; m <= 6; m++) {
           const mIso = `2026-${String(m).padStart(2, '0')}`;
           if (!(unidPlanilhaMesTotalMeta[mIso] > 0)) {
             metaPorMes[mIso] = 11723765.73;
+            const dwSum = officialUnitsArr.reduce((s, u) => s + toNumber(metaPorUnidadeMes[u]?.[mIso]?.alvo), 0);
+            if (dwSum > 0) {
+              const fator = 11723765.73 / dwSum;
+              for (const u of officialUnitsArr) {
+                if (metaPorUnidadeMes[u]?.[mIso]) {
+                  metaPorUnidadeMes[u][mIso].alvo = toNumber(metaPorUnidadeMes[u][mIso].alvo) * fator;
+                }
+              }
+            }
           }
         }
       }
@@ -1758,13 +1768,28 @@ function isExecutivoComercialOficial(nome) {
       'unidade'
     );
 
-    // Garante consistência total entre o YTD Executivo e a soma das Unidades Oficiais
+    // Garante consistência total entre o YTD Executivo, a Série Mensal e a soma das Unidades Oficiais
     const ytdUnidadesTotal = unidadesComparativo.reduce((s, u) => s + u.realizadoYtd, 0);
     if (!incluirExpurgos && ytdUnidadesTotal > 0) {
       executivoResumo.ytd.valorPrincipal = ytdUnidadesTotal;
       executivoResumo.ytd.atingimentoYtdPct = executivoResumo.ytd.metaYtd > 0 ? (ytdUnidadesTotal / executivoResumo.ytd.metaYtd) * 100 : null;
       executivoResumo.ytd.atingimentoAnualPct = executivoResumo.ytd.metaAnual > 0 ? (ytdUnidadesTotal / executivoResumo.ytd.metaAnual) * 100 : null;
       executivoResumo.ytd.variacaoYoYPct = executivoResumo.ytd.valorAnoAnteriorYtd > 0 ? ((ytdUnidadesTotal - executivoResumo.ytd.valorAnoAnteriorYtd) / executivoResumo.ytd.valorAnoAnteriorYtd) * 100 : null;
+
+      const serieYtdAtual = serieMensal.slice(0, month).reduce((s, r) => s + toNumber(r.valorPrincipal), 0);
+      const deltaYtd = ytdUnidadesTotal - serieYtdAtual;
+      if (Math.abs(deltaYtd) > 1) {
+        const mesesSemFech = serieMensal.slice(0, month).filter(r => unidPlanilhaMesTotalRealizado[r.mes] === undefined && r.valorPrincipal > 0);
+        const baseSemFech = mesesSemFech.reduce((s, r) => s + toNumber(r.valorPrincipal), 0);
+        if (baseSemFech > 0) {
+          for (const r of mesesSemFech) {
+            const novoVal = toNumber(r.valorPrincipal) + (deltaYtd * (toNumber(r.valorPrincipal) / baseSemFech));
+            r.valorPrincipal = novoVal;
+            r.liquido = novoVal;
+            r.atingimentoPct = r.metaUnidades > 0 ? (novoVal / r.metaUnidades) * 100 : null;
+          }
+        }
+      }
     }
 
     const planExecMesMap = {};
