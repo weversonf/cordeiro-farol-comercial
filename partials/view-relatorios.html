@@ -665,7 +665,14 @@
                 <article class="report-panel wide">
                   <div class="report-panel-header">
                     <h3>Metas vs Realizado por Unidade</h3>
-                    <span class="report-panel-tag" id="rmrDesempenhoTag">Mês Ref · YTD · Backlog do Mês Subsequente · Backlog Proj. + Realizado</span>
+                    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                      <label class="rmr-toggle-switch" title="Mostrar ou ocultar as colunas destacadas de Previsto de BL × Realizado no mês">
+                        <input type="checkbox" id="rmrToggleBlRealMes" />
+                        <span class="rmr-toggle-track"><span class="rmr-toggle-thumb"></span></span>
+                        <span class="rmr-toggle-label">BL Previsto × Realizado (Mês)</span>
+                      </label>
+                      <span class="report-panel-tag" id="rmrDesempenhoTag">Mês Ref · YTD · Backlog do Mês Subsequente · Realizado + Backlog</span>
+                    </div>
                   </div>
                   <div class="table-responsive">
                     <table class="contracts-table">
@@ -680,6 +687,8 @@
                           <th class="num" id="thRmrBacklogSubseq">Backlog do Mês</th>
                           <th class="num">Realizado + Backlog</th>
                           <th class="num">% Ating. Ano</th>
+                          <th class="num rmr-col-bl-prev-col rmr-col-bl-highlight rmr-col-bl-first" id="thRmrBlPrevMes" style="display:none;">BL Previsto</th>
+                          <th class="num rmr-col-bl-prev-col rmr-col-bl-highlight" id="thRmrRealBlMes" style="display:none;">Realizado (Mês)</th>
                         </tr>
                       </thead>
                       <tbody id="tbodyRmrMetasUnidades"></tbody>
