@@ -2936,6 +2936,25 @@ body {
 .contracts-table.rmr-table-11cols td.rmr-col-divider-left {
   padding-left: 10px;
 }
+.portal-main {
+  transition: max-width .38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.portal-main:has(#rmrPanelMetas.is-active #rmrToggleBlRealMes:checked) {
+  max-width: min(1580px, 96vw);
+}
+@keyframes rmrColSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+.contracts-table.rmr-table-11cols .rmr-col-bl-prev-col {
+  animation: rmrColSlideIn .36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
 .rmr-toggle-switch {
   display: inline-flex;
   align-items: center;
