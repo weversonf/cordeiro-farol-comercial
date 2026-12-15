@@ -63,7 +63,8 @@ const EXECUTIVOS_CATALOGO = [
     unidadesPermitidas: ['WIND', 'PECEM', 'NORTE'],
     cor: '#A855F7',
     emailPrefixes: ['marcio.funghi'],
-    match: ['MARCIO', 'MÁRCIO']
+    match: ['MARCIO', 'MÁRCIO'],
+    verTodos: true
   },
   {
     cod: '000016_GRUPO',
@@ -591,8 +592,9 @@ export default async function handler(req, res) {
   const userEmail = String(user.email || '').trim().toLowerCase();
   const isMaster = isAdminMasterEmail(userEmail);
   const loggedExec = findExecByEmail(userEmail);
+  const canViewAll = isMaster || Boolean(loggedExec?.verTodos);
 
-  if (!isMaster && !loggedExec) {
+  if (!canViewAll && !loggedExec) {
     return res.status(403).json({
       ok: false,
       error: 'Seu e-mail corporativo não está vinculado a um perfil de executivo neste painel.'
@@ -613,8 +615,8 @@ export default async function handler(req, res) {
   const startDate = `${year}-01-01`;
   const endDate = month === 12 ? `${year + 1}-01-01` : `${year}-${String(month + 1).padStart(2, '0')}-01`;
 
-  const reqExec = String(req.query?.executivo || (isMaster ? 'ALL' : loggedExec.cod)).trim();
-  const selectedExec = isMaster
+  const reqExec = String(req.query?.executivo || (canViewAll ? 'ALL' : loggedExec.cod)).trim();
+  const selectedExec = canViewAll
     ? (reqExec === 'ALL' || EXECUTIVOS_CATALOGO.some(e => e.cod === reqExec) ? reqExec : 'ALL')
     : loggedExec.cod;
 
@@ -1073,7 +1075,7 @@ export default async function handler(req, res) {
   }
 
   const executivosMontados = bundle.executivosMontadosCatalog.filter(ex => {
-    if (!isMaster) return ex.codVendedor === loggedExec?.cod;
+    if (!canViewAll) return ex.codVendedor === loggedExec?.cod;
     return (
       ex.faturamento.ytd > 0 ||
       ex.meta.anual > 0 ||
@@ -1082,7 +1084,7 @@ export default async function handler(req, res) {
     );
   });
 
-  const comparativo = isMaster ? executivosMontados.map(ex => ({
+  const comparativo = canViewAll ? executivosMontados.map(ex => ({
     codVendedor: ex.codVendedor,
     executivo: ex.executivo,
     unidadeRef: ex.unidadeRef,
@@ -1114,7 +1116,7 @@ export default async function handler(req, res) {
     ? null
     : (executivosMontados.find(e => e.codVendedor === selectedExec) || executivosMontados[0] || null);
 
-  const resumoGeral = isMaster && comparativo ? {
+  const resumoGeral = canViewAll && comparativo ? {
     faturamentoMes: comparativo.reduce((s, e) => s + e.faturamentoMes, 0),
     faturamentoYtd: comparativo.reduce((s, e) => s + e.faturamentoYtd, 0),
     metaMes: comparativo.filter(e => !e.institucional).reduce((s, e) => s + e.metaMes, 0),
@@ -1142,8 +1144,9 @@ export default async function handler(req, res) {
     geradoEm: new Date().toISOString(),
     parametros: { year, month, mesRefIso, selectedExec },
     acesso: {
-      isMaster,
-      travadoParaExecutivo: isMaster ? null : loggedExec.cod,
+      isMaster: canViewAll,
+      isAdminMaster: isMaster,
+      travadoParaExecutivo: canViewAll ? null : loggedExec.cod,
       executivoLogado: loggedExec ? { cod: loggedExec.cod, nome: loggedExec.nome, unidadeRef: loggedExec.unidadeRef } : null
     },
     executivosDisponiveis: executivosMontados.map(e => ({

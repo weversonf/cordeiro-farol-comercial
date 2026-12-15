@@ -181,9 +181,13 @@
       `)
     ].join('');
 
+    const modoLabel = acesso.isAdminMaster === false && acesso.executivoLogado?.unidadeRef
+      ? `Modo ${acesso.executivoLogado.unidadeRef}`
+      : 'Modo Admin Master';
+
     bar.innerHTML = `
       <div class="exec-profile-pills">${pills}</div>
-      <div class="exec-profile-meta">Modo Admin Master · Competência: <strong>${esc(compLabel)}</strong></div>
+      <div class="exec-profile-meta">${esc(modoLabel)} · Competência: <strong>${esc(compLabel)}</strong></div>
     `;
 
     bar.querySelectorAll('.exec-profile-pill[data-exec-cod]').forEach(btn => {
