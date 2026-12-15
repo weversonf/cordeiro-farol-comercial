@@ -180,6 +180,15 @@
     return core().formatarMoedaCompleta(Number(v || 0));
   }
 
+  function fmtMoedaInt(v) {
+    return Math.round(Number(v || 0)).toLocaleString('pt-BR', {
+      style: 'currency',
+      currency: 'BRL',
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0
+    });
+  }
+
   function fmtPct(v, sinal = false) {
     if (v === null || v === undefined || Number.isNaN(Number(v))) return '—';
     const num = Number(v);
@@ -740,6 +749,8 @@
 
     const elToggleBlReal = document.getElementById('rmrToggleBlRealMes');
     const showBlRealMes = Boolean(elToggleBlReal?.checked);
+    const elTblMetasUnid = document.getElementById('tbodyRmrMetasUnidades')?.closest('table');
+    if (elTblMetasUnid) elTblMetasUnid.classList.toggle('rmr-table-11cols', showBlRealMes);
     const elThBlPrev = document.getElementById('thRmrBlPrevMes');
     if (elThBlPrev) {
       elThBlPrev.textContent = `BL Previsto (${mName || 'Mês'})`;
@@ -762,18 +773,18 @@
               ${clis.length ? `<button type="button" class="rmr-expand-btn" data-expand-target="rmr-unid-clis-${uIdx}" style="${btnExpandUnidStyle}" title="Expandir clientes da unidade">+</button>` : ''}
               <strong>${esc(u.unidade)}</strong> ${u.isExpurgoUnidade ? '<span class="metric-pill is-neutral">Expurgo</span>' : ''}
             </td>
-            <td class="num">${fmtMoedaExata(u.metaMes)}</td>
-            <td class="num">${fmtMoedaExata(u.realizadoMes)}</td>
+            <td class="num">${fmtMoedaInt(u.metaMes)}</td>
+            <td class="num">${fmtMoedaInt(u.realizadoMes)}</td>
             <td class="num">${badgePct(u.atingimentoMesPct)}</td>
-            <td class="num rmr-col-divider-left">${fmtMoedaExata(u.metaYtd)}</td>
-            <td class="num"><strong>${fmtMoedaExata(u.realizadoYtd)}</strong></td>
-            <td class="num">${fmtMoedaExata(u.backlogMesSeguinte)}</td>
+            <td class="num rmr-col-divider-left">${fmtMoedaInt(u.metaYtd)}</td>
+            <td class="num"><strong>${fmtMoedaInt(u.realizadoYtd)}</strong></td>
+            <td class="num">${fmtMoedaInt(u.backlogMesSeguinte)}</td>
             <td class="num" title="Realizado YTD: ${esc(fmtMoedaExata(u.realizadoYtd))} + Backlog de ${esc(nextMName)}: ${esc(fmtMoedaExata(u.backlogMesSeguinte))}">
-              <strong>${fmtMoedaExata(blProjEntregue)}</strong>
+              <strong>${fmtMoedaInt(blProjEntregue)}</strong>
             </td>
             <td class="num" title="Realizado YTD / Meta YTD">${badgePct(u.atingimentoYtdPct)}</td>
-            <td class="num rmr-col-bl-prev-col rmr-col-bl-highlight rmr-col-bl-first" style="${blColDisp}"><strong>${fmtMoedaExata(u.backlogMes)}</strong></td>
-            <td class="num rmr-col-bl-prev-col rmr-col-bl-highlight" style="${blColDisp}"><strong>${fmtMoedaExata(u.realizadoMes)}</strong></td>
+            <td class="num rmr-col-bl-prev-col rmr-col-bl-highlight rmr-col-bl-first" style="${blColDisp}"><strong>${fmtMoedaInt(u.backlogMes)}</strong></td>
+            <td class="num rmr-col-bl-prev-col rmr-col-bl-highlight" style="${blColDisp}"><strong>${fmtMoedaInt(u.realizadoMes)}</strong></td>
           </tr>
           ${clis.length ? `
           <tr id="rmr-unid-clis-${uIdx}" style="display:none;background:#f8fafc;">
@@ -880,16 +891,16 @@
         tfootUnidades.innerHTML = `
           <tr class="table-total-row">
             <td><strong>Total</strong></td>
-            <td class="num"><strong>${fmtMoedaExata(tot.metaMes)}</strong></td>
-            <td class="num"><strong>${fmtMoedaExata(tot.realizadoMes)}</strong></td>
+            <td class="num"><strong>${fmtMoedaInt(tot.metaMes)}</strong></td>
+            <td class="num"><strong>${fmtMoedaInt(tot.realizadoMes)}</strong></td>
             <td class="num">${badgePct(atingMesTot)}</td>
-            <td class="num rmr-col-divider-left"><strong>${fmtMoedaExata(tot.metaYtd)}</strong></td>
-            <td class="num"><strong>${fmtMoedaExata(tot.realizadoYtd)}</strong></td>
-            <td class="num"><strong>${fmtMoedaExata(tot.backlogMesSeguinte)}</strong></td>
-            <td class="num"><strong>${fmtMoedaExata(tot.blProjEntregue)}</strong></td>
+            <td class="num rmr-col-divider-left"><strong>${fmtMoedaInt(tot.metaYtd)}</strong></td>
+            <td class="num"><strong>${fmtMoedaInt(tot.realizadoYtd)}</strong></td>
+            <td class="num"><strong>${fmtMoedaInt(tot.backlogMesSeguinte)}</strong></td>
+            <td class="num"><strong>${fmtMoedaInt(tot.blProjEntregue)}</strong></td>
             <td class="num">${badgePct(atingYtdTot)}</td>
-            <td class="num rmr-col-bl-prev-col rmr-col-bl-highlight rmr-col-bl-first" style="${blColDisp}"><strong>${fmtMoedaExata(tot.backlogMes)}</strong></td>
-            <td class="num rmr-col-bl-prev-col rmr-col-bl-highlight" style="${blColDisp}"><strong>${fmtMoedaExata(tot.realizadoMes)}</strong></td>
+            <td class="num rmr-col-bl-prev-col rmr-col-bl-highlight rmr-col-bl-first" style="${blColDisp}"><strong>${fmtMoedaInt(tot.backlogMes)}</strong></td>
+            <td class="num rmr-col-bl-prev-col rmr-col-bl-highlight" style="${blColDisp}"><strong>${fmtMoedaInt(tot.realizadoMes)}</strong></td>
           </tr>`;
       } else {
         tfootUnidades.innerHTML = '';
@@ -900,6 +911,8 @@
       elToggleBlReal._bound = true;
       elToggleBlReal.addEventListener('change', () => {
         const on = Boolean(elToggleBlReal.checked);
+        const tbl = document.getElementById('tbodyRmrMetasUnidades')?.closest('table');
+        if (tbl) tbl.classList.toggle('rmr-table-11cols', on);
         document.querySelectorAll('#rmrPanelMetas .rmr-col-bl-prev-col').forEach(el => {
           el.style.display = on ? '' : 'none';
         });

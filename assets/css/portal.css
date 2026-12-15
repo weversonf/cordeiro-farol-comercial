@@ -2922,6 +2922,20 @@ body {
 .contracts-table td.rmr-col-bl-first {
   border-left: 2px solid #f59e0b;
 }
+.contracts-table.rmr-table-11cols th {
+  padding: 9px 7px;
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
+}
+.contracts-table.rmr-table-11cols td {
+  padding: 9px 7px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.contracts-table.rmr-table-11cols th.rmr-col-divider-left,
+.contracts-table.rmr-table-11cols td.rmr-col-divider-left {
+  padding-left: 10px;
+}
 .rmr-toggle-switch {
   display: inline-flex;
   align-items: center;
