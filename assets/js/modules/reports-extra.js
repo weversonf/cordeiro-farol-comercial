@@ -751,7 +751,7 @@
             <td class="num">${fmtMoedaExata(u.metaMes)}</td>
             <td class="num">${fmtMoedaExata(u.realizadoMes)}</td>
             <td class="num">${badgePct(u.atingimentoMesPct)}</td>
-            <td class="num">${fmtMoedaExata(u.metaYtd)}</td>
+            <td class="num rmr-col-divider-left">${fmtMoedaExata(u.metaYtd)}</td>
             <td class="num"><strong>${fmtMoedaExata(u.realizadoYtd)}</strong></td>
             <td class="num">${fmtMoedaExata(u.backlogMesSeguinte)}</td>
             <td class="num" title="Realizado YTD: ${esc(fmtMoedaExata(u.realizadoYtd))} + Backlog de ${esc(nextMName)}: ${esc(fmtMoedaExata(u.backlogMesSeguinte))}">
@@ -867,7 +867,7 @@
             <td class="num"><strong>${fmtMoedaExata(tot.metaMes)}</strong></td>
             <td class="num"><strong>${fmtMoedaExata(tot.realizadoMes)}</strong></td>
             <td class="num">${badgePct(atingMesTot)}</td>
-            <td class="num"><strong>${fmtMoedaExata(tot.metaYtd)}</strong></td>
+            <td class="num rmr-col-divider-left"><strong>${fmtMoedaExata(tot.metaYtd)}</strong></td>
             <td class="num"><strong>${fmtMoedaExata(tot.realizadoYtd)}</strong></td>
             <td class="num"><strong>${fmtMoedaExata(tot.backlogMesSeguinte)}</strong></td>
             <td class="num"><strong>${fmtMoedaExata(tot.blProjEntregue)}</strong></td>

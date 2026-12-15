@@ -2900,6 +2900,11 @@ body {
   font-size: 10.5px;
   opacity: 0.88;
 }
+.contracts-table th.rmr-col-divider-left,
+.contracts-table td.rmr-col-divider-left {
+  border-left: 1px solid #cbd5e1;
+  padding-left: 14px;
+}
 
 .rmr-donut-wrap {
   display: flex;
