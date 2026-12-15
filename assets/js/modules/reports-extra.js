@@ -738,6 +738,20 @@
     const elDesempTag = document.getElementById('rmrDesempenhoTag');
     if (elDesempTag) elDesempTag.textContent = `Mês Ref · YTD · Backlog de ${nextMName} · Realizado + Backlog`;
 
+    const elToggleBlReal = document.getElementById('rmrToggleBlRealMes');
+    const showBlRealMes = Boolean(elToggleBlReal?.checked);
+    const elThBlPrev = document.getElementById('thRmrBlPrevMes');
+    if (elThBlPrev) {
+      elThBlPrev.textContent = `BL Previsto (${mName || 'Mês'})`;
+      elThBlPrev.style.display = showBlRealMes ? '' : 'none';
+    }
+    const elThRealBl = document.getElementById('thRmrRealBlMes');
+    if (elThRealBl) {
+      elThRealBl.textContent = `Realizado (${mName || 'Mês'})`;
+      elThRealBl.style.display = showBlRealMes ? '' : 'none';
+    }
+    const blColDisp = showBlRealMes ? '' : 'display:none;';
+
     document.getElementById('tbodyRmrMetasUnidades').innerHTML = unidades.length
       ? unidades.map((u, uIdx) => {
           const clis = u.clientes || [];
@@ -758,10 +772,12 @@
               <strong>${fmtMoedaExata(blProjEntregue)}</strong>
             </td>
             <td class="num" title="Realizado YTD / Meta YTD">${badgePct(u.atingimentoYtdPct)}</td>
+            <td class="num rmr-col-bl-prev-col rmr-col-bl-highlight rmr-col-bl-first" style="${blColDisp}"><strong>${fmtMoedaExata(u.backlogMes)}</strong></td>
+            <td class="num rmr-col-bl-prev-col rmr-col-bl-highlight" style="${blColDisp}"><strong>${fmtMoedaExata(u.realizadoMes)}</strong></td>
           </tr>
           ${clis.length ? `
           <tr id="rmr-unid-clis-${uIdx}" style="display:none;background:#f8fafc;">
-            <td colspan="9" style="padding:10px 14px 10px 28px;">
+            <td colspan="${showBlRealMes ? 11 : 9}" class="rmr-unid-clis-cell" style="padding:10px 14px 10px 28px;">
               <div style="font-size:11.5px;font-weight:700;color:#475569;margin-bottom:6px;">Clientes de ${esc(u.unidade)} (${fmtInt(clis.length)}):</div>
               <table class="contracts-table" style="background:#fff;border:1px solid #cbd5e1;">
                 <thead>
@@ -872,10 +888,25 @@
             <td class="num"><strong>${fmtMoedaExata(tot.backlogMesSeguinte)}</strong></td>
             <td class="num"><strong>${fmtMoedaExata(tot.blProjEntregue)}</strong></td>
             <td class="num">${badgePct(atingYtdTot)}</td>
+            <td class="num rmr-col-bl-prev-col rmr-col-bl-highlight rmr-col-bl-first" style="${blColDisp}"><strong>${fmtMoedaExata(tot.backlogMes)}</strong></td>
+            <td class="num rmr-col-bl-prev-col rmr-col-bl-highlight" style="${blColDisp}"><strong>${fmtMoedaExata(tot.realizadoMes)}</strong></td>
           </tr>`;
       } else {
         tfootUnidades.innerHTML = '';
       }
+    }
+
+    if (elToggleBlReal && !elToggleBlReal._bound) {
+      elToggleBlReal._bound = true;
+      elToggleBlReal.addEventListener('change', () => {
+        const on = Boolean(elToggleBlReal.checked);
+        document.querySelectorAll('#rmrPanelMetas .rmr-col-bl-prev-col').forEach(el => {
+          el.style.display = on ? '' : 'none';
+        });
+        document.querySelectorAll('#tbodyRmrMetasUnidades .rmr-unid-clis-cell').forEach(td => {
+          td.setAttribute('colspan', on ? '11' : '9');
+        });
+      });
     }
 
     const execs = d.metasVsRealizado?.executivos || [];
