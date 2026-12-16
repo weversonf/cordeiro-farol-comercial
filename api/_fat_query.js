@@ -357,6 +357,15 @@ export async function queryFaturamentoSd2(pool, { startDate, endDate, unidade, e
         (SELECT MAX(emissao)::text FROM comercial.fato_itens_vendas) AS max_vend_emissao
     `;
 
+    const mesesDisponiveisQuery = `
+      SELECT DISTINCT
+        SUBSTRING(TRIM(d2_emissao), 1, 4) || '-' || SUBSTRING(TRIM(d2_emissao), 5, 2) AS ym
+      FROM stage_protheus.sd2010
+      WHERE COALESCE(TRIM(d_e_l_e_t_), '') <> '*'
+        AND TRIM(COALESCE(d2_emissao, '')) ~ '^(19|20)\\d{6}$'
+      ORDER BY 1 DESC
+    `;
+
     const resumo = await client.query(resumoQuery, params);
     const diarioAno = await client.query(diarioAnoQuery, paramsAno);
     const unidades = await client.query(unidadeQuery, params);
@@ -368,6 +377,7 @@ export async function queryFaturamentoSd2(pool, { startDate, endDate, unidade, e
     const listaUnidades = await client.query(listaUnidadesQuery, paramsBase);
     const listaExecutivos = await client.query(listaExecutivosQuery, paramsBase);
     const freshness = await client.query(freshnessQuery);
+    const mesesDispRes = await client.query(mesesDisponiveisQuery);
     const freshRow = freshness.rows[0] || {};
 
     // Contratos ativos do Protheus (ZC0010 / protheus_gold_medicoes_pendentes) sem faturamento comercial na SD2 no período
@@ -564,7 +574,8 @@ export async function queryFaturamentoSd2(pool, { startDate, endDate, unidade, e
       })),
       filtros: {
         unidades: listaUnidades.rows.map(x => x.unidade).filter(Boolean),
-        executivos: listaExecutivos.rows.map(x => x.executivo).filter(Boolean)
+        executivos: listaExecutivos.rows.map(x => x.executivo).filter(Boolean),
+        mesesDisponiveis: mesesDispRes.rows.map(x => x.ym).filter(Boolean)
       },
       contratosSemFaturamento
     };

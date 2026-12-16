@@ -4384,28 +4384,66 @@
     initFatSd2CustomDd(document.getElementById('fatSd2ExecutivoDet'), 'ph-user', '');
   }
 
-  function montarPeriodosFatSd2() {
+  let fatSd2MesesDisponiveis = [];
+
+  function montarPeriodosFatSd2(mesesDisponiveis = null) {
+    if (Array.isArray(mesesDisponiveis) && mesesDisponiveis.length) {
+      fatSd2MesesDisponiveis = mesesDisponiveis;
+    }
+    const lista = fatSd2MesesDisponiveis;
     const hoje = new Date();
     const anoAtual = hoje.getFullYear();
-    const anoAnt = anoAtual - 1;
-    const anoIni = anoAtual - 4;
 
-    const anosHtml = [];
-    for (let y = anoAtual; y >= anoIni; y -= 1) {
-      anosHtml.push(`<option value="ano:${y}" data-dd-kind="year" data-dd-label="— ${y} (Ano inteiro)">Ano ${y} inteiro</option>`);
-      for (let m = 1; m <= 12; m += 1) {
-        const iso = `${y}-${String(m).padStart(2, '0')}`;
-        const abrev = MESES_ABREV_PT[m - 1];
-        anosHtml.push(`<option value="${iso}" data-dd-kind="month" data-dd-label="${abrev}">${abrev} / ${y}</option>`);
+    const porAno = new Map();
+    if (lista.length) {
+      lista.forEach(ym => {
+        const m = /^(\d{4})-(\d{2})$/.exec(ym);
+        if (!m) return;
+        const y = Number(m[1]);
+        const mes = Number(m[2]);
+        if (mes < 1 || mes > 12) return;
+        if (!porAno.has(y)) porAno.set(y, new Set());
+        porAno.get(y).add(mes);
+      });
+    } else {
+      for (let y = anoAtual; y >= anoAtual - 1; y -= 1) {
+        const set = new Set();
+        for (let m = 1; m <= 12; m += 1) set.add(m);
+        porAno.set(y, set);
       }
     }
 
+    const anos = [...porAno.keys()].sort((a, b) => b - a);
+    const anoMax = anos[0] ?? anoAtual;
+    const anoMin = anos[anos.length - 1] ?? anoAtual;
+
+    const consolidados = [];
+    if (anos.length > 1) {
+      consolidados.push(`<option value="todo">Todo o histórico (${anoMin}–${anoMax})</option>`);
+    }
+    if (anos.length >= 5) {
+      consolidados.push(`<option value="ultimos5anos">Últimos 5 anos (${Math.max(anoMin, anoMax - 4)}–${anoMax})</option>`);
+    }
+    if (anos.length >= 2) {
+      consolidados.push(`<option value="ultimos2anos">Últimos 2 anos (${anoMax - 1}–${anoMax})</option>`);
+    }
+
+    const anosHtml = [];
+    anos.forEach(y => {
+      anosHtml.push(`<option value="ano:${y}" data-dd-kind="year" data-dd-label="— ${y} (Ano inteiro)">Ano ${y} inteiro</option>`);
+      const mesesDoAno = [...porAno.get(y)].sort((a, b) => a - b);
+      mesesDoAno.forEach(m => {
+        const iso = `${y}-${String(m).padStart(2, '0')}`;
+        const abrev = MESES_ABREV_PT[m - 1];
+        anosHtml.push(`<option value="${iso}" data-dd-kind="month" data-dd-label="${abrev}">${abrev} / ${y}</option>`);
+      });
+    });
+
     const html =
-      `<optgroup label="Períodos Consolidados">` +
-        `<option value="ultimos5anos">Últimos 5 anos (${anoIni}–${anoAtual})</option>` +
-        `<option value="ultimos2anos">Últimos 2 anos (${anoAnt}–${anoAtual})</option>` +
-      `</optgroup>` +
-      `<optgroup label="Por Ano e Mês (5 anos)">` +
+      (consolidados.length
+        ? `<optgroup label="Períodos Consolidados">${consolidados.join('')}</optgroup>`
+        : '') +
+      `<optgroup label="Por Ano e Mês (Base Protheus SD2)">` +
         anosHtml.join('') +
       `</optgroup>` +
       `<option value="personalizado">Personalizado…</option>`;
@@ -4413,9 +4451,14 @@
     const atual = hojeLocalIso().slice(0, 7);
     ['fatSd2Periodo', 'fatSd2PeriodoDet'].forEach(id => {
       const sel = document.getElementById(id);
-      if (!sel || sel.options.length) return;
+      if (!sel) return;
+      if (!mesesDisponiveis && sel.options.length) return;
+      const prevVal = sel.value;
       sel.innerHTML = html;
-      sel.value = [...sel.options].some(o => o.value === atual) ? atual : 'ultimos2anos';
+      const candidato = prevVal && [...sel.options].some(o => o.value === prevVal)
+        ? prevVal
+        : ([...sel.options].some(o => o.value === atual) ? atual : (sel.options[0]?.value || 'ultimos2anos'));
+      sel.value = candidato;
     });
     atualizarDropdownsFatSd2();
   }
@@ -4441,12 +4484,17 @@
         endDate: document.getElementById('fatSd2End')?.value || ''
       };
     }
-    const anoAtual = new Date().getFullYear();
+    const anosBase = fatSd2MesesDisponiveis.map(ym => Number(ym.slice(0, 4))).filter(Boolean);
+    const anoMax = anosBase.length ? Math.max(...anosBase) : new Date().getFullYear();
+    const anoMin = anosBase.length ? Math.min(...anosBase) : anoMax - 1;
+    if (valor === 'todo') {
+      return { startDate: `${anoMin}-01-01`, endDate: `${anoMax}-12-31` };
+    }
     if (valor === 'ultimos5anos') {
-      return { startDate: `${anoAtual - 4}-01-01`, endDate: `${anoAtual}-12-31` };
+      return { startDate: `${Math.max(anoMin, anoMax - 4)}-01-01`, endDate: `${anoMax}-12-31` };
     }
     if (valor === 'ultimos2anos') {
-      return { startDate: `${anoAtual - 1}-01-01`, endDate: `${anoAtual}-12-31` };
+      return { startDate: `${anoMax - 1}-01-01`, endDate: `${anoMax}-12-31` };
     }
     const mAno = /^ano:(\d{4})$/.exec(valor);
     if (mAno) {
@@ -4517,6 +4565,9 @@
       fatSd2Payload = dados;
       fatSd2Detalhe = detalhe?.linhas || [];
       fatSd2Carregado = true;
+      if (Array.isArray(dados.filtros?.mesesDisponiveis) && dados.filtros.mesesDisponiveis.length) {
+        montarPeriodosFatSd2(dados.filtros.mesesDisponiveis);
+      }
       preencherSelectFatSd2('fatSd2Unidade', dados.filtros?.unidades || [], 'Todas as unidades');
       preencherSelectFatSd2('fatSd2Executivo', dados.filtros?.executivos || [], 'Todos os executivos');
       renderizarFaturamentoSd2();
