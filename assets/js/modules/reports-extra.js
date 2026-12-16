@@ -4298,33 +4298,137 @@
     return lista;
   }
 
+  const MESES_ABREV_PT = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+
+  function initFatSd2CustomDd(selectEl, iconCls, emptyVal = '') {
+    if (!selectEl) return;
+    selectEl.style.display = 'none';
+    let dd = selectEl.nextElementSibling;
+    if (!dd || !dd.classList.contains('fat-sd2-dd')) {
+      dd = document.createElement('div');
+      dd.className = 'rmr-dd fat-sd2-dd';
+      selectEl.insertAdjacentElement('afterend', dd);
+    }
+    const curVal = selectEl.value ?? '';
+    const optSel = Array.from(selectEl.options).find(o => o.value === curVal) || selectEl.options[0];
+    const triggerLabel = optSel ? optSel.textContent : '';
+    const isFiltered = emptyVal !== null && curVal !== emptyVal;
+    const wasOpen = dd.classList.contains('is-open');
+
+    const renderOptionBtn = opt => {
+      const selected = opt.value === curVal;
+      const kind = opt.dataset.ddKind || '';
+      const clsKind = kind === 'year' ? ' is-year' : (kind === 'month' ? ' is-month' : '');
+      const itemLabel = opt.dataset.ddLabel || opt.textContent;
+      return `<button type="button" class="rmr-dd-item${clsKind}${selected ? ' is-selected' : ''}" data-val="${esc(opt.value)}">
+        <span>${esc(itemLabel)}</span>
+        ${selected ? '<i class="ph ph-check" style="font-size:13px;flex-shrink:0;"></i>' : ''}
+      </button>`;
+    };
+
+    const menuHtml = Array.from(selectEl.children).map(node => {
+      if (node.tagName === 'OPTGROUP') {
+        return `<div class="rmr-dd-group">${esc(node.label || '')}</div>` +
+          Array.from(node.children).map(renderOptionBtn).join('');
+      }
+      if (node.tagName === 'OPTION') return renderOptionBtn(node);
+      return '';
+    }).join('');
+
+    dd.innerHTML = `
+      <button type="button" class="rmr-dd-trigger ${isFiltered ? 'is-filtered' : ''}" title="${esc(triggerLabel)}">
+        <span class="rmr-dd-trigger-main">
+          <i class="ph ${iconCls}" style="flex-shrink:0;"></i>
+          <span class="rmr-dd-trigger-label">${esc(triggerLabel)}</span>
+        </span>
+        <i class="ph ph-caret-down" style="font-size:12px;opacity:.7;flex-shrink:0;"></i>
+      </button>
+      <div class="rmr-dd-menu">${menuHtml}</div>`;
+    if (wasOpen) dd.classList.add('is-open');
+
+    dd.querySelector('.rmr-dd-trigger')?.addEventListener('click', ev => {
+      ev.stopPropagation();
+      const open = dd.classList.contains('is-open');
+      document.querySelectorAll('.rmr-dd.is-open').forEach(x => x.classList.remove('is-open'));
+      if (!open) {
+        dd.classList.add('is-open');
+        const selItem = dd.querySelector('.rmr-dd-item.is-selected');
+        if (selItem) selItem.scrollIntoView({ block: 'nearest' });
+      }
+    });
+    dd.querySelectorAll('.rmr-dd-item').forEach(item => {
+      item.addEventListener('click', ev => {
+        ev.stopPropagation();
+        const val = item.getAttribute('data-val') ?? '';
+        dd.classList.remove('is-open');
+        if (selectEl.value !== val) {
+          selectEl.value = val;
+          selectEl.dispatchEvent(new Event('change'));
+        }
+      });
+    });
+    if (!document._rmrDdOutsideBound) {
+      document._rmrDdOutsideBound = true;
+      document.addEventListener('click', () => {
+        document.querySelectorAll('.rmr-dd.is-open').forEach(x => x.classList.remove('is-open'));
+      });
+    }
+  }
+
+  function atualizarDropdownsFatSd2() {
+    initFatSd2CustomDd(document.getElementById('fatSd2Periodo'), 'ph-calendar-blank', null);
+    initFatSd2CustomDd(document.getElementById('fatSd2Unidade'), 'ph-buildings', '');
+    initFatSd2CustomDd(document.getElementById('fatSd2Executivo'), 'ph-user', '');
+    initFatSd2CustomDd(document.getElementById('fatSd2PeriodoDet'), 'ph-calendar-blank', null);
+    initFatSd2CustomDd(document.getElementById('fatSd2UnidadeDet'), 'ph-buildings', '');
+    initFatSd2CustomDd(document.getElementById('fatSd2ExecutivoDet'), 'ph-user', '');
+  }
+
   function montarPeriodosFatSd2() {
-    const sel = document.getElementById('fatSd2Periodo');
-    if (!sel || sel.options.length) return;
     const hoje = new Date();
     const anoAtual = hoje.getFullYear();
     const anoAnt = anoAtual - 1;
-    sel.innerHTML =
+    const anoIni = anoAtual - 4;
+
+    const anosHtml = [];
+    for (let y = anoAtual; y >= anoIni; y -= 1) {
+      anosHtml.push(`<option value="ano:${y}" data-dd-kind="year" data-dd-label="— ${y} (Ano inteiro)">Ano ${y} inteiro</option>`);
+      for (let m = 1; m <= 12; m += 1) {
+        const iso = `${y}-${String(m).padStart(2, '0')}`;
+        const abrev = MESES_ABREV_PT[m - 1];
+        anosHtml.push(`<option value="${iso}" data-dd-kind="month" data-dd-label="${abrev}">${abrev} / ${y}</option>`);
+      }
+    }
+
+    const html =
       `<optgroup label="Períodos Consolidados">` +
-        `<option value="ano:${anoAtual}">Ano ${anoAtual} inteiro</option>` +
-        `<option value="ano:${anoAnt}">Ano ${anoAnt} inteiro</option>` +
+        `<option value="ultimos5anos">Últimos 5 anos (${anoIni}–${anoAtual})</option>` +
         `<option value="ultimos2anos">Últimos 2 anos (${anoAnt}–${anoAtual})</option>` +
       `</optgroup>` +
-      `<optgroup label="Por Mês (Últimos 24 meses)">` +
-        mesesFatSd2(24).map(m => `<option value="${m.iso}">${esc(m.rotulo)}</option>`).join('') +
+      `<optgroup label="Por Ano e Mês (5 anos)">` +
+        anosHtml.join('') +
       `</optgroup>` +
       `<option value="personalizado">Personalizado…</option>`;
+
     const atual = hojeLocalIso().slice(0, 7);
-    sel.value = [...sel.options].some(o => o.value === atual) ? atual : sel.options[0].value;
+    ['fatSd2Periodo', 'fatSd2PeriodoDet'].forEach(id => {
+      const sel = document.getElementById(id);
+      if (!sel || sel.options.length) return;
+      sel.innerHTML = html;
+      sel.value = [...sel.options].some(o => o.value === atual) ? atual : 'ultimos2anos';
+    });
+    atualizarDropdownsFatSd2();
   }
 
   function alternarPeriodoPersonalizadoFatSd2() {
     const sel = document.getElementById('fatSd2Periodo');
     const personalizado = sel?.value === 'personalizado';
-    const de = document.getElementById('fatSd2DeWrap');
-    const ate = document.getElementById('fatSd2AteWrap');
-    if (de) de.style.display = personalizado ? '' : 'none';
-    if (ate) ate.style.display = personalizado ? '' : 'none';
+    ['', 'Det'].forEach(sfx => {
+      const de = document.getElementById(`fatSd2DeWrap${sfx}`);
+      const ate = document.getElementById(`fatSd2AteWrap${sfx}`);
+      if (de) de.style.display = personalizado ? '' : 'none';
+      if (ate) ate.style.display = personalizado ? '' : 'none';
+    });
     return personalizado;
   }
 
@@ -4337,27 +4441,40 @@
         endDate: document.getElementById('fatSd2End')?.value || ''
       };
     }
+    const anoAtual = new Date().getFullYear();
+    if (valor === 'ultimos5anos') {
+      return { startDate: `${anoAtual - 4}-01-01`, endDate: `${anoAtual}-12-31` };
+    }
     if (valor === 'ultimos2anos') {
-      const anoAtual = new Date().getFullYear();
       return { startDate: `${anoAtual - 1}-01-01`, endDate: `${anoAtual}-12-31` };
     }
     const mAno = /^ano:(\d{4})$/.exec(valor);
     if (mAno) {
       return { startDate: `${mAno[1]}-01-01`, endDate: `${mAno[1]}-12-31` };
     }
-    const item = mesesFatSd2(24).find(m => m.iso === valor);
-    if (item) return { startDate: item.inicio, endDate: item.fim };
+    const mMes = /^(\d{4})-(\d{2})$/.exec(valor);
+    if (mMes) {
+      const y = Number(mMes[1]);
+      const m = Number(mMes[2]);
+      const ultimo = new Date(y, m, 0).getDate();
+      return { startDate: `${mMes[1]}-${mMes[2]}-01`, endDate: `${mMes[1]}-${mMes[2]}-${String(ultimo).padStart(2, '0')}` };
+    }
     const hoje = hojeLocalIso();
     return { startDate: `${hoje.slice(0, 7)}-01`, endDate: hoje };
   }
 
   function preencherSelectFatSd2(id, itens, rotuloTodos) {
-    const sel = document.getElementById(id);
-    if (!sel) return;
-    const atual = sel.value;
-    sel.innerHTML = `<option value="">${esc(rotuloTodos)}</option>` +
+    const html = `<option value="">${esc(rotuloTodos)}</option>` +
       itens.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
-    if (itens.includes(atual)) sel.value = atual;
+    const selTop = document.getElementById(id);
+    const atual = selTop ? selTop.value : '';
+    [id, `${id}Det`].forEach(targetId => {
+      const sel = document.getElementById(targetId);
+      if (!sel) return;
+      sel.innerHTML = html;
+      if (itens.includes(atual)) sel.value = atual;
+    });
+    atualizarDropdownsFatSd2();
   }
 
   async function carregarFaturamentoSd2(forcar = false) {
@@ -5620,12 +5737,23 @@
     }
   }
 
+  function sincronizarFiltroFatSd2(baseId, fromDet) {
+    const src = document.getElementById(fromDet ? `${baseId}Det` : baseId);
+    const dst = document.getElementById(fromDet ? baseId : `${baseId}Det`);
+    if (src && dst && dst.value !== src.value) {
+      dst.value = src.value;
+    }
+    atualizarDropdownsFatSd2();
+  }
+
   function bindControlesFaturamentoSd2() {
     if (fatSd2Binded) return;
     fatSd2Binded = true;
     montarPeriodosFatSd2();
     alternarPeriodoPersonalizadoFatSd2();
-    document.getElementById('fatSd2Periodo')?.addEventListener('change', () => {
+
+    const onPeriodoChange = fromDet => {
+      sincronizarFiltroFatSd2('fatSd2Periodo', fromDet);
       const personalizado = alternarPeriodoPersonalizadoFatSd2();
       if (personalizado) {
         const de = document.getElementById('fatSd2Start');
@@ -5633,9 +5761,19 @@
         if (!de?.value || !ate?.value) return;
       }
       carregarFaturamentoSd2(true);
-    });
+    };
+    document.getElementById('fatSd2Periodo')?.addEventListener('change', () => onPeriodoChange(false));
+    document.getElementById('fatSd2PeriodoDet')?.addEventListener('change', () => onPeriodoChange(true));
+
     ['fatSd2Start', 'fatSd2End', 'fatSd2Unidade', 'fatSd2Executivo'].forEach(id => {
-      document.getElementById(id)?.addEventListener('change', () => carregarFaturamentoSd2(true));
+      document.getElementById(id)?.addEventListener('change', () => {
+        sincronizarFiltroFatSd2(id, false);
+        carregarFaturamentoSd2(true);
+      });
+      document.getElementById(`${id}Det`)?.addEventListener('change', () => {
+        sincronizarFiltroFatSd2(id, true);
+        carregarFaturamentoSd2(true);
+      });
     });
     document.getElementById('btnAtualizarFaturamentoSd2')?.addEventListener('click', () => carregarFaturamentoSd2(true));
     document.getElementById('btnExportarFaturamentoSd2Base')?.addEventListener('click', exportarBaseSd2Xlsx);

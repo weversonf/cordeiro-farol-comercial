@@ -1903,7 +1903,7 @@
         <!-- Relatório 4B: Prévia de Faturamento SD2 (regras da premiação) -->
         <div id="relatorioFaturamentoSd2" style="display: none;">
           <div class="contracts-filters-bar faturamento-filters-grid">
-            <div class="filter-field">
+            <div class="filter-field fat-dd-field">
               <label for="fatSd2Periodo">Mês / Período</label>
               <select id="fatSd2Periodo"></select>
             </div>
@@ -1915,11 +1915,11 @@
               <label for="fatSd2End">Até</label>
               <input type="date" id="fatSd2End" />
             </div>
-            <div class="filter-field">
+            <div class="filter-field fat-dd-field">
               <label for="fatSd2Unidade">Unidade</label>
               <select id="fatSd2Unidade"><option value="">Todas as unidades</option></select>
             </div>
-            <div class="filter-field">
+            <div class="filter-field fat-dd-field">
               <label for="fatSd2Executivo">Executivo</label>
               <select id="fatSd2Executivo"><option value="">Todos os executivos</option></select>
             </div>
@@ -1994,6 +1994,28 @@
                 <div class="report-panel-header">
                   <h3>Detalhamento do faturamento</h3>
                   <span class="report-panel-tag" id="fatSd2DetalheTag">—</span>
+                </div>
+                <div class="fat-detalhe-filters">
+                  <div class="filter-field fat-dd-field">
+                    <label for="fatSd2PeriodoDet">Mês / Período</label>
+                    <select id="fatSd2PeriodoDet"></select>
+                  </div>
+                  <div class="filter-field" id="fatSd2DeWrapDet" style="display: none;">
+                    <label for="fatSd2StartDet">De</label>
+                    <input type="date" id="fatSd2StartDet" />
+                  </div>
+                  <div class="filter-field" id="fatSd2AteWrapDet" style="display: none;">
+                    <label for="fatSd2EndDet">Até</label>
+                    <input type="date" id="fatSd2EndDet" />
+                  </div>
+                  <div class="filter-field fat-dd-field">
+                    <label for="fatSd2UnidadeDet">Unidade</label>
+                    <select id="fatSd2UnidadeDet"><option value="">Todas as unidades</option></select>
+                  </div>
+                  <div class="filter-field fat-dd-field">
+                    <label for="fatSd2ExecutivoDet">Executivo</label>
+                    <select id="fatSd2ExecutivoDet"><option value="">Todos os executivos</option></select>
+                  </div>
                 </div>
                 <div class="fat-detalhe-toolbar">
                   <div class="rmr-view-toggle" id="fatSd2DetalheViewToggle" role="tablist" aria-label="Modo de agrupamento">
