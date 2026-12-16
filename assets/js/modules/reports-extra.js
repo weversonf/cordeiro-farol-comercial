@@ -2318,7 +2318,7 @@
         ? `${fmtMoeda(topMot.valor)} · ${fmtInt(topMot.qtd)} negócios`
         : 'Sem negócios perdidos';
       document.getElementById('rmrPerdidosConvLimpa').textContent = fmtPct(fpRes.taxaConversaoCompetitivaPct);
-      document.getElementById('rmrPerdidosConvLimpaSub').textContent = `${fmtInt(fpRes.ganhosQtd)} ganhos vs ${fmtInt(perdRealQtd)} perdidos`;
+      document.getElementById('rmrPerdidosConvLimpaSub').textContent = `${fmtInt(fpRes.ganhosQtd)} ganhos vs ${fmtInt(perdRealQtd)} perdidos · Meta: 60%`;
 
       const elDist = document.getElementById('rmrPerdidosDistribuicao');
       const motivos = fp.motivosPerdaReais || [];
@@ -2539,6 +2539,18 @@
       elPzMes.textContent = fmtDias(pzRes.mediaDiasGanhosMes);
       const elPzMesSub = document.getElementById('rmrPrazoGanhosMesSub');
       if (elPzMesSub) elPzMesSub.textContent = `${fmtInt(pzRes.qtdGanhosMes)} ganhos em ${mesAnoPz}`;
+      const elPzMetaSub = document.getElementById('rmrPrazoMetaSub');
+      if (elPzMetaSub) {
+        const mediaNum = pzRes.mediaDiasGanhosMes !== null && pzRes.mediaDiasGanhosMes !== undefined ? Number(pzRes.mediaDiasGanhosMes) : null;
+        if (mediaNum === null || Number.isNaN(mediaNum)) {
+          elPzMetaSub.textContent = 'Meta oficial RMR';
+        } else {
+          const diffPz = mediaNum - 20;
+          elPzMetaSub.textContent = diffPz <= 0
+            ? `Dentro da meta (${Math.abs(diffPz).toFixed(1).replace('.', ',')}d abaixo)`
+            : `+${diffPz.toFixed(1).replace('.', ',')} dias acima da meta`;
+        }
+      }
 
       const allPzNegs = (Array.isArray(pz.negocios) ? pz.negocios : []).filter(n => !n.statusGrupo || n.statusGrupo === 'Ganho');
       const elBuscaPz = document.getElementById('rmrPrazoBusca');
