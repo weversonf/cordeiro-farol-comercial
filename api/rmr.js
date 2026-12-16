@@ -1016,14 +1016,14 @@ export default async function handler(req, res) {
                     CASE
                       WHEN COALESCE(d."STAGE_SEMANTIC_ID", '') = 'F' OR COALESCE(d."STAGE_ID", '') LIKE '%:LOSE'
                         THEN COALESCE((p19.dt_perda_19 AT TIME ZONE 'America/Fortaleza')::date, d."CLOSEDATE"::date, d."MOVED_TIME"::date)
-                      WHEN d."STAGE_ID" = 'C4:UC_RPFFJU' OR UPPER(TRIM(COALESCE(st."NAME", ''))) = 'NEGÓCIO GANHO'
-                        THEN COALESCE(d."MOVED_TIME"::date, (gc.dt_negocio_ganho AT TIME ZONE 'America/Fortaleza')::date, d."CLOSEDATE"::date)
+                      WHEN d."CATEGORY_ID" = '4' AND COALESCE(d."STAGE_SEMANTIC_ID", '') <> 'F' AND COALESCE(d."STAGE_ID", '') <> 'C4:LOSE' AND (gc.dt_negocio_ganho IS NOT NULL OR d."STAGE_ID" = 'C4:UC_RPFFJU')
+                        THEN COALESCE((gc.dt_negocio_ganho AT TIME ZONE 'America/Fortaleza')::date, d."MOVED_TIME"::date, d."CLOSEDATE"::date)
                       ELSE CURRENT_DATE
                     END AS dt_fim,
                     CASE
                       WHEN COALESCE(d."STAGE_SEMANTIC_ID", '') = 'F' OR COALESCE(d."STAGE_ID", '') LIKE '%:LOSE'
                         THEN CASE WHEN p19.deal_id IS NOT NULL THEN 'F' ELSE NULL END
-                      WHEN d."STAGE_ID" = 'C4:UC_RPFFJU' OR UPPER(TRIM(COALESCE(st."NAME", ''))) = 'NEGÓCIO GANHO'
+                      WHEN d."CATEGORY_ID" = '4' AND COALESCE(d."STAGE_SEMANTIC_ID", '') <> 'F' AND COALESCE(d."STAGE_ID", '') <> 'C4:LOSE' AND (gc.dt_negocio_ganho IS NOT NULL OR d."STAGE_ID" = 'C4:UC_RPFFJU')
                         THEN 'S'
                       WHEN d."CATEGORY_ID" = '19' AND COALESCE(d."STAGE_SEMANTIC_ID", '') = 'P'
                         THEN 'P'
@@ -1043,8 +1043,7 @@ export default async function handler(req, res) {
                     AND COALESCE(d."TITLE", '') NOT ILIKE '%ORCAMENTO ORIENTATIVO%'
                     AND TRIM(CONCAT(COALESCE(u."NAME", ''), ' ', COALESCE(u."LAST_NAME", ''))) NOT ILIKE '%Weverson%'
                     AND (
-                      d."STAGE_ID" = 'C4:UC_RPFFJU'
-                      OR UPPER(TRIM(COALESCE(st."NAME", ''))) = 'NEGÓCIO GANHO'
+                      (d."CATEGORY_ID" = '4' AND COALESCE(d."STAGE_SEMANTIC_ID", '') <> 'F' AND COALESCE(d."STAGE_ID", '') <> 'C4:LOSE' AND (gc.dt_negocio_ganho IS NOT NULL OR d."STAGE_ID" = 'C4:UC_RPFFJU'))
                       OR p19.deal_id IS NOT NULL
                       OR (d."CATEGORY_ID" = '19' AND d."STAGE_SEMANTIC_ID" = 'P')
                     )
@@ -2697,6 +2696,49 @@ export default async function handler(req, res) {
         const perdidosMes = dealsPrazo.filter(r => r.semantic_id === 'F' && String(r.data_fechamento || '').slice(0, 7) === mesRefIso);
         const abertos = dealsPrazo.filter(r => r.semantic_id === 'P');
 
+        // Busca "Prazo de pagamento" (UF_CRM_1704897798747 / UF_CRM_1724245209) direto no Bitrix24 para os ganhos do mês
+        const pagtoBitrixMap = {};
+        if (ganhosMes.length > 0) {
+          try {
+            const webhook = process.env.BITRIX_WEBHOOK_URL || 'https://grupocordeiro.bitrix24.com.br/rest/15605/83aqgne7c875cvkz';
+            const ids = ganhosMes.map(r => String(r.id));
+            for (let i = 0; i < ids.length; i += 50) {
+              const chunk = ids.slice(i, i + 50);
+              const params = new URLSearchParams();
+              for (const id of chunk) params.append('filter[ID][]', id);
+              params.append('select[]', 'ID');
+              params.append('select[]', 'UF_CRM_1704897798747');
+              params.append('select[]', 'UF_CRM_1724245209');
+              const bRes = await fetch(`${webhook.replace(/\/$/, '')}/crm.deal.list.json?${params.toString()}`, {
+                signal: AbortSignal.timeout(5000)
+              });
+              if (bRes.ok) {
+                const bData = await bRes.json();
+                for (const d of (bData.result || [])) {
+                  const txt = String(d.UF_CRM_1704897798747 || '').trim();
+                  const numField = d.UF_CRM_1724245209 !== null && d.UF_CRM_1724245209 !== undefined && d.UF_CRM_1724245209 !== '' ? Number(d.UF_CRM_1724245209) : null;
+                  const clean = txt.replace(/\d+\s*%/g, '');
+                  const m = clean.match(/(\d+)\s*(?:dias?|ddl)/i) || clean.match(/\b(\d{1,3})\b/);
+                  const parsed = m ? Number(m[1]) : (numField !== null && numField > 0 ? numField : null);
+                  pagtoBitrixMap[String(d.ID)] = {
+                    texto: txt || (parsed !== null ? `${parsed} dias` : 'Não informado'),
+                    dias: parsed
+                  };
+                }
+              }
+            }
+          } catch (ePagto) {
+            console.warn('Falha ao buscar Prazo de Pagamento no Bitrix24:', ePagto.message);
+          }
+        }
+
+        const numsPagto = ganhosMes
+          .map(r => pagtoBitrixMap[String(r.id)]?.dias)
+          .filter(v => v !== null && v !== undefined && !Number.isNaN(Number(v)));
+        const mediaPagtoMes = numsPagto.length
+          ? numsPagto.reduce((s, v) => s + Number(v), 0) / numsPagto.length
+          : null;
+
         const avgDias = arr => (arr.length ? arr.reduce((s, r) => s + Number(r.dias_negociacao || 0), 0) / arr.length : null);
 
         const porUnidadeMap = {};
@@ -2733,10 +2775,11 @@ export default async function handler(req, res) {
 
         prazoNegociacao = {
           resumo: {
-            mediaDiasGanhosYtd: avgDias(ganhosMes),
+            mediaDiasGanhosYtd: mediaPagtoMes,
             qtdGanhosYtd: ganhosMes.length,
-            mediaDiasGanhosMes: avgDias(ganhosMes),
+            mediaDiasGanhosMes: mediaPagtoMes,
             qtdGanhosMes: ganhosMes.length,
+            qtdComPrazoNumerico: numsPagto.length,
             mediaDiasPerdidosYtd: avgDias(perdidosMes),
             qtdPerdidosYtd: perdidosMes.length,
             mediaDiasPerdidosMes: avgDias(perdidosMes),
@@ -2791,7 +2834,9 @@ export default async function handler(req, res) {
               statusGrupo,
               dataCriacao: r.data_criacao,
               dataFechamento: r.data_fechamento,
-              diasNegociacao: Number(r.dias_negociacao || 0)
+              diasNegociacao: Number(r.dias_negociacao || 0),
+              prazoPagamentoTexto: pagtoBitrixMap[String(r.id)]?.texto || 'Não informado',
+              prazoPagamentoDias: pagtoBitrixMap[String(r.id)]?.dias ?? null
             });
             return ganhosMes
               .sort((a, b) => toNumber(b.valor) - toNumber(a.valor))

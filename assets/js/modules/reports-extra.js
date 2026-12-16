@@ -2524,7 +2524,7 @@
       emptyMsg: 'Sem cancelamentos pelo cliente no período.'
     });
 
-    // Aba Prazo Médio de Negociação (resumida: KPIs + tabela direta com contrato, negócio, pipeline, fase, vendedor, valor)
+    // Aba Prazo Médio de Pagamento (resumida: KPIs + tabela com contrato, negócio, cliente, prazo de pagamento, vendedor, valor)
     const pz = d.prazoNegociacao || {};
     const pzRes = pz.resumo || {};
     const fmtDias = v => (v === null || v === undefined || Number.isNaN(Number(v))) ? '—' : `${Number(v).toFixed(1).replace('.', ',')} dias`;
@@ -2532,13 +2532,16 @@
     if (elPzMes) {
       const mesAnoPz = `${mName}/${ex.ano || d.parametros?.year || ''}`;
       const elLblG = document.getElementById('rmrPrazoGanhosMesLabel');
-      if (elLblG) elLblG.textContent = `Prazo Médio · Ganhos ${mesAnoPz}`;
+      if (elLblG) elLblG.textContent = `Prazo Médio de Pagamento · ${mesAnoPz}`;
       const elTitN = document.getElementById('rmrPrazoNegTitulo');
-      if (elTitN) elTitN.textContent = `Negócios · Prazo Médio (${mesAnoPz})`;
+      if (elTitN) elTitN.textContent = `Negócios Ganhos · Prazo de Pagamento (${mesAnoPz})`;
 
       elPzMes.textContent = fmtDias(pzRes.mediaDiasGanhosMes);
       const elPzMesSub = document.getElementById('rmrPrazoGanhosMesSub');
-      if (elPzMesSub) elPzMesSub.textContent = `${fmtInt(pzRes.qtdGanhosMes)} ganhos em ${mesAnoPz}`;
+      if (elPzMesSub) {
+        const qtdNum = pzRes.qtdComPrazoNumerico ?? pzRes.qtdGanhosMes;
+        elPzMesSub.textContent = `${fmtInt(qtdNum)} com prazo numérico de ${fmtInt(pzRes.qtdGanhosMes)} ganhos em ${mesAnoPz}`;
+      }
       const elPzMetaSub = document.getElementById('rmrPrazoMetaSub');
       if (elPzMetaSub) {
         const mediaNum = pzRes.mediaDiasGanhosMes !== null && pzRes.mediaDiasGanhosMes !== undefined ? Number(pzRes.mediaDiasGanhosMes) : null;
@@ -2560,12 +2563,12 @@
 
         const rows = allPzNegs.filter(n => {
           if (!q) return true;
-          const hay = `${n.contrato || ''} ${n.negocio || ''} ${n.cliente || ''} ${n.fase || ''} ${n.vendedor || n.executivo || ''}`.toLowerCase();
+          const hay = `${n.contrato || ''} ${n.negocio || ''} ${n.cliente || ''} ${n.prazoPagamentoTexto || ''} ${n.vendedor || n.executivo || ''}`.toLowerCase();
           return hay.includes(q);
         });
 
         const elSubPz = document.getElementById('rmrPrazoNegSub');
-        if (elSubPz) elSubPz.textContent = `Bitrix24 (C19/C4) · ${fmtInt(rows.length)} negócios ganhos exibidos`;
+        if (elSubPz) elSubPz.textContent = `Bitrix24 (Prazo de Pagamento) · ${fmtInt(rows.length)} negócios ganhos exibidos`;
 
         document.getElementById('tbodyRmrPrazoNegocios').innerHTML = rows.length
           ? rows.map(n => `
@@ -2573,7 +2576,7 @@
                 <td><strong>${esc(n.contrato || (n.id ? `#${n.id}` : '—'))}</strong></td>
                 <td>${esc(n.negocio || '—')}</td>
                 <td>${esc(n.cliente || '—')}</td>
-                <td>${esc(n.fase || '—')}</td>
+                <td>${esc(n.prazoPagamentoTexto || 'Não informado')}</td>
                 <td>${esc(n.vendedor || n.executivo || '—')}</td>
                 <td class="num"><strong>${fmtMoedaExata(n.valor)}</strong></td>
               </tr>`).join('')
