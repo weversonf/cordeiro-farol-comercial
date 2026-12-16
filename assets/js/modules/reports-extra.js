@@ -582,9 +582,11 @@
     document.getElementById('rmrKpiMesDelta').textContent =
       `MoM: ${fmtPct(mesObj.variacaoMoMPct, true)} · YoY: ${fmtPct(mesObj.variacaoYoYPct, true)} · ${fmtInt(mesObj.qtdNfs)} NFs`;
 
+    const elMetaLbl = document.getElementById('rmrKpiMesMetaLabel');
+    if (elMetaLbl) elMetaLbl.textContent = `Meta ${mName}/${ex.ano}`;
     document.getElementById('rmrKpiMesMeta').textContent = fmtMoeda(mesObj.meta);
     document.getElementById('rmrKpiMesAting').textContent =
-      `Atingimento mês: ${fmtPct(mesObj.atingimentoPct)} · Aprop. CRM mês: ${fmtMoeda(mesObj.apropriacaoBitrix)}`;
+      `Atingimento mês: ${fmtPct(mesObj.atingimentoPct)}`;
 
     document.getElementById('rmrKpiYtdPrincipal').textContent = fmtMoeda(ytdObj.valorPrincipal);
     document.getElementById('rmrKpiYtdMeta').textContent =
