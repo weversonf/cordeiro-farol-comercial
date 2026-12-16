@@ -4375,11 +4375,143 @@
     }
   }
 
+  function initFatSd2PeriodoDd(selectEl) {
+    if (!selectEl) return;
+    selectEl.style.display = 'none';
+    let dd = selectEl.nextElementSibling;
+    if (!dd || !dd.classList.contains('fat-sd2-dd')) {
+      dd = document.createElement('div');
+      dd.className = 'rmr-dd fat-sd2-dd';
+      selectEl.insertAdjacentElement('afterend', dd);
+    }
+    const opts = Array.from(selectEl.options);
+    const curVal = selectEl.value ?? '';
+    const optSel = opts.find(o => o.value === curVal) || opts[0];
+    const triggerLabel = optSel ? optSel.textContent : '';
+
+    const anos = [];
+    const mesesPorAno = new Map();
+    const presets = [];
+    opts.forEach(o => {
+      const mAno = /^ano:(\d{4})$/.exec(o.value);
+      const mMes = /^(\d{4})-(\d{2})$/.exec(o.value);
+      if (mAno) {
+        const y = Number(mAno[1]);
+        anos.push(y);
+        if (!mesesPorAno.has(y)) mesesPorAno.set(y, new Set());
+      } else if (mMes) {
+        const y = Number(mMes[1]);
+        const m = Number(mMes[2]);
+        if (!mesesPorAno.has(y)) mesesPorAno.set(y, new Set());
+        mesesPorAno.get(y).add(m);
+      } else if (o.value) {
+        presets.push({ value: o.value, label: o.textContent });
+      }
+    });
+
+    const mCur = /^(?:ano:)?(\d{4})/.exec(curVal);
+    if (!dd._browseYear || !anos.includes(dd._browseYear)) {
+      dd._browseYear = (mCur && anos.includes(Number(mCur[1]))) ? Number(mCur[1]) : (anos[0] || new Date().getFullYear());
+    }
+
+    const selectAndClose = val => {
+      dd.classList.remove('is-open');
+      if (selectEl.value !== val) {
+        selectEl.value = val;
+        selectEl.dispatchEvent(new Event('change'));
+      }
+    };
+
+    const render = () => {
+      const browseYear = dd._browseYear;
+      const mesesSet = mesesPorAno.get(browseYear) || new Set();
+      const wholeVal = `ano:${browseYear}`;
+      const wasOpen = dd.classList.contains('is-open');
+
+      const presetsHtml = presets.map(p =>
+        `<button type="button" class="fat-period-pill${p.value === curVal ? ' is-selected' : ''}" data-val="${esc(p.value)}">${esc(p.label)}</button>`
+      ).join('');
+
+      const yearsHtml = anos.map(y => {
+        const isSel = curVal === `ano:${y}` || curVal.startsWith(`${y}-`);
+        const isBrowse = y === browseYear;
+        return `<button type="button" class="fat-period-year-btn${isBrowse ? ' is-browsing' : ''}${isSel ? ' is-selected' : ''}" data-year="${y}">${y}</button>`;
+      }).join('');
+
+      const monthsHtml = MESES_ABREV_PT.map((abrev, idx) => {
+        const m = idx + 1;
+        const iso = `${browseYear}-${String(m).padStart(2, '0')}`;
+        const hasData = mesesSet.has(m);
+        const isSel = curVal === iso;
+        return `<button type="button" class="fat-period-month-btn${isSel ? ' is-selected' : ''}" data-val="${iso}" ${hasData ? '' : 'disabled title="Sem faturamento na SD2 neste mês"'}>${abrev}</button>`;
+      }).join('');
+
+      dd.innerHTML = `
+        <button type="button" class="rmr-dd-trigger" title="${esc(triggerLabel)}">
+          <span class="rmr-dd-trigger-main">
+            <i class="ph ph-calendar-blank" style="flex-shrink:0;"></i>
+            <span class="rmr-dd-trigger-label">${esc(triggerLabel)}</span>
+          </span>
+          <i class="ph ph-caret-down" style="font-size:12px;opacity:.7;flex-shrink:0;"></i>
+        </button>
+        <div class="rmr-dd-menu fat-period-menu">
+          <div class="fat-period-section-label">Atalhos</div>
+          <div class="fat-period-presets">${presetsHtml}</div>
+          <div class="fat-period-section-label">Escolha o ano e o mês (ou o ano inteiro)</div>
+          <div class="fat-period-years">${yearsHtml}</div>
+          <button type="button" class="fat-period-whole-year${curVal === wholeVal ? ' is-selected' : ''}" data-val="${wholeVal}">
+            <span>Ano ${browseYear} inteiro</span>
+            ${curVal === wholeVal ? '<i class="ph ph-check"></i>' : '<i class="ph ph-arrow-right" style="opacity:.6;"></i>'}
+          </button>
+          <div class="fat-period-months">${monthsHtml}</div>
+        </div>`;
+      if (wasOpen) dd.classList.add('is-open');
+
+      dd.querySelector('.rmr-dd-trigger')?.addEventListener('click', ev => {
+        ev.stopPropagation();
+        const open = dd.classList.contains('is-open');
+        document.querySelectorAll('.rmr-dd.is-open').forEach(x => x.classList.remove('is-open'));
+        if (!open) {
+          if (mCur && anos.includes(Number(mCur[1]))) {
+            dd._browseYear = Number(mCur[1]);
+            dd.classList.add('is-open');
+            render();
+          } else {
+            dd.classList.add('is-open');
+          }
+        }
+      });
+
+      dd.querySelectorAll('.fat-period-year-btn').forEach(btn => {
+        btn.addEventListener('click', ev => {
+          ev.stopPropagation();
+          dd._browseYear = Number(btn.dataset.year);
+          render();
+        });
+      });
+
+      dd.querySelectorAll('.fat-period-pill, .fat-period-whole-year, .fat-period-month-btn:not(:disabled)').forEach(btn => {
+        btn.addEventListener('click', ev => {
+          ev.stopPropagation();
+          selectAndClose(btn.dataset.val || '');
+        });
+      });
+    };
+
+    render();
+    if (!document._rmrDdOutsideBound) {
+      document._rmrDdOutsideBound = true;
+      document.addEventListener('click', () => {
+        document.querySelectorAll('.rmr-dd.is-open').forEach(x => x.classList.remove('is-open'));
+      });
+    }
+  }
+
   function atualizarDropdownsFatSd2() {
-    initFatSd2CustomDd(document.getElementById('fatSd2Periodo'), 'ph-calendar-blank', null);
+    initFatSd2PeriodoDd(document.getElementById('fatSd2Periodo'));
     initFatSd2CustomDd(document.getElementById('fatSd2Unidade'), 'ph-buildings', '');
     initFatSd2CustomDd(document.getElementById('fatSd2Executivo'), 'ph-user', '');
-    initFatSd2CustomDd(document.getElementById('fatSd2PeriodoDet'), 'ph-calendar-blank', null);
+    initFatSd2PeriodoDd(document.getElementById('fatSd2PeriodoDet'));
     initFatSd2CustomDd(document.getElementById('fatSd2UnidadeDet'), 'ph-buildings', '');
     initFatSd2CustomDd(document.getElementById('fatSd2ExecutivoDet'), 'ph-user', '');
   }

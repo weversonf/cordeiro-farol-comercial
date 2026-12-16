@@ -3715,6 +3715,140 @@ tr.rmr-subrow-open > td {
   height: 1px;
   background: #cbd5e1;
 }
+.fat-sd2-dd .rmr-dd-menu.fat-period-menu {
+  width: 332px;
+  max-width: calc(100vw - 32px);
+  max-height: none;
+  padding: 10px;
+}
+.fat-period-section-label {
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: #64748b;
+  margin-bottom: 6px;
+}
+.fat-period-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding-bottom: 9px;
+  margin-bottom: 9px;
+  border-bottom: 1px solid #e2e8f0;
+}
+.fat-period-pill {
+  padding: 5px 9px;
+  border-radius: 7px;
+  border: 1px solid #d5dfe7;
+  background: #f8fafc;
+  color: var(--ink);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color .12s ease, border-color .12s ease, color .12s ease;
+}
+.fat-period-pill:hover {
+  border-color: #93b3cc;
+  background: #eff6ff;
+}
+.fat-period-pill.is-selected {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #fff;
+}
+.fat-period-years {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 8px;
+}
+.fat-period-year-btn {
+  padding: 4px 9px;
+  border-radius: 7px;
+  border: 1px solid #d5dfe7;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all .12s ease;
+}
+.fat-period-year-btn:hover {
+  border-color: #0ea5e9;
+  background: #f0f9ff;
+}
+.fat-period-year-btn.is-browsing {
+  background: #eff6ff;
+  border-color: #2563eb;
+  color: #1d4ed8;
+}
+.fat-period-year-btn.is-selected {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #fff;
+}
+.fat-period-whole-year {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 10px;
+  margin-bottom: 8px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: var(--navy);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all .12s ease;
+}
+.fat-period-whole-year:hover {
+  background: #eff6ff;
+  border-color: #60a5fa;
+}
+.fat-period-whole-year.is-selected {
+  background: #dbeafe;
+  border-color: #2563eb;
+  color: #1e3a8a;
+}
+.fat-period-months {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+.fat-period-month-btn {
+  padding: 6px 4px;
+  border-radius: 7px;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+  transition: all .12s ease;
+}
+.fat-period-month-btn:hover:not(:disabled) {
+  background: #f0f9ff;
+  border-color: #38bdf8;
+  color: #0369a1;
+}
+.fat-period-month-btn.is-selected {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #fff;
+}
+.fat-period-month-btn:disabled {
+  opacity: .35;
+  cursor: not-allowed;
+  background: #f8fafc;
+}
 @media (max-width: 900px) {
   .fat-detalhe-filters { grid-template-columns: 1fr; }
 }
