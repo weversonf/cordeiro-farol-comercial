@@ -13,14 +13,12 @@
   ];
   const MESES_CURTO = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 
-  function getDefaultPrevPeriod() {
+  function getDefaultPeriod() {
     const now = new Date();
-    const curY = now.getFullYear();
-    const curM = now.getMonth() + 1;
-    return curM === 1 ? { year: curY - 1, month: 12 } : { year: curY, month: curM - 1 };
+    return { year: now.getFullYear(), month: now.getMonth() + 1 };
   }
 
-  const initialPeriod = getDefaultPrevPeriod();
+  const initialPeriod = getDefaultPeriod();
 
   const state = {
     year: initialPeriod.year,
@@ -230,15 +228,15 @@
           </div>
         </div>
       `);
-    } else if (reqY === initialPeriod.year && reqM === initialPeriod.month && (reqY !== curY || reqM !== curM)) {
+    } else if (reqY !== curY || reqM !== curM) {
       const curLabel = `${MESES_PT[curM - 1]}/${curY}`;
       html.push(`
         <div class="report-status-banner is-info">
           <i class="ph ph-broadcast"></i>
           <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;width:100%;">
-            <span><strong>Competência fechada (${esc(MESES_PT[reqM - 1])}/${reqY}):</strong> para acompanhar a Cobertura de Carteira ao vivo do mês corrente, acesse ${esc(curLabel)}.</span>
+            <span><strong>Competência anterior (${esc(MESES_PT[reqM - 1])}/${reqY}):</strong> para acompanhar a Cobertura de Carteira e os lançamentos ao vivo do mês corrente, acesse ${esc(curLabel)}.</span>
             <button type="button" id="btnExecIrMesAtual" data-cur-y="${curY}" data-cur-m="${curM}" style="padding:5px 12px;border-radius:999px;border:1px solid #0284c7;background:#ffffff;color:#0369a1;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;">
-              Ver Cobertura ${esc(curLabel)} →
+              Ver ${esc(curLabel)} →
             </button>
           </div>
         </div>
@@ -317,7 +315,7 @@
     document.getElementById('execCompMetaMes').textContent = fmtMoeda(r.metaMes);
     document.getElementById('execCompMetaMesSub').textContent = `Atingimento ${mesNome}: ${fmtPct(r.atingimentoMesPct)} · YTD ${fmtPct(r.atingimentoYtdPct)}`;
     document.getElementById('execCompCobPct').textContent = fmtPct(r.coberturaPct);
-    document.getElementById('execCompCobSub').textContent = `${fmtInt(r.coberturaCobertosAB)} / ${fmtInt(r.coberturaCarteiraAB)} clientes A/B cobertos`;
+    document.getElementById('execCompCobSub').textContent = `Cob. ${mesNome}: ${fmtInt(r.coberturaCobertosAB)} / ${fmtInt(r.coberturaCarteiraAB)} clientes A/B cobertos`;
     document.getElementById('execCompMedVal').textContent = fmtMoeda(r.medicoesValor);
     document.getElementById('execCompMedSub').textContent = `${fmtInt(r.medicoesQtd)} itens pendentes (${data.fontes?.medicoes?.competenciaExibida || '—'})`;
     document.getElementById('execCompTag').textContent = `${lista.length} executivos · ${mesNome}/${data.parametros?.year}`;
@@ -511,7 +509,7 @@
     } else {
       document.getElementById('execKpiCobPct').textContent = fmtPct(cob.percentual);
       document.getElementById('execKpiCobSub').textContent =
-        `${fmtInt(cob.cobertosDistintosAB)} de ${fmtInt(cob.carteiraAB)} clientes A/B cobertos · Faltam ${fmtInt(cob.pendentesAB)}`;
+        `Cob. ${mesNome}: ${fmtInt(cob.cobertosDistintosAB)} de ${fmtInt(cob.carteiraAB)} clientes A/B cobertos · Faltam ${fmtInt(cob.pendentesAB)}`;
       const cobBar = document.getElementById('execKpiCobBar');
       if (cobBar) {
         const cobClamp = Math.max(0, Math.min(100, Number(cob.percentual || 0)));
@@ -867,7 +865,7 @@
   }
 
   function reset() {
-    const def = getDefaultPrevPeriod();
+    const def = getDefaultPeriod();
     state.year = def.year;
     state.month = def.month;
     state.selectedExec = 'ALL';
