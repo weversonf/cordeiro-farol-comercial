@@ -230,6 +230,19 @@
           </div>
         </div>
       `);
+    } else if (reqY === initialPeriod.year && reqM === initialPeriod.month && (reqY !== curY || reqM !== curM)) {
+      const curLabel = `${MESES_PT[curM - 1]}/${curY}`;
+      html.push(`
+        <div class="report-status-banner is-info">
+          <i class="ph ph-broadcast"></i>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;width:100%;">
+            <span><strong>Competência fechada (${esc(MESES_PT[reqM - 1])}/${reqY}):</strong> para acompanhar a Cobertura de Carteira ao vivo do mês corrente, acesse ${esc(curLabel)}.</span>
+            <button type="button" id="btnExecIrMesAtual" data-cur-y="${curY}" data-cur-m="${curM}" style="padding:5px 12px;border-radius:999px;border:1px solid #0284c7;background:#ffffff;color:#0369a1;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;">
+              Ver Cobertura ${esc(curLabel)} →
+            </button>
+          </div>
+        </div>
+      `);
     }
 
     if (!fCob.disponivel) {
@@ -274,6 +287,16 @@
       const sel = document.getElementById('execPeriodoSelect');
       if (sel) sel.value = `${y}-${String(m).padStart(2, '0')}`;
       load(false);
+    });
+    document.getElementById('btnExecIrMesAtual')?.addEventListener('click', e => {
+      const y = Number(e.currentTarget.dataset.curY);
+      const m = Number(e.currentTarget.dataset.curM);
+      if (!y || !m) return;
+      state.year = y;
+      state.month = m;
+      const sel = document.getElementById('execPeriodoSelect');
+      if (sel) sel.value = `${y}-${String(m).padStart(2, '0')}`;
+      load(true);
     });
   }
 

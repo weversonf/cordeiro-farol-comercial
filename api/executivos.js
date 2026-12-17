@@ -196,13 +196,22 @@ async function bitrixPaginar(hook, metodo, parametros, selecionar, maxPages = 80
 
 let spaFieldsCache = null;
 const COBERTURA_CACHE = new Map();
-const COBERTURA_CACHE_TTL = 10 * 60 * 1000; // 10 minutos
+const COBERTURA_CACHE_TTL = 2 * 60 * 1000; // 2 minutos
 const DASHBOARD_MONTH_CACHE = new Map();
-const DASHBOARD_CACHE_TTL = 5 * 60 * 1000; // 5 minutos
+const DASHBOARD_CACHE_TTL = 2 * 60 * 1000; // 2 minutos
+
+function addDaysIso(isoDate, deltaDays) {
+  const [y, m, d] = String(isoDate).split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + deltaDays));
+  return dt.toISOString().slice(0, 10);
+}
 
 async function consultarCoberturaAoVivo(hook, year, month, targetExecs) {
   const inicio = `${year}-${String(month).padStart(2, '0')}-01`;
   const fim = month === 12 ? `${year + 1}-01-01` : `${year}-${String(month + 1).padStart(2, '0')}-01`;
+  // Margem de +-1 dia no filtro da API Bitrix evita corte por fuso horario (+03:00 vs UTC) no dia 01
+  const filterInicio = addDaysIso(inicio, -1);
+  const filterFim = addDaysIso(fim, 1);
   const crmIds = targetExecs.map(e => e.crmId).filter(Boolean);
 
   if (!spaFieldsCache) {
@@ -222,8 +231,8 @@ async function consultarCoberturaAoVivo(hook, year, month, targetExecs) {
         order: { id: 'DESC' },
         filter: {
           ...(crmIds.length === 1 ? { assignedById: crmIds[0] } : {}),
-          [`>=${UF_DATA_CONTATO}`]: `${inicio}T00:00:00`,
-          [`<${UF_DATA_CONTATO}`]: `${fim}T00:00:00`
+          [`>=${UF_DATA_CONTATO}`]: `${filterInicio}T00:00:00`,
+          [`<${UF_DATA_CONTATO}`]: `${filterFim}T00:00:00`
         }
       },
       r => r?.items || []
@@ -1137,7 +1146,10 @@ export default async function handler(req, res) {
 
   const fresh = bundle.fresh || {};
 
-  res.setHeader('Cache-Control', 'private, max-age=60, stale-while-revalidate=300');
+  res.setHeader(
+    'Cache-Control',
+    forceFresh ? 'no-store' : 'private, max-age=30, stale-while-revalidate=60'
+  );
 
   return res.status(200).json({
     ok: true,
