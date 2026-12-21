@@ -132,7 +132,7 @@
         try { ok = await syncHandler(item); } catch { ok = false; }
       } else {
         try {
-          const r = await fetch("/api/orcamentos-sync", {
+          const r = await fetch("/api/orcamentos-bitrix", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(item)
