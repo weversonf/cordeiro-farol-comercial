@@ -17,6 +17,7 @@
     exec: '',
     unit: '',
     status: '',
+    stage: '',
     posSearch: '',
     posPendencia: '',
     selectedDealId: null
@@ -60,6 +61,7 @@
     if (state.exec && d.exec !== state.exec) return false;
     if (state.unit && d.unit !== state.unit) return false;
     if (state.status && d.statusBackoffice !== state.status) return false;
+    if (state.stage && d.stage !== state.stage) return false;
 
     if (state.pill === 'karine' && !d.temTarefaKarine) return false;
     if (state.pill === 'parado' && d.hoursInQueue <= 48) return false;
@@ -112,7 +114,7 @@
 
     const statuses = ['Na fila', 'Em orçamento / minuta', 'Aguardando Executivo', 'Aguardando Financeiro', 'Pronta p/ envio', 'Concluída'];
 
-    tbody.innerHTML = filtered.slice(0, 150).map(d => {
+    tbody.innerHTML = filtered.slice(0, 200).map(d => {
       const govBadges = [];
       if (!d.sop.hasDates) govBadges.push(`<span class="bo-badge warn"><i class="ph ph-calendar-x"></i> Sem Data S&amp;OP</span>`);
       if (!d.sop.hasValue) govBadges.push(`<span class="bo-badge warn"><i class="ph ph-currency-circle-dollar"></i> Valor R$ 0</span>`);
@@ -337,8 +339,22 @@
     const all = boPayload?.filaPropostas || [];
     const execs = [...new Set(all.map(d => d.exec).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
     const units = [...new Set(all.map(d => d.unit).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    const stageMap = new Map();
+    for (const d of all) {
+      if (!d.stage) continue;
+      const prev = stageMap.get(d.stage);
+      const sortVal = Number.isFinite(d.stageSort) ? d.stageSort : 999;
+      if (!prev || sortVal < prev.sort) {
+        stageMap.set(d.stage, { stage: d.stage, sort: sortVal });
+      }
+    }
+    const stages = Array.from(stageMap.values())
+      .sort((a, b) => a.sort - b.sort || a.stage.localeCompare(b.stage, 'pt-BR'))
+      .map(x => x.stage);
+
     core().preencherSelectFiltro('boFilterExec', execs, 'Todos os Executivos');
     core().preencherSelectFiltro('boFilterUnit', units, 'Todas as Unidades');
+    core().preencherSelectFiltro('boFilterStage', stages, 'Todas Colunas do Kanban');
   }
 
   function openDrawer(dealId) {
@@ -560,6 +576,10 @@
     });
     document.getElementById('boFilterStatus')?.addEventListener('change', e => {
       state.status = e.target.value;
+      renderFila();
+    });
+    document.getElementById('boFilterStage')?.addEventListener('change', e => {
+      state.stage = e.target.value;
       renderFila();
     });
 

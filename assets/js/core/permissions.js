@@ -17,7 +17,10 @@ const RELATORIOS_CATALOGO_IDS = [
   'inadimplencia',
   'faturamento',
   'backoffice',
-  'executivos'
+  'executivos',
+  'resumo-semanal',
+  'ranking',
+  'orcamentos'
 ];
 
 const RELATORIOS_CENTRAIS_IDS = [
@@ -36,7 +39,10 @@ const RELATORIOS_ROTULOS = {
   inadimplencia: 'Inadimplência por Executivo, Margem & Cliente',
   faturamento: 'Faturamento (SD2)',
   backoffice: 'Backoffice · Propostas & AS',
-  executivos: 'Painel Executivo'
+  executivos: 'Painel Executivo',
+  'resumo-semanal': 'Resumo Semanal',
+  ranking: 'Ranking de Executivos',
+  orcamentos: 'Orçamentos de Locação'
 };
 
 function parsePerfilRelatorios(raw) {
@@ -58,7 +64,7 @@ function parsePerfilRelatorios(raw) {
   if (perfil.toLowerCase() === 'executivo') {
     return { perfil, itens: ['executivos'] };
   }
-  return { perfil, itens: [...RELATORIOS_CATALOGO_IDS] };
+  return { perfil, itens: RELATORIOS_CATALOGO_IDS.filter(k => k !== 'orcamentos') };
 }
 
 function serializePerfilRelatorios(perfil, itens) {
@@ -68,7 +74,7 @@ function serializePerfilRelatorios(perfil, itens) {
       .map(s => String(s || '').trim().toLowerCase())
       .filter(k => RELATORIOS_CATALOGO_IDS.includes(k))
   ));
-  if (cleanPerfil.toLowerCase() === 'executivo') {
+  if (cleanPerfil.toLowerCase() === 'executivo' && cleanItens.length === 0) {
     return 'Executivo|executivos';
   }
   return `${cleanPerfil}|${cleanItens.join(',')}`;
@@ -94,9 +100,7 @@ function getRelatoriosPermitidos(user) {
 
 function podeAcessarRelatorio(user, reportKey) {
   const permitidos = getRelatoriosPermitidos(user);
-  if (permitidos.includes(reportKey)) return true;
-  if (reportKey === 'contratos-tipos' && permitidos.includes('contratos')) return true;
-  return false;
+  return permitidos.includes(reportKey);
 }
 
 function isRelatoriosPerfilExecutivo(user) {
@@ -112,6 +116,21 @@ function podeAcessarCentralRelatorios(user) {
 
 function podeAcessarPainelExecutivos(user) {
   return podeAcessarRelatorios(user) && podeAcessarRelatorio(user, 'executivos');
+}
+
+function podeAcessarResumoSemanal(user) {
+  if (!user) return false;
+  return isAdminMaster(user.email) || (podeAcessarRelatorios(user) && podeAcessarRelatorio(user, 'resumo-semanal'));
+}
+
+function podeAcessarRanking(user) {
+  if (!user) return false;
+  return isAdminMaster(user.email) || (podeAcessarRelatorios(user) && podeAcessarRelatorio(user, 'ranking'));
+}
+
+function podeAcessarOrcamentos(user) {
+  if (!user) return false;
+  return isAdminMaster(user.email) || (podeAcessarRelatorios(user) && podeAcessarRelatorio(user, 'orcamentos'));
 }
 
 function podeEditarContratos(user) {

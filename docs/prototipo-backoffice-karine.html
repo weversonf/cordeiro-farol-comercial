@@ -1,0 +1,1748 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Protótipo · Visão Backoffice (Karine) · Farol Cordeiro Comercial</title>
+  <link rel="icon" type="image/png" href="../assets/img/logo-cordeiro-icon.png">
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <style>
+    :root {
+      --canvas: #f4f6f8;
+      --surface: #ffffff;
+      --navy: #0d2942;
+      --navy-deep: #091d30;
+      --gold: #c8952e;
+      --blue: #1b6fa8;
+      --green: #21835b;
+      --red: #c74747;
+      --amber: #b45309;
+      --purple: #604d9a;
+      --line: #d9e1e8;
+      --ink: #172b42;
+      --ink-soft: #52657a;
+      --ink-dim: #718195;
+      --font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-family);
+      background: var(--canvas);
+      color: var(--ink);
+      line-height: 1.5;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Faixa de aviso de protótipo */
+    .proto-banner {
+      background: #fffbeb;
+      border-bottom: 1px solid #fde68a;
+      color: #92400e;
+      font-size: 12px;
+      padding: 8px 34px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .proto-banner strong {
+      font-weight: 700;
+    }
+    .proto-banner-tag {
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      color: #92400e;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+    }
+
+    /* Header padrão Farol Cordeiro Comercial */
+    .portal-header {
+      background: var(--navy);
+      border-bottom: 3px solid var(--gold);
+      padding: 0 34px;
+      min-height: 74px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 32px;
+      align-self: stretch;
+      min-width: 0;
+    }
+
+    .header-logo-box {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      height: 74px;
+      flex-shrink: 0;
+    }
+    .header-logo-box img {
+      height: 29px;
+      width: auto;
+    }
+    .header-logo-fallback {
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
+      background: rgba(200, 149, 46, 0.22);
+      border: 1px solid rgba(241, 207, 141, 0.55);
+      color: #f1cf8d;
+      display: none;
+      place-items: center;
+      font-weight: 800;
+      font-size: 14px;
+    }
+    .header-brand-title {
+      color: #fff;
+      border-left: 1px solid rgba(255, 255, 255, 0.25);
+      padding-left: 13px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+    }
+
+    .header-nav {
+      display: flex;
+      align-items: center;
+      align-self: stretch;
+      gap: 4px;
+    }
+
+    .nav-tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: rgba(255, 255, 255, 0.72);
+      text-decoration: none;
+      height: 71px;
+      padding: 0 14px;
+      font-size: 12px;
+      font-weight: 600;
+      position: relative;
+      cursor: pointer;
+      background: transparent;
+      border: 0;
+      white-space: nowrap;
+    }
+    .nav-tab-btn::after {
+      content: "";
+      position: absolute;
+      right: 14px;
+      bottom: 0;
+      left: 14px;
+      height: 3px;
+      background: transparent;
+    }
+    .nav-tab-btn:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.055);
+    }
+    .nav-tab-btn.active {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .nav-tab-btn.active::after {
+      background: var(--gold);
+    }
+
+    .badge-private {
+      background: rgba(200, 149, 46, 0.2);
+      border: 1px solid rgba(231, 192, 105, 0.55);
+      color: #f1cf8d;
+      font-size: 9px;
+      font-weight: 700;
+      padding: 2px 5px;
+      border-radius: 3px;
+      text-transform: uppercase;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .user-profile-widget {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .user-avatar-circle {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.38);
+      display: grid;
+      place-items: center;
+      color: #f1cf8d;
+      font-size: 15px;
+    }
+    .user-name {
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      display: block;
+      line-height: 1.2;
+    }
+    .user-role {
+      color: #f1cf8d;
+      font-size: 10px;
+      font-weight: 600;
+      display: block;
+    }
+
+    /* Main container */
+    .portal-main {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 32px 32px 56px;
+    }
+
+    /* Cabeçalho da página */
+    .reports-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+    .section-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--blue);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .section-title {
+      color: var(--ink);
+      font-size: 27px;
+      font-weight: 750;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+    }
+    .section-desc {
+      color: var(--ink-soft);
+      font-size: 13px;
+      margin-top: 5px;
+      max-width: 780px;
+    }
+
+    .reports-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn-primary-farol,
+    .btn-secondary-farol {
+      height: 38px;
+      border-radius: 5px;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 0 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn-primary-farol {
+      background: var(--navy);
+      color: #fff;
+      border: 1px solid var(--navy);
+    }
+    .btn-primary-farol:hover {
+      background: #123957;
+    }
+    .btn-secondary-farol {
+      background: #fff;
+      color: var(--ink);
+      border: 1px solid #cbd5df;
+    }
+    .btn-secondary-farol:hover {
+      background: #f1f5f7;
+      border-color: #9eb0bf;
+    }
+
+    /* Barra de fontes conectadas */
+    .reports-source-bar {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      margin-bottom: 18px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      color: var(--ink-soft);
+      font-size: 11px;
+    }
+    .reports-source-bar span {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .reports-source-bar i {
+      color: var(--blue);
+      font-size: 14px;
+    }
+    .reports-updated-at {
+      margin-left: auto;
+      color: var(--ink-dim);
+      font-weight: 600;
+    }
+
+    /* Sub-tabs da visão Backoffice */
+    .subtabs-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 18px;
+      overflow-x: auto;
+    }
+    .subtab-btn {
+      background: transparent;
+      border: 0;
+      border-bottom: 3px solid transparent;
+      padding: 10px 14px;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-soft);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      white-space: nowrap;
+    }
+    .subtab-btn:hover {
+      color: var(--ink);
+    }
+    .subtab-btn.active {
+      color: var(--navy);
+      border-bottom-color: var(--gold);
+    }
+    .subtab-count {
+      background: #edf2f7;
+      color: var(--ink);
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+    .subtab-btn.active .subtab-count {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    /* KPI Grid */
+    .report-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .report-kpi-card {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px 18px;
+      min-width: 0;
+    }
+    .report-kpi-card:nth-child(1) { border-top: 3px solid var(--blue); }
+    .report-kpi-card:nth-child(2) { border-top: 3px solid var(--red); }
+    .report-kpi-card:nth-child(3) { border-top: 3px solid var(--gold); }
+    .report-kpi-card:nth-child(4) { border-top: 3px solid var(--green); }
+    .report-kpi-card span {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--ink-soft);
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      font-size: 10px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .report-kpi-card strong {
+      display: block;
+      color: var(--ink);
+      font-size: 24px;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+    }
+    .report-kpi-card small {
+      display: block;
+      color: var(--ink-dim);
+      font-size: 11px;
+      margin-top: 6px;
+    }
+
+    /* Barra de filtros */
+    .filters-bar {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .search-box {
+      position: relative;
+      flex: 1 1 260px;
+      min-width: 220px;
+    }
+    .search-box i {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--ink-dim);
+      font-size: 15px;
+    }
+    .search-box input {
+      width: 100%;
+      height: 36px;
+      border: 1px solid #cbd5df;
+      border-radius: 6px;
+      padding: 0 12px 0 34px;
+      font: inherit;
+      font-size: 12px;
+      color: var(--ink);
+      background: #fff;
+    }
+    .search-box input:focus,
+    .filter-select:focus {
+      outline: none;
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(27, 111, 168, 0.14);
+    }
+    .filter-select {
+      height: 36px;
+      border: 1px solid #cbd5df;
+      border-radius: 6px;
+      padding: 0 10px;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+      background: #fff;
+      cursor: pointer;
+    }
+
+    .quick-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .quick-pill {
+      border: 1px solid #cbd5df;
+      background: #fff;
+      color: var(--ink-soft);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .quick-pill:hover {
+      border-color: #9eb0bf;
+      color: var(--ink);
+    }
+    .quick-pill.active {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: #fff;
+    }
+
+    /* Tabela principal */
+    .table-card {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .table-wrap {
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 1020px;
+    }
+    thead th {
+      background: #f1f4f6;
+      color: #52657a;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      text-align: left;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+      white-space: nowrap;
+    }
+    tbody td {
+      padding: 13px 14px;
+      border-bottom: 1px solid #e7ecf0;
+      vertical-align: top;
+      font-size: 12px;
+    }
+    tbody tr {
+      transition: background 0.12s ease;
+    }
+    tbody tr:hover td {
+      background: #f8fafc;
+    }
+    tbody tr.is-selected td {
+      background: #eef6fc;
+    }
+
+    .deal-id-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--blue);
+      background: #e8f4f9;
+      border: 1px solid #c1e1ee;
+      padding: 2px 7px;
+      border-radius: 4px;
+      margin-bottom: 4px;
+    }
+    .deal-title {
+      font-weight: 700;
+      color: var(--ink);
+      font-size: 13px;
+      line-height: 1.35;
+      cursor: pointer;
+    }
+    .deal-title:hover {
+      color: var(--blue);
+      text-decoration: underline;
+    }
+    .deal-company {
+      color: var(--ink-soft);
+      font-size: 11px;
+      margin-top: 3px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .meta-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .exec-name {
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .stage-label {
+      font-size: 11px;
+      color: var(--ink-soft);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 4px;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+    .badge-ok { background: #eaf6ef; color: #176745; border-color: #c8e6d4; }
+    .badge-warn { background: #fff7ed; color: #b45309; border-color: #fed7aa; }
+    .badge-danger { background: #fff0f0; color: #a83232; border-color: #f2cccc; }
+    .badge-info { background: #e8f4f9; color: #1b6fa8; border-color: #c1e1ee; }
+    .badge-purple { background: #f0edfb; color: #604d9a; border-color: #d8d0f2; }
+    .badge-neutral { background: #f3f5f7; color: #52657a; border-color: #d9e1e8; }
+
+    .signals-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      max-width: 310px;
+    }
+
+    .status-select {
+      height: 30px;
+      border: 1px solid #cbd5df;
+      border-radius: 5px;
+      padding: 0 8px;
+      font: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink);
+      background: #fff;
+      cursor: pointer;
+      width: 100%;
+      max-width: 175px;
+    }
+    .triage-note-preview {
+      font-size: 11px;
+      color: var(--ink-dim);
+      margin-top: 5px;
+      max-width: 180px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .row-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .btn-row {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 5px;
+      border: 1px solid #cbd5df;
+      background: #fff;
+      color: var(--ink);
+      font: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .btn-row:hover {
+      background: #f1f5f7;
+      border-color: #9eb0bf;
+    }
+    .btn-row.primary {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: #fff;
+    }
+    .btn-row.primary:hover {
+      background: #123957;
+    }
+
+    /* Painéis das abas secundárias */
+    .split-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .report-panel {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 18px 20px;
+    }
+    .report-panel-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid #edf0f3;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+    }
+    .report-panel-eyebrow {
+      color: var(--blue);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-size: 10px;
+      font-weight: 700;
+    }
+    .report-panel h2 {
+      font-size: 15px;
+      color: var(--ink);
+      margin-top: 2px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 155px 1fr 70px;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px solid #f0f3f6;
+      font-size: 12px;
+    }
+    .bar-row:last-child { border-bottom: 0; }
+    .bar-track {
+      height: 8px;
+      background: #eef2f6;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      background: var(--blue);
+      border-radius: 999px;
+    }
+
+    /* Drawer lateral Raio-X 360º */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(9, 24, 41, 0.45);
+      z-index: 900;
+      display: none;
+      justify-content: flex-end;
+    }
+    .drawer-backdrop.open {
+      display: flex;
+    }
+    .drawer-panel {
+      width: 100%;
+      max-width: 560px;
+      background: #fff;
+      height: 100%;
+      overflow-y: auto;
+      box-shadow: -12px 0 36px rgba(9, 24, 41, 0.25);
+      display: flex;
+      flex-direction: column;
+    }
+    .drawer-header {
+      background: var(--navy);
+      color: #fff;
+      padding: 20px 24px;
+      border-bottom: 3px solid var(--gold);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .drawer-eyebrow {
+      color: #f1cf8d;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .drawer-header h3 {
+      font-size: 17px;
+      line-height: 1.3;
+    }
+    .drawer-close {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #fff;
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .drawer-close:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+    .drawer-body {
+      padding: 20px 24px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .drawer-card {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 14px 16px;
+      background: #fbfcfd;
+    }
+    .drawer-card-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-soft);
+      margin-bottom: 10px;
+    }
+    .drawer-card-title span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .drawer-kv-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .kv-item small {
+      display: block;
+      font-size: 10px;
+      color: var(--ink-dim);
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+    .kv-item strong {
+      font-size: 13px;
+      color: var(--ink);
+    }
+
+    .checklist {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .check-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      padding: 6px 10px;
+      background: #fff;
+      border: 1px solid #e6ecf2;
+      border-radius: 6px;
+    }
+
+    .drawer-textarea {
+      width: 100%;
+      min-height: 76px;
+      border: 1px solid #cbd5df;
+      border-radius: 6px;
+      padding: 9px 11px;
+      font: inherit;
+      font-size: 12px;
+      resize: vertical;
+      margin-top: 8px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--navy);
+      color: #fff;
+      border-left: 4px solid var(--gold);
+      padding: 11px 16px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: 0 10px 26px rgba(9, 24, 41, 0.28);
+      display: none;
+      z-index: 1200;
+    }
+    .toast.show { display: block; }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 980px) {
+      .portal-header { padding: 0 16px; }
+      .header-nav { display: none; }
+      .portal-main { padding: 20px 16px 40px; }
+      .report-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .split-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .report-kpi-grid { grid-template-columns: 1fr; }
+      .drawer-kv-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="proto-banner">
+    <div>
+      <span class="proto-banner-tag">Protótipo Conceitual</span>
+      <strong> Visão Backoffice · Karine Santos</strong> — Dados fictícios ilustrativos para validar o conceito antes de ligar no DW (`stage_bitrix` + `stage_protheus` + `comercial`).
+    </div>
+    <div>Clique em qualquer proposta ou em <strong>Raio-X 360º</strong> para ver os cruzamentos fora do Bitrix.</div>
+  </div>
+
+  <!-- Header padrão Farol -->
+  <header class="portal-header">
+    <div class="header-left">
+      <div class="header-logo-box">
+        <img src="../assets/img/logo-cordeiro-branca.png" alt="Grupo Cordeiro" onerror="this.style.display='none'; this.nextElementSibling.style.display='grid';">
+        <span class="header-logo-fallback">GC</span>
+        <span class="header-brand-title">FAROL CORDEIRO COMERCIAL</span>
+      </div>
+      <nav class="header-nav" aria-label="Navegação principal">
+        <a href="#" class="nav-tab-btn" onclick="return false;"><i class="ph ph-lighthouse"></i><span>Farol Cordeiro</span></a>
+        <a href="#" class="nav-tab-btn active" onclick="return false;">
+          <i class="ph ph-tray"></i>
+          <span>Relatórios · Backoffice</span>
+          <span class="badge-private">Karine</span>
+        </a>
+      </nav>
+    </div>
+    <div class="header-right">
+      <div class="user-profile-widget">
+        <div class="user-avatar-circle"><i class="ph ph-user"></i></div>
+        <div>
+          <span class="user-name">Karine Santos</span>
+          <span class="user-role">Backoffice Comercial · Bitrix #5317</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="portal-main">
+    <div class="reports-header">
+      <div>
+        <div class="section-eyebrow"><i class="ph ph-stack"></i><span>Mesa de Triagem &amp; Inteligência de Propostas</span></div>
+        <h1 class="section-title">Central Backoffice · Propostas &amp; Contratos</h1>
+        <p class="section-desc">
+          O Bitrix continua sendo o local de movimentação dos cards. Aqui você enxerga a fila priorizada com o que o Bitrix não cruza: risco financeiro no Protheus, nota de NPS, contratos vigentes e pendências para emissão sem retrabalho.
+        </p>
+      </div>
+      <div class="reports-actions">
+        <button type="button" class="btn-secondary-farol" id="btnSimularSync">
+          <i class="ph ph-arrows-clockwise"></i>
+          <span>Sincronizar Bitrix agora</span>
+        </button>
+        <button type="button" class="btn-primary-farol" id="btnExportarFila">
+          <i class="ph ph-file-xls"></i>
+          <span>Exportar fila do dia</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Barra de fontes integradas -->
+    <div class="reports-source-bar">
+      <span><i class="ph ph-kanban"></i> <strong>Bitrix24:</strong> Cards &amp; Tarefas (#5317)</span>
+      <span><i class="ph ph-bank"></i> <strong>Protheus SE1010:</strong> Inadimplência &amp; Aging</span>
+      <span><i class="ph ph-receipt"></i> <strong>Protheus SD2010:</strong> Histórico &amp; Contrato Ativo</span>
+      <span><i class="ph ph-smiley"></i> <strong>Pesquisa NPS:</strong> Última Nota do Cliente</span>
+      <span><i class="ph ph-crane"></i> <strong>Frota / S&amp;OP:</strong> Datas &amp; Disponibilidade</span>
+      <span class="reports-updated-at" id="lastSyncText">Última leitura DW: hoje às 16:30 · Sync rápido disponível</span>
+    </div>
+
+    <!-- Sub-abas -->
+    <div class="subtabs-bar" role="tablist">
+      <button type="button" class="subtab-btn active" data-tab="fila" role="tab" aria-selected="true">
+        <i class="ph ph-list-checks"></i>
+        <span>Fila de Propostas (Bitrix + Raio-X)</span>
+        <span class="subtab-count" id="countTabFila">6</span>
+      </button>
+      <button type="button" class="subtab-btn" data-tab="pos" role="tab" aria-selected="false">
+        <i class="ph ph-file-text"></i>
+        <span>Pós-Fechamento &amp; Contratos Pendentes</span>
+        <span class="subtab-count">3</span>
+      </button>
+      <button type="button" class="subtab-btn" data-tab="sla" role="tab" aria-selected="false">
+        <i class="ph ph-timer"></i>
+        <span>Gargalos &amp; SLA (Backoffice vs. Executivo)</span>
+      </button>
+    </div>
+
+    <!-- ABA 1: FILA DE PROPOSTAS -->
+    <section id="tab-fila">
+      <div class="report-kpi-grid">
+        <div class="report-kpi-card">
+          <span>Propostas na Fila <i class="ph ph-tray"></i></span>
+          <strong id="kpiTotal">6</strong>
+          <small>Valor estimado em aberto: R$ 4,82 Mi</small>
+        </div>
+        <div class="report-kpi-card">
+          <span>Parado &gt; 48h sem atualização <i class="ph ph-warning-circle"></i></span>
+          <strong id="kpiSla">2</strong>
+          <small>Cards sem movimentação ou resposta na fila</small>
+        </div>
+        <div class="report-kpi-card">
+          <span>Alertas Protheus / NPS <i class="ph ph-shield-warning"></i></span>
+          <strong id="kpiAlertas">3</strong>
+          <small>Inadimplência vencida ou cliente Detrator</small>
+        </div>
+        <div class="report-kpi-card">
+          <span>Travado c/ Executivo <i class="ph ph-user-switch"></i></span>
+          <strong id="kpiExec">2</strong>
+          <small>Falta escopo, valor ou data prevista S&amp;OP</small>
+        </div>
+      </div>
+
+      <div class="filters-bar">
+        <div class="search-box">
+          <i class="ph ph-magnifying-glass"></i>
+          <input type="search" id="searchInput" placeholder="Buscar por nº card, empresa, CNPJ, equipamento ou executivo...">
+        </div>
+        <select id="filterExec" class="filter-select" aria-label="Filtrar por executivo">
+          <option value="">Todos os Executivos</option>
+          <option value="Cristiano Assis">Cristiano Assis</option>
+          <option value="Cristiane Lucio">Cristiane Lucio</option>
+          <option value="Fernando Oliveira">Fernando Oliveira</option>
+          <option value="Fabrício Medeiros">Fabrício Medeiros</option>
+          <option value="Bruno Pessoa">Bruno Pessoa</option>
+        </select>
+        <select id="filterStatus" class="filter-select" aria-label="Filtrar por status backoffice">
+          <option value="">Todos Status Backoffice</option>
+          <option value="Na fila">Na fila</option>
+          <option value="Em orçamento / minuta">Em orçamento / minuta</option>
+          <option value="Aguardando Executivo">Aguardando Executivo</option>
+          <option value="Aguardando Financeiro">Aguardando Financeiro</option>
+          <option value="Pronta p/ envio">Pronta p/ envio</option>
+        </select>
+      </div>
+
+      <div class="quick-pills" id="quickPills">
+        <button type="button" class="quick-pill active" data-pill="all">Todas (6)</button>
+        <button type="button" class="quick-pill" data-pill="sla"><i class="ph ph-fire"></i> Parado &gt; 48h sem atualização</button>
+        <button type="button" class="quick-pill" data-pill="protheus"><i class="ph ph-bank"></i> Alerta Protheus (Vencido)</button>
+        <button type="button" class="quick-pill" data-pill="nps"><i class="ph ph-smiley-sad"></i> NPS Detrator</button>
+        <button type="button" class="quick-pill" data-pill="governanca"><i class="ph ph-calendar-x"></i> Sem Data/Valor para S&amp;OP</button>
+      </div>
+
+      <div class="table-card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Card Bitrix &amp; Cliente</th>
+                <th>Executivo / Etapa Bitrix</th>
+                <th>Tempo parado sem atualização</th>
+                <th>Sinais Cruzados (Protheus · NPS · S&amp;OP)</th>
+                <th>Triagem Backoffice</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody id="dealsTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 2: PÓS-FECHAMENTO & CONTRATOS -->
+    <section id="tab-pos" class="hidden">
+      <div class="report-panel">
+        <div class="report-panel-head">
+          <div>
+            <div class="report-panel-eyebrow">Conciliação Bitrix × Protheus (Planilha PGC)</div>
+            <h2>Negócios em Assinatura ou Ganhos sem Contrato/AS Vinculada</h2>
+          </div>
+          <span class="badge badge-info">Etapas C4:UC_JDNYZT &amp; C4:UC_RPFFJU</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Card Bitrix</th>
+                <th>Empresa / Unidade</th>
+                <th>Etapa Atual</th>
+                <th>Status no Protheus / PGC</th>
+                <th>Próxima Ação Backoffice</th>
+                <th>Atalho</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="deal-id-badge">#70410</span><div style="font-weight:700;">Locação Guindaste AT 160t — Parada Programada</div></td>
+                <td><strong>Siderúrgica Costa Norte S.A.</strong><br><span style="color:var(--ink-dim);">Unidade: Pecém · Exec: Cristiano Assis</span></td>
+                <td><span class="badge badge-warn">Enviar para Assinatura</span></td>
+                <td><span class="badge badge-danger">Sem minuta vinculada na PGC</span></td>
+                <td>Emitir minuta padrão + conferir CNPJ filial faturamento</td>
+                <td><button type="button" class="btn-row" onclick="showToast('Abriria o card #70410 no Bitrix24')"><i class="ph ph-arrow-square-out"></i> Bitrix</button></td>
+              </tr>
+              <tr>
+                <td><span class="deal-id-badge">#70388</span><div style="font-weight:700;">Contrato Mensal Munck 45t + Operador (12m)</div></td>
+                <td><strong>Eólica Ventos do Sertão Ltda</strong><br><span style="color:var(--ink-dim);">Unidade: Wind · Exec: Fabrício Medeiros</span></td>
+                <td><span class="badge badge-ok">Negócio Ganho</span></td>
+                <td><span class="badge badge-warn">Contrato Protheus sem AS aberta</span></td>
+                <td>Abrir AS no Protheus e informar nº contrato no card Bitrix</td>
+                <td><button type="button" class="btn-row" onclick="showToast('Abriria o card #70388 no Bitrix24')"><i class="ph ph-arrow-square-out"></i> Bitrix</button></td>
+              </tr>
+              <tr>
+                <td><span class="deal-id-badge">#70215</span><div style="font-weight:700;">Aditivo Escopo — Armazenagem Área 1.200m²</div></td>
+                <td><strong>Logística Atlântico Sul S.A.</strong><br><span style="color:var(--ink-dim);">Unidade: Complexo · Exec: Fernando Oliveira</span></td>
+                <td><span class="badge badge-ok">Negócio Ganho</span></td>
+                <td><span class="badge badge-purple">Colisão de nº contrato antigo</span></td>
+                <td>Validar qual contrato vigente recebe o aditivo (reajuste IPCA)</td>
+                <td><button type="button" class="btn-row" onclick="showToast('Abriria o card #70215 no Bitrix24')"><i class="ph ph-arrow-square-out"></i> Bitrix</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 3: SLA & GARGALOS -->
+    <section id="tab-sla" class="hidden">
+      <div class="split-grid">
+        <div class="report-panel">
+          <div class="report-panel-head">
+            <div>
+              <div class="report-panel-eyebrow">Onde o fluxo trava</div>
+              <h2>Tempo Médio de Resposta por Origem da Pendência</h2>
+            </div>
+            <span class="badge badge-neutral">Últimos 30 dias (simulado)</span>
+          </div>
+          <div class="bar-row">
+            <strong>Triagem Backoffice</strong>
+            <div class="bar-track"><div class="bar-fill" style="width: 32%; background: var(--green);"></div></div>
+            <span>14h méd.</span>
+          </div>
+          <div class="bar-row">
+            <strong>Retorno Executivo</strong>
+            <div class="bar-track"><div class="bar-fill" style="width: 82%; background: var(--red);"></div></div>
+            <span>54h méd.</span>
+          </div>
+          <div class="bar-row">
+            <strong>Aprovação Financeiro</strong>
+            <div class="bar-track"><div class="bar-fill" style="width: 56%; background: var(--gold);"></div></div>
+            <span>31h méd.</span>
+          </div>
+          <div class="bar-row">
+            <strong>Engenharia / Rigging</strong>
+            <div class="bar-track"><div class="bar-fill" style="width: 48%; background: var(--blue);"></div></div>
+            <span>26h méd.</span>
+          </div>
+        </div>
+
+        <div class="report-panel">
+          <div class="report-panel-head">
+            <div>
+              <div class="report-panel-eyebrow">Apoio à Padronização</div>
+              <h2>Motivos de Devolução ao Executivo</h2>
+            </div>
+            <span class="badge badge-info">Evita retrabalho</span>
+          </div>
+          <div class="bar-row">
+            <span>Sem Data Prev. S&amp;OP</span>
+            <div class="bar-track"><div class="bar-fill" style="width: 78%;"></div></div>
+            <span><strong>18</strong> cards</span>
+          </div>
+          <div class="bar-row">
+            <span>Escopo / Carga incompleta</span>
+            <div class="bar-track"><div class="bar-fill" style="width: 60%;"></div></div>
+            <span><strong>14</strong> cards</span>
+          </div>
+          <div class="bar-row">
+            <span>Sem Equipamento no card</span>
+            <div class="bar-track"><div class="bar-fill" style="width: 42%;"></div></div>
+            <span><strong>10</strong> cards</span>
+          </div>
+          <div class="bar-row">
+            <span>Cliente com título vencido</span>
+            <div class="bar-track"><div class="bar-fill" style="width: 28%; background: var(--red);"></div></div>
+            <span><strong>6</strong> cards</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Drawer Raio-X 360º -->
+  <div class="drawer-backdrop" id="drawerBackdrop" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+    <aside class="drawer-panel">
+      <div class="drawer-header">
+        <div>
+          <div class="drawer-eyebrow" id="drawerEyebrow">Card Bitrix · Raio-X 360º</div>
+          <h3 id="drawerTitle">Carregando...</h3>
+        </div>
+        <button type="button" class="drawer-close" id="btnCloseDrawer" aria-label="Fechar painel lateral">
+          <i class="ph ph-x"></i>
+        </button>
+      </div>
+      <div class="drawer-body" id="drawerBody"></div>
+    </aside>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const MOCK_DEALS = [
+      {
+        id: 70842,
+        title: "Locação Guindaste 250t + Carreta Extensiva — Troca de Transformador",
+        company: "Mineradora Serra Azul S.A.",
+        cnpj: "12.345.678/0001-90",
+        unit: "Norte",
+        exec: "Cristiano Assis",
+        stage: "Solicitação de Proposta Técnica",
+        temp: "Quente",
+        value: 1450000,
+        hoursInQueue: 62,
+        statusBackoffice: "Aguardando Financeiro",
+        note: "Título vencido há 44d no Protheus; alinhando liberação com cobrança antes de emitir.",
+        protheus: {
+          status: "Vencido",
+          badgeType: "danger",
+          label: "Vencido R$ 84,2 mil (44d)",
+          openBalance: "R$ 132.400,00",
+          overdue: "R$ 84.200,00",
+          maxDelay: "44 dias",
+          revenue12m: "R$ 3.890.000,00",
+          activeContract: "Contrato Dedicado #2025.9910 (Mineração)",
+          recommendation: "Validar quitação/acordo com Financeiro antes de enviar proposta."
+        },
+        nps: {
+          score: 5.5,
+          classificacao: "Detrator",
+          badgeType: "danger",
+          date: "Nov/2026",
+          feedback: "Reclamou de atraso na entrega da medição mensal e demora na revisão anterior."
+        },
+        sop: {
+          hasDates: true,
+          startDate: "2027-01-15",
+          endDate: "2027-03-30",
+          hasValue: true,
+          hasProducts: true,
+          products: ["Guindaste AT 250t (1x)", "Carreta Prancha 4 eixos (1x)"],
+          fleetStatus: "1 unidade disponível na base Parauapebas",
+          templateSuggested: "Proposta Técnica -Mineração.docx"
+        }
+      },
+      {
+        id: 70831,
+        title: "Montagem de Torres Eólicas — Lote 14 Aerogeradores",
+        company: "Energia Ventos do Sertão S.A.",
+        cnpj: "23.456.789/0001-11",
+        unit: "Wind",
+        exec: "Fabrício Medeiros",
+        stage: "Em Elaboração de Proposta",
+        temp: "Quente",
+        value: 2180000,
+        hoursInQueue: 51,
+        statusBackoffice: "Aguardando Executivo",
+        note: "Falta tabela de raios/alturas e data prevista término no Bitrix.",
+        protheus: {
+          status: "Em dia",
+          badgeType: "ok",
+          label: "Protheus em dia",
+          openBalance: "R$ 210.000,00 (a vencer)",
+          overdue: "R$ 0,00",
+          maxDelay: "0 dias",
+          revenue12m: "R$ 6.420.000,00",
+          activeContract: "Price List Wind vigente (até Ago/2027)",
+          recommendation: "Usar tabela da Price List vigente — não recriar minuta do zero."
+        },
+        nps: {
+          score: 9.6,
+          classificacao: "Promotor",
+          badgeType: "ok",
+          date: "Out/2026",
+          feedback: "Elogiou equipe de rigging e segurança operacional em campo."
+        },
+        sop: {
+          hasDates: false,
+          startDate: "2027-02-01",
+          endDate: null,
+          hasValue: true,
+          hasProducts: true,
+          products: ["Guindaste Esteira 600t (1x)", "Guindaste RT 90t (2x)"],
+          fleetStatus: "Esteira 600t reservada até Jan/2027 — validar janela",
+          templateSuggested: "Proposta Técnica -Wind.docx"
+        }
+      },
+      {
+        id: 70855,
+        title: "Locação Spot Munck 45t c/ Cesto Aéreo — Manutenção Galpão",
+        company: "Terminal Portuário Costa Verde Ltda",
+        cnpj: "34.567.890/0001-22",
+        unit: "Pecém",
+        exec: "Cristiane Lucio",
+        stage: "Novo / Triagem Proposta",
+        temp: "Morno",
+        value: 0,
+        hoursInQueue: 19,
+        statusBackoffice: "Aguardando Executivo",
+        note: "Card veio sem valor estimado e sem equipamento vinculado.",
+        protheus: {
+          status: "Em dia",
+          badgeType: "ok",
+          label: "Protheus em dia",
+          openBalance: "R$ 0,00",
+          overdue: "R$ 0,00",
+          maxDelay: "0 dias",
+          revenue12m: "R$ 740.000,00",
+          activeContract: "Sem contrato dedicado (atendimento Spot)",
+          recommendation: "Cliente recorrente Spot; confirmar horas mínimas com executivo."
+        },
+        nps: {
+          score: 8.0,
+          classificacao: "Neutro",
+          badgeType: "warn",
+          date: "Set/2026",
+          feedback: "Atendimento bom, mas pediu agilidade no retorno da proposta."
+        },
+        sop: {
+          hasDates: false,
+          startDate: null,
+          endDate: null,
+          hasValue: false,
+          hasProducts: false,
+          products: [],
+          fleetStatus: "Pendente vincular equipamento no card",
+          templateSuggested: "Proposta Comercial Spot (Padrão)"
+        }
+      },
+      {
+        id: 70860,
+        title: "Transporte Indivisível + Içamento Transformador 68t",
+        company: "Transmissão Nordeste Energia S.A.",
+        cnpj: "45.678.901/0001-33",
+        unit: "Transportes",
+        exec: "Fernando Oliveira",
+        stage: "Revisão Técnica & Comercial",
+        temp: "Quente",
+        value: 690000,
+        hoursInQueue: 14,
+        statusBackoffice: "Em orçamento / minuta",
+        note: "Anexando ART, plano de rigging preliminar e certidões atualizadas.",
+        protheus: {
+          status: "Em dia",
+          badgeType: "ok",
+          label: "Protheus em dia",
+          openBalance: "R$ 45.000,00 (a vencer)",
+          overdue: "R$ 0,00",
+          maxDelay: "0 dias",
+          revenue12m: "R$ 1.950.000,00",
+          activeContract: "Sem contrato dedicado",
+          recommendation: "Cadastro validado no Protheus; documentação SSMA ok."
+        },
+        nps: {
+          score: 9.2,
+          classificacao: "Promotor",
+          badgeType: "ok",
+          date: "Nov/2026",
+          feedback: "Excelente cumprimento de prazo de mobilização."
+        },
+        sop: {
+          hasDates: true,
+          startDate: "2027-01-08",
+          endDate: "2027-01-22",
+          hasValue: true,
+          hasProducts: true,
+          products: ["Linha de Eixos 8 linhas", "Guindaste AT 220t"],
+          fleetStatus: "Disponível na janela informada",
+          templateSuggested: "Proposta Técnica - Modelo CHESF.docx"
+        }
+      },
+      {
+        id: 70864,
+        title: "Locação de 4 Containers Almoxarifado 20' + Empilhadeira 7t",
+        company: "Construtora Horizonte Sul Ltda",
+        cnpj: "56.789.012/0001-44",
+        unit: "Complexo",
+        exec: "Bruno Pessoa",
+        stage: "Solicitação de Proposta",
+        temp: "Morno",
+        value: 185000,
+        hoursInQueue: 9,
+        statusBackoffice: "Na fila",
+        note: "Cliente novo no Protheus — rodar ficha cadastral/crédito.",
+        protheus: {
+          status: "Cliente novo",
+          badgeType: "info",
+          label: "Sem histórico Protheus",
+          openBalance: "R$ 0,00",
+          overdue: "R$ 0,00",
+          maxDelay: "—",
+          revenue12m: "R$ 0,00",
+          activeContract: "Novo cadastro (exige ficha cadastral + consulta CNPJ)",
+          recommendation: "Solicitar contrato social e análise de crédito antes do contrato."
+        },
+        nps: {
+          score: null,
+          classificacao: "Sem NPS",
+          badgeType: "neutral",
+          date: "—",
+          feedback: "Cliente ainda não respondeu pesquisa NPS."
+        },
+        sop: {
+          hasDates: true,
+          startDate: "2027-01-20",
+          endDate: "2027-07-20",
+          hasValue: true,
+          hasProducts: true,
+          products: ["Container 20' (4x)", "Empilhadeira 7t (1x)"],
+          fleetStatus: "Containers disponíveis no pátio Complexo",
+          templateSuggested: "Proposta Comercial - Container / Área"
+        }
+      },
+      {
+        id: 70819,
+        title: "Apoio Eletromecânico — Locação Plataforma Elevatória + Guindauto",
+        company: "Petroquímica Litoral Norte S.A.",
+        cnpj: "67.890.123/0001-55",
+        unit: "Engenharia",
+        exec: "Cristiano Assis",
+        stage: "Proposta Pronta p/ Validação",
+        temp: "Quente",
+        value: 315000,
+        hoursInQueue: 34,
+        statusBackoffice: "Pronta p/ envio",
+        note: "Minuta revisada; aguardando apenas OK final para envio no Bitrix.",
+        protheus: {
+          status: "Vencido leve",
+          badgeType: "warn",
+          label: "Vencido R$ 11,5 mil (12d)",
+          openBalance: "R$ 68.500,00",
+          overdue: "R$ 11.500,00",
+          maxDelay: "12 dias",
+          revenue12m: "R$ 2.140.000,00",
+          activeContract: "Contrato Chamado #2024.4420 (Engenharia)",
+          recommendation: "Atraso pontual < 15d; avisar executivo para cobrar medição anterior."
+        },
+        nps: {
+          score: 6.2,
+          classificacao: "Detrator",
+          badgeType: "danger",
+          date: "Out/2026",
+          feedback: "Apontou divergência em faturamento de horas extras no último mês."
+        },
+        sop: {
+          hasDates: true,
+          startDate: "2027-01-05",
+          endDate: "2027-06-30",
+          hasValue: true,
+          hasProducts: true,
+          products: ["Plataforma Elevatória 26m (2x)", "Munck 30t (1x)"],
+          fleetStatus: "Disponível",
+          templateSuggested: "Proposta Técnica -Base.geral.docx"
+        }
+      }
+    ];
+
+    const state = {
+      activeTab: "fila",
+      pill: "all",
+      search: "",
+      exec: "",
+      status: "",
+      selectedDealId: null
+    };
+
+    const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.remove("show"), 3000);
+    }
+
+    function matchesFilters(d) {
+      if (state.exec && d.exec !== state.exec) return false;
+      if (state.status && d.statusBackoffice !== state.status) return false;
+      if (state.pill === "sla" && d.hoursInQueue <= 48) return false;
+      if (state.pill === "protheus" && d.protheus.badgeType !== "danger" && d.protheus.badgeType !== "warn") return false;
+      if (state.pill === "nps" && d.nps.classificacao !== "Detrator") return false;
+      if (state.pill === "governanca" && d.sop.hasDates && d.sop.hasValue && d.sop.hasProducts) return false;
+
+      if (state.search) {
+        const q = state.search.toLowerCase();
+        const hay = `${d.id} ${d.title} ${d.company} ${d.cnpj} ${d.exec} ${d.unit} ${d.sop.products.join(" ")}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    }
+
+    function getSlaBadge(hours) {
+      if (hours > 48) return `<span class="badge badge-danger"><i class="ph ph-fire"></i> ${hours}h sem atualização</span>`;
+      if (hours >= 24) return `<span class="badge badge-warn"><i class="ph ph-clock"></i> ${hours}h sem atualização</span>`;
+      return `<span class="badge badge-ok"><i class="ph ph-check"></i> ${hours}h sem atualização</span>`;
+    }
+
+    function getStartSummary(sop) {
+      if (!sop.startDate) return `<span style="font-size:11px; color:var(--amber);">Início operação: não informado</span>`;
+      const [y, m, day] = sop.startDate.split("-");
+      return `<span style="font-size:11px; color:var(--ink-dim);">Início previsto: <strong>${day}/${m}/${y}</strong></span>`;
+    }
+
+    function renderDeals() {
+      const tbody = document.getElementById("dealsTbody");
+      const filtered = MOCK_DEALS.filter(matchesFilters);
+
+      document.getElementById("countTabFila").textContent = String(MOCK_DEALS.length);
+      document.getElementById("kpiTotal").textContent = String(filtered.length);
+      document.getElementById("kpiSla").textContent = String(filtered.filter(d => d.hoursInQueue > 48).length);
+      document.getElementById("kpiAlertas").textContent = String(filtered.filter(d => d.protheus.badgeType === "danger" || d.nps.classificacao === "Detrator").length);
+      document.getElementById("kpiExec").textContent = String(filtered.filter(d => d.statusBackoffice === "Aguardando Executivo").length);
+
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:36px; color:var(--ink-dim);">Nenhuma proposta encontrada com os filtros atuais.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(d => {
+        const govBadges = [];
+        if (!d.sop.hasDates) govBadges.push(`<span class="badge badge-warn"><i class="ph ph-calendar-x"></i> Sem Data S&amp;OP</span>`);
+        if (!d.sop.hasValue) govBadges.push(`<span class="badge badge-warn"><i class="ph ph-currency-circle-dollar"></i> Valor R$ 0</span>`);
+        if (!d.sop.hasProducts) govBadges.push(`<span class="badge badge-warn"><i class="ph ph-crane"></i> Sem Produto</span>`);
+        if (d.sop.hasDates && d.sop.hasValue && d.sop.hasProducts) {
+          govBadges.push(`<span class="badge badge-ok"><i class="ph ph-check-circle"></i> Card completo</span>`);
+        }
+
+        const npsBadge = d.nps.score !== null
+          ? `<span class="badge badge-${d.nps.badgeType}"><i class="ph ph-smiley"></i> NPS ${d.nps.score.toFixed(1)} (${d.nps.classificacao})</span>`
+          : `<span class="badge badge-neutral">Sem NPS</span>`;
+
+        const statuses = ["Na fila", "Em orçamento / minuta", "Aguardando Executivo", "Aguardando Financeiro", "Pronta p/ envio"];
+
+        return `
+          <tr class="${state.selectedDealId === d.id ? "is-selected" : ""}">
+            <td>
+              <div class="deal-id-badge">#${d.id} · ${d.unit}</div>
+              <div class="deal-title" onclick="openDrawer(${d.id})">${d.title}</div>
+              <div class="deal-company">
+                <strong>${d.company}</strong>
+                <span>CNPJ ${d.cnpj}</span>
+              </div>
+            </td>
+            <td>
+              <div class="meta-stack">
+                <span class="exec-name">${d.exec}</span>
+                <span class="stage-label">${d.stage}</span>
+                <span>${d.value > 0 ? brl.format(d.value) : "Sem valor estimado"} · ${d.temp}</span>
+              </div>
+            </td>
+            <td>
+              <div class="meta-stack">
+                ${getSlaBadge(d.hoursInQueue)}
+                ${getStartSummary(d.sop)}
+              </div>
+            </td>
+            <td>
+              <div class="signals-wrap">
+                <span class="badge badge-${d.protheus.badgeType}"><i class="ph ph-bank"></i> ${d.protheus.label}</span>
+                ${npsBadge}
+                ${govBadges.join("")}
+                ${d.protheus.activeContract.startsWith("Contrato") || d.protheus.activeContract.startsWith("Price List") ? `<span class="badge badge-info"><i class="ph ph-file-text"></i> ${d.protheus.activeContract.split("(")[0].trim()}</span>` : ""}
+              </div>
+            </td>
+            <td>
+              <select class="status-select" onchange="updateDealStatus(${d.id}, this.value)" aria-label="Status Backoffice do card #${d.id}">
+                ${statuses.map(s => `<option value="${s}" ${s === d.statusBackoffice ? "selected" : ""}>${s}</option>`).join("")}
+              </select>
+              <div class="triage-note-preview" title="${d.note}">${d.note}</div>
+            </td>
+            <td>
+              <div class="row-actions">
+                <button type="button" class="btn-row primary" onclick="openDrawer(${d.id})">
+                  <i class="ph ph-magnifying-glass-plus"></i> Raio-X 360º
+                </button>
+                <button type="button" class="btn-row" onclick="showToast('Abriria https://grupocordeiro.bitrix24.com.br/crm/deal/details/${d.id}/')" title="Abrir card no Bitrix24">
+                  <i class="ph ph-arrow-square-out"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function updateDealStatus(id, newStatus) {
+      const deal = MOCK_DEALS.find(x => x.id === id);
+      if (!deal) return;
+      deal.statusBackoffice = newStatus;
+      renderDeals();
+      showToast(`Triagem do card #${id} atualizada para "${newStatus}"`);
+    }
+
+    function openDrawer(id) {
+      const d = MOCK_DEALS.find(x => x.id === id);
+      if (!d) return;
+      state.selectedDealId = id;
+      renderDeals();
+
+      document.getElementById("drawerEyebrow").textContent = `Card Bitrix #${d.id} · ${d.unit} · ${d.exec}`;
+      document.getElementById("drawerTitle").textContent = `${d.company} — ${d.title}`;
+
+      const body = document.getElementById("drawerBody");
+      body.innerHTML = `
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn-primary-farol" onclick="showToast('Abriria https://grupocordeiro.bitrix24.com.br/crm/deal/details/${d.id}/')">
+            <i class="ph ph-arrow-square-out"></i> Abrir Card #${d.id} no Bitrix24
+          </button>
+          <button type="button" class="btn-secondary-farol" onclick="showToast('Modelo copiado/aberto: ${d.sop.templateSuggested}')">
+            <i class="ph ph-file-doc"></i> Modelo: ${d.sop.templateSuggested}
+          </button>
+        </div>
+
+        <div class="drawer-card">
+          <div class="drawer-card-title">
+            <span><i class="ph ph-bank"></i> Saúde Financeira · Protheus (SE1010 &amp; SD2010)</span>
+            <span class="badge badge-${d.protheus.badgeType}">${d.protheus.status}</span>
+          </div>
+          <div class="drawer-kv-grid">
+            <div class="kv-item"><small>Saldo em Aberto</small><strong>${d.protheus.openBalance}</strong></div>
+            <div class="kv-item"><small>Títulos Vencidos</small><strong style="color:${d.protheus.overdue !== 'R$ 0,00' ? 'var(--red)' : 'var(--green)'};">${d.protheus.overdue}</strong></div>
+            <div class="kv-item"><small>Maior Atraso</small><strong>${d.protheus.maxDelay}</strong></div>
+            <div class="kv-item"><small>Faturado 12 meses</small><strong>${d.protheus.revenue12m}</strong></div>
+          </div>
+          <div style="margin-top:10px; font-size:12px; color:var(--ink);">
+            <strong>Contrato / Vínculo:</strong> ${d.protheus.activeContract}<br>
+            <strong>Recomendação Backoffice:</strong> ${d.protheus.recommendation}
+          </div>
+        </div>
+
+        <div class="drawer-card">
+          <div class="drawer-card-title">
+            <span><i class="ph ph-smiley"></i> Termômetro de Relacionamento · Pesquisa NPS</span>
+            <span class="badge badge-${d.nps.badgeType}">${d.nps.score !== null ? `Nota ${d.nps.score.toFixed(1)} · ${d.nps.classificacao}` : "Sem resposta"}</span>
+          </div>
+          <div style="font-size:12px; color:var(--ink-soft);">
+            <strong>Última pesquisa (${d.nps.date}):</strong> ${d.nps.feedback}
+          </div>
+        </div>
+
+        <div class="drawer-card">
+          <div class="drawer-card-title">
+            <span><i class="ph ph-crane"></i> Governança Bitrix &amp; Mapa de Ocupação (S&amp;OP)</span>
+            <span class="badge badge-info">${d.sop.fleetStatus}</span>
+          </div>
+          <div class="checklist">
+            <div class="check-item">
+              <span>Valor estimado no Card (OPPORTUNITY)</span>
+              ${d.sop.hasValue ? `<span class="badge badge-ok">${brl.format(d.value)}</span>` : `<span class="badge badge-danger">Zerado / Pendente</span>`}
+            </div>
+            <div class="check-item">
+              <span>Datas Previstas Início / Término (S&amp;OP)</span>
+              ${d.sop.hasDates ? `<span class="badge badge-ok">${d.sop.startDate} → ${d.sop.endDate}</span>` : `<span class="badge badge-danger">Incompleto (cobrar executivo)</span>`}
+            </div>
+            <div class="check-item">
+              <span>Equipamentos vinculados (${d.sop.products.length})</span>
+              ${d.sop.hasProducts ? `<span class="badge badge-ok">OK</span>` : `<span class="badge badge-danger">Nenhum produto no card</span>`}
+            </div>
+          </div>
+          ${d.sop.products.length ? `<div style="margin-top:8px; font-size:11px; color:var(--ink-soft);"><strong>Itens:</strong> ${d.sop.products.join(" · ")}</div>` : ""}
+        </div>
+
+        <div class="drawer-card">
+          <div class="drawer-card-title">
+            <span><i class="ph ph-note-pencil"></i> Nota Rápida de Triagem (Farol Backoffice)</span>
+          </div>
+          <label for="drawerStatusSelect" style="font-size:11px; font-weight:700; color:var(--ink-soft);">Status na fila da Karine</label>
+          <select id="drawerStatusSelect" class="status-select" style="max-width:100%; margin-top:4px;" onchange="updateDealStatus(${d.id}, this.value)">
+            ${["Na fila", "Em orçamento / minuta", "Aguardando Executivo", "Aguardando Financeiro", "Pronta p/ envio"].map(s => `<option value="${s}" ${s === d.statusBackoffice ? "selected" : ""}>${s}</option>`).join("")}
+          </select>
+          <textarea id="drawerNoteInput" class="drawer-textarea" placeholder="Registrar pendência rápida (ex: falta peso da peça ou retorno financeiro)...">${d.note}</textarea>
+          <div style="margin-top:8px; display:flex; justify-content:flex-end;">
+            <button type="button" class="btn-primary-farol" onclick="saveDrawerNote(${d.id})">
+              <i class="ph ph-floppy-disk"></i> Salvar nota de triagem
+            </button>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("drawerBackdrop").classList.add("open");
+    }
+
+    function saveDrawerNote(id) {
+      const deal = MOCK_DEALS.find(x => x.id === id);
+      if (!deal) return;
+      deal.note = document.getElementById("drawerNoteInput").value.trim() || "Sem observações.";
+      renderDeals();
+      showToast(`Nota do card #${id} salva no protótipo.`);
+    }
+
+    function closeDrawer() {
+      document.getElementById("drawerBackdrop").classList.remove("open");
+    }
+
+    // Event listeners
+    document.querySelectorAll(".subtab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".subtab-btn").forEach(b => {
+          b.classList.remove("active");
+          b.setAttribute("aria-selected", "false");
+        });
+        btn.classList.add("active");
+        btn.setAttribute("aria-selected", "true");
+        const tab = btn.dataset.tab;
+        ["fila", "pos", "sla"].forEach(t => {
+          document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tab);
+        });
+      });
+    });
+
+    document.querySelectorAll("#quickPills .quick-pill").forEach(pill => {
+      pill.addEventListener("click", () => {
+        document.querySelectorAll("#quickPills .quick-pill").forEach(p => p.classList.remove("active"));
+        pill.classList.add("active");
+        state.pill = pill.dataset.pill;
+        renderDeals();
+      });
+    });
+
+    document.getElementById("searchInput").addEventListener("input", e => {
+      state.search = e.target.value.trim();
+      renderDeals();
+    });
+    document.getElementById("filterExec").addEventListener("change", e => {
+      state.exec = e.target.value;
+      renderDeals();
+    });
+    document.getElementById("filterStatus").addEventListener("change", e => {
+      state.status = e.target.value;
+      renderDeals();
+    });
+
+    document.getElementById("btnCloseDrawer").addEventListener("click", closeDrawer);
+    document.getElementById("drawerBackdrop").addEventListener("click", e => {
+      if (e.target.id === "drawerBackdrop") closeDrawer();
+    });
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") closeDrawer();
+    });
+
+    document.getElementById("btnSimularSync").addEventListener("click", () => {
+      const now = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+      document.getElementById("lastSyncText").textContent = `Sincronizado ao vivo com Bitrix24 às ${now}`;
+      showToast("Fila sincronizada com os cards abertos do Bitrix24 (simulação).");
+    });
+
+    document.getElementById("btnExportarFila").addEventListener("click", () => {
+      showToast("Exportaria a fila filtrada para XLSX com colunas Bitrix + Protheus + NPS.");
+    });
+
+    renderDeals();
+  </script>
+</body>
+</html>

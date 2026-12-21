@@ -308,6 +308,7 @@ export default async function handler(req, res) {
         d."STAGE_ID"::text AS stage_id,
         d."STAGE_SEMANTIC_ID"::text AS semantic_id,
         COALESCE(st."NAME", d."STAGE_ID"::text) AS stage_name,
+        COALESCE(NULLIF(TRIM(st."SORT"::text), '')::int, 999) AS stage_sort,
         COALESCE(NULLIF(TRIM(d."TITLE"), ''), 'Sem título') AS title,
         d."COMPANY_ID"::text AS company_id,
         COALESCE(NULLIF(TRIM(c."TITLE"), ''), 'Empresa não vinculada') AS company,
@@ -369,7 +370,7 @@ export default async function handler(req, res) {
       bitrixSyncRes
     ] = await Promise.all([
       pool.query(
-        buildDealsSelectSql(`d."STAGE_ID" IN (${propostaStagesList}) OR (${karineOpenTaskSql} AND d."STAGE_ID" NOT IN (${posStagesList}))`, 250),
+        buildDealsSelectSql(`d."STAGE_ID" IN (${propostaStagesList}) OR (${karineOpenTaskSql} AND d."STAGE_ID" NOT IN (${posStagesList}))`, 300),
         [KARINE_BITRIX_ID]
       ),
       pool.query(
@@ -606,6 +607,7 @@ export default async function handler(req, res) {
         categoryId: d.category_id,
         stageId: d.stage_id,
         stage: d.stage_name,
+        stageSort: Number(d.stage_sort ?? 999),
         title: d.title,
         companyId: d.company_id,
         company: d.company,

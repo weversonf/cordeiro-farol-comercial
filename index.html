@@ -2,10 +2,18 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0e2942">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Farol Cordeiro">
   <title>Farol Cordeiro Comercial · Grupo Cordeiro</title>
   
-  <!-- Favicon Cordeiro -->
+  <!-- PWA Manifest & Icons -->
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/img/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/img/pwa-icon-192.png">
   <link rel="icon" type="image/png" href="/assets/img/logo-cordeiro-icon.png">
   
   <!-- Phosphor Icons CDN Oficial -->
@@ -21,7 +29,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
   
   <!-- Estilos Principais -->
-  <link rel="stylesheet" href="/assets/css/portal.css?v=20261216f">
+  <link rel="stylesheet" href="/assets/css/portal.css?v=20261218j">
 
   <!-- Pre-paint anti-flicker: resolve sessão e evita flash do login ou da home -->
   <style id="farolBootStyle">
@@ -130,24 +138,18 @@
       <div class="header-left">
         <div class="header-logo-box">
           <img src="/assets/img/logo-cordeiro-branca.png" alt="Grupo Cordeiro">
-          <span class="header-brand-title">FAROL CORDEIRO COMERCIAL</span>
+          <span class="header-brand-title" title="Farol Cordeiro Comercial">FAROL COMERCIAL</span>
         </div>
 
         <nav class="header-nav">
           <a id="tabLauncherBtn" href="/" class="nav-tab-btn">
             <i class="ph ph-lighthouse"></i>
-            <span>Farol Cordeiro</span>
-          </a>
-          <a id="tabGestaoBtn" href="/gestao" class="nav-tab-btn" style="display: none;">
-            <i class="ph ph-users-three"></i>
-            <span>Gestão de Perfis &amp; Acessos</span>
-            <span class="badge-admin">Admin</span>
+            <span>Início</span>
           </a>
           <div id="navRelatoriosWrap" class="nav-dropdown" style="display: none;">
             <a id="tabRelatoriosBtn" href="/relatorios" class="nav-tab-btn">
               <i class="ph ph-chart-bar"></i>
               <span>Relatórios</span>
-              <span class="badge-private">Pessoal</span>
               <i class="ph ph-caret-down nav-dropdown-caret" aria-hidden="true"></i>
             </a>
             <div class="nav-dropdown-menu" role="menu" aria-label="Relatórios">
@@ -180,24 +182,44 @@
           <a id="tabRankingBtn" href="/ranking" class="nav-tab-btn" style="display: none;">
             <i class="ph ph-trophy"></i>
             <span>Ranking</span>
-            <span class="badge-private">Pessoal</span>
           </a>
           <a id="tabExecutivosBtn" href="/painel-executivo" class="nav-tab-btn" style="display: none;">
             <i class="ph ph-user-focus"></i>
             <span>Painel Executivo</span>
-            <span class="badge-private">Comercial</span>
+          </a>
+          <a id="tabResumoSemanalBtn" href="/resumo-semanal" class="nav-tab-btn" style="display: none;">
+            <i class="ph ph-calendar-check"></i>
+            <span>Resumo Semanal</span>
           </a>
         </nav>
       </div>
 
       <div class="header-right">
-        <div class="user-profile-widget">
-          <div class="user-avatar-circle">
-            <i class="ph ph-user-circle-gear" style="font-size:22px; color:var(--accent-gold);"></i>
-          </div>
-          <div class="user-info-text">
-            <span id="headerUserName" class="user-name">Weverson Feitosa</span>
-            <span id="headerUserRole" class="user-role">Administrador Master</span>
+        <button type="button" id="btnInstallPwa" class="btn-install-pwa" style="display: none;" title="Instalar Farol no celular ou desktop">
+          <i class="ph ph-download-simple"></i>
+          <span>Instalar App</span>
+        </button>
+        <div id="userProfileWrap" class="user-profile-menu-wrap">
+          <button type="button" id="btnUserProfileMenu" class="user-profile-widget" aria-haspopup="menu" aria-expanded="false">
+            <div class="user-avatar-circle">
+              <i class="ph ph-user-circle-gear" style="font-size:22px; color:var(--accent-gold);"></i>
+            </div>
+            <div class="user-info-text">
+              <span id="headerUserName" class="user-name">Weverson Feitosa</span>
+              <span id="headerUserRole" class="user-role">Administrador Master</span>
+            </div>
+            <i id="userProfileCaret" class="ph ph-caret-down user-profile-caret" style="display: none;" aria-hidden="true"></i>
+          </button>
+
+          <div id="userProfileMenu" class="user-profile-dropdown" role="menu" aria-label="Menu do perfil">
+            <div class="user-profile-dropdown-head">
+              <strong id="menuUserName">Weverson Feitosa</strong>
+              <span id="menuUserRole">Administrador Master</span>
+            </div>
+            <a id="tabGestaoBtn" href="/gestao" class="user-profile-menu-item" role="menuitem" style="display: none;">
+              <i class="ph ph-users-three"></i>
+              <span>Perfis &amp; Acessos</span>
+            </a>
           </div>
         </div>
 
@@ -225,7 +247,7 @@
         <div class="launcher-grid">
           
           <!-- Card 1: Mapa de Ocupação -->
-          <div class="app-card card-mapa">
+          <div id="cardMapa" class="app-card card-mapa" style="display: none;">
             <div>
               <div class="app-card-top">
                 <div class="app-icon-box">
@@ -285,7 +307,7 @@
           </div>
 
           <!-- Card 2: Pesquisa NPS -->
-          <div class="app-card card-nps">
+          <div id="cardNps" class="app-card card-nps" style="display: none;">
             <div>
               <div class="app-card-top">
                 <div class="app-icon-box">
@@ -315,7 +337,7 @@
           </div>
 
           <!-- Card 3: Funil de Vendas -->
-          <div class="app-card card-funil">
+          <div id="cardFunil" class="app-card card-funil" style="display: none;">
             <div>
               <div class="app-card-top">
                 <div class="app-icon-box">
@@ -344,7 +366,37 @@
             </a>
           </div>
 
-          <!-- Card 4: Relatórios (exclusivo Gestor/Admin) -->
+          <!-- Card 4: Resumo Semanal -->
+          <div id="cardResumoSemanal" class="app-card card-resumo-semanal is-em-construcao" style="display: none;">
+            <div>
+              <div class="app-card-top">
+                <div class="app-icon-box">
+                  <i class="ph ph-lock-simple"></i>
+                </div>
+                <span class="badge-status-app em-construcao" id="badgeStatusResumoSemanal">
+                  <i class="ph ph-wrench"></i> Em construção
+                </span>
+              </div>
+
+              <div class="app-card-body">
+                <h3>Resumo Semanal</h3>
+                <div class="app-subtitle">Oportunidades Perdidas · Em Construção</div>
+                <p>Quadro único interativo de perdas reais (sem cancelados pelo cliente) estratificado por executivo, unidade e motivos.</p>
+                <ul class="app-features-list">
+                  <li><i class="ph ph-check"></i> Seleção dinâmica por executivo, unidade e motivo</li>
+                  <li><i class="ph ph-check"></i> Matriz cruzada com detalhamento por card</li>
+                  <li><i class="ph ph-check"></i> Exportação executiva em Excel (.xlsx)</li>
+                </ul>
+              </div>
+            </div>
+
+            <a id="btnOpenResumoSemanal" href="/resumo-semanal" class="btn-launch-app btn-disabled-launch">
+              <span>Em construção</span>
+              <i class="ph ph-lock"></i>
+            </a>
+          </div>
+
+          <!-- Card 5: Relatórios (exclusivo Gestor/Admin) -->
           <div id="cardRelatorios" class="app-card card-relatorios" style="display: none;">
             <div>
               <div class="app-card-top">
@@ -468,6 +520,11 @@
           </div>
 
         </div>
+
+        <div id="launcherEmptyState" style="display: none; text-align: center; padding: 48px 20px; color: var(--text-dimmed);">
+          <i class="ph ph-lock-key" style="font-size: 32px; display: block; margin-bottom: 10px;"></i>
+          <p style="font-size: 14px;">Nenhuma ferramenta está liberada para o seu perfil no momento.</p>
+        </div>
       </section>
 
       <!-- ==================================================================
@@ -475,8 +532,9 @@
            ================================================================== -->
       <div data-partial="/partials/view-ranking.html?v=20261214a"></div>
       <div data-partial="/partials/view-gestao.html?v=20261214a"></div>
-      <div data-partial="/partials/view-relatorios.html?v=20261214e"></div>
+      <div data-partial="/partials/view-relatorios.html?v=20261218i"></div>
       <div data-partial="/partials/view-executivos.html?v=20261214a"></div>
+      <div data-partial="/partials/view-resumo-semanal.html?v=20261218g"></div>
     </main>
   </div>
 
@@ -562,21 +620,22 @@
   </div>
 
   <!-- Modal Novo Colaborador (Refinado) -->
-  <div data-partial="/partials/modals.html?v=20261214a"></div>
+  <div data-partial="/partials/modals.html?v=20261218e"></div>
 
   <div id="toastContainer" class="toast-container"></div>
 
   <!-- Script Principal -->
   <script src="/assets/js/core/partials.js?v=20261214a"></script>
   <script src="/assets/js/core/ui.js?v=20261214a"></script>
-  <script src="/assets/js/core/permissions.js?v=20261214a"></script>
-  <script src="/assets/js/portal.js?v=20261214b"></script>
+  <script src="/assets/js/core/permissions.js?v=20261218e"></script>
+  <script src="/assets/js/portal.js?v=20261218g"></script>
   <script src="/assets/js/modules/contratos.js?v=20261214b"></script>
   <script src="/assets/js/modules/contratos-tipos.js?v=20261214a"></script>
-  <script src="/assets/js/modules/gestao.js?v=20261214b"></script>
+  <script src="/assets/js/modules/gestao.js?v=20261218e"></script>
   <script src="/assets/js/modules/reports-extra.js?v=20261216f"></script>
-  <script src="/assets/js/modules/backoffice.js?v=20261209a"></script>
+  <script src="/assets/js/modules/backoffice.js?v=20261218i"></script>
   <script src="/assets/js/modules/executivos.js?v=20261217b"></script>
   <script src="/assets/js/modules/ranking.js?v=20261203b"></script>
+  <script src="/assets/js/modules/resumo-semanal.js?v=20261218g"></script>
 </body>
 </html>

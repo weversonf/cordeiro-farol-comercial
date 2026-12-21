@@ -93,6 +93,146 @@ function sanitizeIsoDate(val) {
   return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null;
 }
 
+function parseBitrixIsoDate(val) {
+  const s = String(val || '').trim();
+  if (!s) return null;
+  return sanitizeIsoDate(s.slice(0, 10));
+}
+
+const BITRIX_VIGENCIA_FIELDS = {
+  inicio: 'UF_CRM_1795008029033', // Vigência Inicial (date)
+  fim: 'UF_CRM_1795008143114'     // Vigência Final (date)
+};
+const BITRIX_VIGENCIA_CACHE_TTL_MS = 2 * 60 * 1000;
+let bitrixVigenciaCache = null;
+
+async function fetchBitrixVigenciaFromApi(dealIds) {
+  const hook = String(process.env.BITRIX_HOOK || '').trim().replace(/\/+$/, '');
+  if (!/^https:\/\/[^/]+\/rest\/\d+\/[A-Za-z0-9]+$/.test(hook) || !dealIds.length) {
+    return { ok: false, map: new Map() };
+  }
+
+  const map = new Map();
+  let okBatches = 0;
+
+  for (let i = 0; i < dealIds.length; i += 50) {
+    const chunk = dealIds.slice(i, i + 50);
+    try {
+      const res = await fetch(`${hook}/crm.deal.list.json`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          filter: { ID: chunk },
+          select: ['ID', BITRIX_VIGENCIA_FIELDS.inicio, BITRIX_VIGENCIA_FIELDS.fim]
+        }),
+        signal: AbortSignal.timeout(8000)
+      });
+      if (!res.ok) continue;
+      const json = await res.json();
+      if (json?.error || !Array.isArray(json?.result)) continue;
+      okBatches += 1;
+
+      for (const deal of json.result) {
+        const id = String(deal?.ID || '').trim();
+        if (!id) continue;
+        const dataInicio = parseBitrixIsoDate(deal[BITRIX_VIGENCIA_FIELDS.inicio]);
+        const dataFim = parseBitrixIsoDate(deal[BITRIX_VIGENCIA_FIELDS.fim]);
+        if (dataInicio || dataFim) {
+          map.set(id, { dataInicio, dataFim });
+        }
+      }
+    } catch {
+      // Falha pontual no Bitrix não deve derrubar a listagem de contratos
+    }
+  }
+
+  return { ok: okBatches > 0, map };
+}
+
+async function fetchBitrixVigenciaFromDw(dealIds) {
+  if (!dealIds.length) return { ok: false, map: new Map() };
+  try {
+    const pool = getPool();
+    const permUf = await checkTableReadable(pool, 'stage_bitrix', 'b_crm_deal_uf');
+    if (!permUf.canSelect) return { ok: false, map: new Map() };
+
+    const colRes = await pool.query(`
+      SELECT column_name
+      FROM information_schema.columns
+      WHERE table_schema = 'stage_bitrix'
+        AND table_name = 'b_crm_deal_uf'
+        AND column_name IN ($1, $2)
+    `, [BITRIX_VIGENCIA_FIELDS.inicio, BITRIX_VIGENCIA_FIELDS.fim]);
+
+    const available = new Set(colRes.rows.map(r => r.column_name));
+    const hasInicio = available.has(BITRIX_VIGENCIA_FIELDS.inicio);
+    const hasFim = available.has(BITRIX_VIGENCIA_FIELDS.fim);
+    if (!hasInicio && !hasFim) return { ok: false, map: new Map() };
+
+    const selInicio = hasInicio ? `"${BITRIX_VIGENCIA_FIELDS.inicio}"::text AS data_inicio` : 'NULL::text AS data_inicio';
+    const selFim = hasFim ? `"${BITRIX_VIGENCIA_FIELDS.fim}"::text AS data_fim` : 'NULL::text AS data_fim';
+
+    const res = await pool.query(`
+      SELECT "ID"::text AS deal_id, ${selInicio}, ${selFim}
+      FROM stage_bitrix.b_crm_deal_uf
+      WHERE "ID"::text = ANY($1::text[])
+    `, [dealIds]);
+
+    const map = new Map();
+    for (const r of res.rows) {
+      const dataInicio = parseBitrixIsoDate(r.data_inicio);
+      const dataFim = parseBitrixIsoDate(r.data_fim);
+      if (dataInicio || dataFim) {
+        map.set(String(r.deal_id).trim(), { dataInicio, dataFim });
+      }
+    }
+    return { ok: true, map };
+  } catch {
+    return { ok: false, map: new Map() };
+  }
+}
+
+async function fetchBitrixVigenciaMap(dealIds, { forceRefresh = false } = {}) {
+  const uniqueIds = [...new Set(dealIds.map(id => String(id || '').trim()).filter(id => /^\d+$/.test(id)))];
+  if (!uniqueIds.length) {
+    return { ok: false, fonte: 'none', map: new Map(), syncedCount: 0 };
+  }
+
+  const cacheKey = uniqueIds.slice().sort().join(',');
+  if (
+    !forceRefresh &&
+    bitrixVigenciaCache &&
+    bitrixVigenciaCache.key === cacheKey &&
+    Date.now() < bitrixVigenciaCache.expiresAt
+  ) {
+    return bitrixVigenciaCache.value;
+  }
+
+  const apiRes = await fetchBitrixVigenciaFromApi(uniqueIds);
+  if (apiRes.ok) {
+    const value = {
+      ok: true,
+      fonte: 'bitrix_api',
+      map: apiRes.map,
+      syncedCount: apiRes.map.size
+    };
+    bitrixVigenciaCache = { key: cacheKey, expiresAt: Date.now() + BITRIX_VIGENCIA_CACHE_TTL_MS, value };
+    return value;
+  }
+
+  const dwRes = await fetchBitrixVigenciaFromDw(uniqueIds);
+  const value = {
+    ok: dwRes.ok,
+    fonte: dwRes.ok ? 'dw_b_crm_deal_uf' : 'unavailable',
+    map: dwRes.map,
+    syncedCount: dwRes.map.size
+  };
+  if (dwRes.ok) {
+    bitrixVigenciaCache = { key: cacheKey, expiresAt: Date.now() + BITRIX_VIGENCIA_CACHE_TTL_MS, value };
+  }
+  return value;
+}
+
 function buildContractLookupKeys(numeroContrato) {
   const raw = String(numeroContrato || '').trim();
   if (!raw) return [];
@@ -206,7 +346,7 @@ function matchDwRecord(map, numeroContrato, cliente, cnpj) {
   return null;
 }
 
-export async function buildContratosPayload({ canEdit = false } = {}) {
+export async function buildContratosPayload({ canEdit = false, forceRefresh = false } = {}) {
   const bitrixPortal = String(process.env.BITRIX_PORTAL_URL || 'https://grupocordeiro.bitrix24.com.br').trim().replace(/\/+$/, '');
   const hojeIso = getTodayIsoFortaleza();
 
@@ -254,15 +394,23 @@ export async function buildContratosPayload({ canEdit = false } = {}) {
     sourceRows = planilha.contratos || [];
   }
 
+  const bitrixVigencia = await fetchBitrixVigenciaMap(
+    sourceRows.map(r => r.bitrixDealId),
+    { forceRefresh }
+  );
+
   const contratos = sourceRows.map(row => {
-    const faltamDias = diffDaysIso(row.dataFim, hojeIso);
-    const vigenciaDias = diffDaysIso(row.dataFim, row.dataInicio);
+    const bitrixDealId = row.bitrixDealId ? String(row.bitrixDealId).trim() : null;
+    const bxVig = bitrixDealId ? bitrixVigencia.map.get(bitrixDealId) : null;
+    const dataInicio = bxVig?.dataInicio || row.dataInicio || null;
+    const dataFim = bxVig?.dataFim || row.dataFim || null;
+    const faltamDias = diffDaysIso(dataFim, hojeIso);
+    const vigenciaDias = diffDaysIso(dataFim, dataInicio);
     const statusPrazo = classifyStatusPrazo(faltamDias);
     const contratoAssinado = row.contratoAssinado || null;
     const assinaturaPendente =
       contratoAssinado !== null &&
       ['não', 'nao'].includes(String(contratoAssinado).trim().toLowerCase());
-    const bitrixDealId = row.bitrixDealId ? String(row.bitrixDealId).trim() : null;
 
     const fatMatch = dwEnrich.ok ? matchDwRecord(dwEnrich.fatMap, row.id, row.cliente, row.cnpj) : null;
     const medMatch = dwEnrich.ok ? matchDwRecord(dwEnrich.medMap, row.id, row.cliente, row.cnpj) : null;
@@ -283,8 +431,8 @@ export async function buildContratosPayload({ canEdit = false } = {}) {
 
     let valorPrevFat = 0;
     if (valorGlobal > 0) {
-      if (row.dataInicio && row.dataFim && vigenciaDias && vigenciaDias > 0) {
-        const decorridos = diffDaysIso(hojeIso, row.dataInicio);
+      if (dataInicio && dataFim && vigenciaDias && vigenciaDias > 0) {
+        const decorridos = diffDaysIso(hojeIso, dataInicio);
         const diasPassados = decorridos === null ? 0 : Math.max(0, Math.min(vigenciaDias, decorridos));
         valorPrevFat = Number(((valorGlobal * diasPassados) / vigenciaDias).toFixed(2));
       } else {
@@ -324,8 +472,9 @@ export async function buildContratosPayload({ canEdit = false } = {}) {
       faturamentoMes: toNumber(fatMatch?.faturamento_mes),
       ultimaNf: fatMatch?.ultima_nf || null,
       margemProtheus: fatMatch?.margem || null,
-      dataInicio: row.dataInicio || null,
-      dataFim: row.dataFim || null,
+      dataInicio,
+      dataFim,
+      vigenciaOrigem: (bxVig?.dataInicio || bxVig?.dataFim) ? 'bitrix' : 'cadastro',
       faltamDias,
       vigenciaDias,
       statusPrazo,
@@ -410,7 +559,11 @@ export async function buildContratosPayload({ canEdit = false } = {}) {
       disponivel: dbResult.disponivel,
       motivo: dbResult.motivo
     },
-    camposNovosSincronizados: {},
+    camposNovosSincronizados: {
+      vigenciaBitrix: bitrixVigencia.ok,
+      vigenciaBitrixFonte: bitrixVigencia.fonte,
+      vigenciaBitrixDeals: bitrixVigencia.syncedCount
+    },
     atualizacao: {
       planilha: planilhaMeta.dataReferenciaPlanilha,
       importadoEm: ultimaEdicaoDb || planilhaMeta.importadoEm
@@ -507,7 +660,8 @@ export default async function handler(req, res) {
   }
 
   try {
-    const payload = await buildContratosPayload({ canEdit });
+    const forceRefresh = String(req.query?.refresh || '') === '1';
+    const payload = await buildContratosPayload({ canEdit, forceRefresh });
     return res.status(200).json(payload);
   } catch (error) {
     console.error('Falha ao carregar contratos:', error);

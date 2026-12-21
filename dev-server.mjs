@@ -11,6 +11,7 @@ import inadimplenciaHandler from './api/inadimplencia.js';
 import executivosHandler from './api/executivos.js';
 import rankingHandler from './api/ranking.js';
 import backofficeHandler from './api/backoffice.js';
+import resumoSemanalHandler from './api/resumo-semanal.js';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const envPath = path.join(root, '.env.local');
@@ -29,7 +30,8 @@ if (fs.existsSync(envPath)) {
 
 const contentTypes = {
   '.css': 'text/css; charset=utf-8', '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.png': 'image/png'
+  '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.png': 'image/png',
+  '.webmanifest': 'application/manifest+json; charset=utf-8', '.svg': 'image/svg+xml'
 };
 
 const server = http.createServer(async (req, res) => {
@@ -43,7 +45,8 @@ const server = http.createServer(async (req, res) => {
     '/api/inadimplencia': inadimplenciaHandler,
     '/api/executivos': executivosHandler,
     '/api/ranking': rankingHandler,
-    '/api/backoffice': backofficeHandler
+    '/api/backoffice': backofficeHandler,
+    '/api/resumo-semanal': resumoSemanalHandler
   };
   if (apiRoutes[url.pathname]) {
     let rawBody = '';

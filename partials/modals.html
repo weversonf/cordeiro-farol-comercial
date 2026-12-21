@@ -6,7 +6,7 @@
       </div>
       <form id="formNovoUsuario">
         
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
+        <div class="form-grid-2">
           <div class="form-field">
             <label for="novoNome">Nome Completo *</label>
             <input type="text" id="novoNome" required placeholder="Ex: Roberto Silva">
@@ -105,6 +105,40 @@
             </div>
           </div>
 
+          <!-- Orçamentos de Locação -->
+          <div class="app-permission-card inativo" id="cardNovoOrcamentos">
+            <div class="perm-card-top" style="margin-bottom: 0;">
+              <div class="perm-card-brand">
+                <div class="perm-card-icon icon-resumo"><i class="ph ph-calculator"></i></div>
+                <div>
+                  <div class="perm-card-title">Orçamentos de Locação</div>
+                  <div class="perm-card-sub">Precificação, Margens &amp; Propostas</div>
+                </div>
+              </div>
+              <label class="switch-control" title="Liberar Acesso">
+                <input type="checkbox" id="novoPermOrcamentos" onchange="document.getElementById('cardNovoOrcamentos').className = this.checked ? 'app-permission-card ativo' : 'app-permission-card inativo'">
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Resumo Semanal -->
+          <div class="app-permission-card inativo" id="cardNovoResumoSemanal">
+            <div class="perm-card-top" style="margin-bottom: 0;">
+              <div class="perm-card-brand">
+                <div class="perm-card-icon icon-resumo"><i class="ph ph-calendar-check"></i></div>
+                <div>
+                  <div class="perm-card-title">Resumo Semanal</div>
+                  <div class="perm-card-sub">Oportunidades Perdidas &amp; Causas</div>
+                </div>
+              </div>
+              <label class="switch-control" title="Liberar Acesso">
+                <input type="checkbox" id="novoPermResumoSemanal">
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+          </div>
+
           <!-- Relatórios -->
           <div class="app-permission-card inativo" id="cardNovoRelatorios">
             <div class="perm-card-top">
@@ -112,18 +146,17 @@
                 <div class="perm-card-icon icon-relatorios"><i class="ph ph-chart-bar"></i></div>
                 <div>
                   <div class="perm-card-title">Relatórios</div>
-                  <div class="perm-card-sub">Contratos, Faturamento &amp; BI</div>
+                  <div class="perm-card-sub">Contratos, RMR, Inadimplência, Faturamento &amp; Backoffice</div>
                 </div>
               </div>
               <label class="switch-control" title="Liberar Acesso">
-                <input type="checkbox" id="novoPermRelatorios" onchange="document.getElementById('cardNovoRelatorios').className = this.checked ? 'app-permission-card ativo' : 'app-permission-card inativo'">
+                <input type="checkbox" id="novoPermRelatorios">
                 <span class="switch-slider"></span>
               </label>
             </div>
             <div class="perm-card-bottom">
               <label for="novoPerfilRelatorios">Nível de Permissão:</label>
               <select id="novoPerfilRelatorios" class="select-role-custom" disabled>
-                <option value="Executivo">Executivo (Painel Executivos)</option>
                 <option value="Visualizador">Visualizador</option>
                 <option value="Editor">Editor (Contratos &amp; Backoffice)</option>
                 <option value="Gestor">Gestor / Diretoria</option>
@@ -138,7 +171,11 @@
               <div class="perm-reports-grid">
                 <label class="perm-report-item">
                   <input type="checkbox" name="novoRelatorioItem" value="contratos">
-                  <span>Gestão de Contratos</span>
+                  <span>Gestão de Contratos Ativos (180 dias)</span>
+                </label>
+                <label class="perm-report-item">
+                  <input type="checkbox" name="novoRelatorioItem" value="contratos-tipos">
+                  <span>Contratos Ativos · Valores &amp; Tipos</span>
                 </label>
                 <label class="perm-report-item">
                   <input type="checkbox" name="novoRelatorioItem" value="rmr">
@@ -156,11 +193,41 @@
                   <input type="checkbox" name="novoRelatorioItem" value="backoffice">
                   <span>Backoffice · Propostas &amp; AS</span>
                 </label>
-                <label class="perm-report-item">
-                  <input type="checkbox" name="novoRelatorioItem" value="executivos" checked>
-                  <span>Painel Executivos</span>
-                </label>
               </div>
+            </div>
+          </div>
+
+          <!-- Ranking -->
+          <div class="app-permission-card inativo" id="cardNovoRanking">
+            <div class="perm-card-top" style="margin-bottom: 0;">
+              <div class="perm-card-brand">
+                <div class="perm-card-icon icon-ranking"><i class="ph ph-trophy"></i></div>
+                <div>
+                  <div class="perm-card-title">Ranking</div>
+                  <div class="perm-card-sub">Executivos · Vendido &amp; Faturado</div>
+                </div>
+              </div>
+              <label class="switch-control" title="Liberar Acesso">
+                <input type="checkbox" id="novoPermRanking">
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Painel Executivo -->
+          <div class="app-permission-card inativo" id="cardNovoExecutivos">
+            <div class="perm-card-top" style="margin-bottom: 0;">
+              <div class="perm-card-brand">
+                <div class="perm-card-icon icon-executivos"><i class="ph ph-user-focus"></i></div>
+                <div>
+                  <div class="perm-card-title">Painel Executivo</div>
+                  <div class="perm-card-sub">Carteira, Metas &amp; Indicadores Individuais</div>
+                </div>
+              </div>
+              <label class="switch-control" title="Liberar Acesso">
+                <input type="checkbox" id="novoPermExecutivos">
+                <span class="switch-slider"></span>
+              </label>
             </div>
           </div>
         </div>
@@ -292,6 +359,40 @@
             </div>
           </div>
 
+          <!-- Card Orçamentos de Locação -->
+          <div class="app-permission-card" id="cardEditOrcamentos">
+            <div class="perm-card-top" style="margin-bottom: 0;">
+              <div class="perm-card-brand">
+                <div class="perm-card-icon icon-resumo"><i class="ph ph-calculator"></i></div>
+                <div>
+                  <div class="perm-card-title">Orçamentos de Locação</div>
+                  <div class="perm-card-sub">Precificação, Margens &amp; Propostas</div>
+                </div>
+              </div>
+              <label class="switch-control" title="Ativar ou desativar acesso">
+                <input type="checkbox" id="editPermOrcamentos" onchange="document.getElementById('cardEditOrcamentos').className = this.checked ? 'app-permission-card ativo' : 'app-permission-card inativo'">
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Card Resumo Semanal -->
+          <div class="app-permission-card" id="cardEditResumoSemanal">
+            <div class="perm-card-top" style="margin-bottom: 0;">
+              <div class="perm-card-brand">
+                <div class="perm-card-icon icon-resumo"><i class="ph ph-calendar-check"></i></div>
+                <div>
+                  <div class="perm-card-title">Resumo Semanal</div>
+                  <div class="perm-card-sub">Oportunidades Perdidas &amp; Causas</div>
+                </div>
+              </div>
+              <label class="switch-control" title="Ativar ou desativar acesso">
+                <input type="checkbox" id="editPermResumoSemanal">
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+          </div>
+
           <!-- Card Relatórios -->
           <div class="app-permission-card" id="cardEditRelatorios">
             <div class="perm-card-top">
@@ -299,7 +400,7 @@
                 <div class="perm-card-icon icon-relatorios"><i class="ph ph-chart-bar"></i></div>
                 <div>
                   <div class="perm-card-title">Relatórios</div>
-                  <div class="perm-card-sub">Contratos, Faturamento &amp; BI</div>
+                  <div class="perm-card-sub">Contratos, RMR, Inadimplência, Faturamento &amp; Backoffice</div>
                 </div>
               </div>
               <label class="switch-control" title="Ativar ou desativar acesso">
@@ -310,7 +411,6 @@
             <div class="perm-card-bottom">
               <label for="editPerfilRelatorios">Nível de Acesso:</label>
               <select id="editPerfilRelatorios" class="select-role-custom">
-                <option value="Executivo">Executivo (Painel Executivos)</option>
                 <option value="Visualizador">Visualizador</option>
                 <option value="Editor">Editor (Contratos &amp; Backoffice)</option>
                 <option value="Gestor">Gestor / Diretoria</option>
@@ -325,7 +425,11 @@
               <div class="perm-reports-grid">
                 <label class="perm-report-item">
                   <input type="checkbox" name="editRelatorioItem" value="contratos">
-                  <span>Gestão de Contratos</span>
+                  <span>Gestão de Contratos Ativos (180 dias)</span>
+                </label>
+                <label class="perm-report-item">
+                  <input type="checkbox" name="editRelatorioItem" value="contratos-tipos">
+                  <span>Contratos Ativos · Valores &amp; Tipos</span>
                 </label>
                 <label class="perm-report-item">
                   <input type="checkbox" name="editRelatorioItem" value="rmr">
@@ -343,11 +447,41 @@
                   <input type="checkbox" name="editRelatorioItem" value="backoffice">
                   <span>Backoffice · Propostas &amp; AS</span>
                 </label>
-                <label class="perm-report-item">
-                  <input type="checkbox" name="editRelatorioItem" value="executivos">
-                  <span>Painel Executivos</span>
-                </label>
               </div>
+            </div>
+          </div>
+
+          <!-- Card Ranking -->
+          <div class="app-permission-card" id="cardEditRanking">
+            <div class="perm-card-top" style="margin-bottom: 0;">
+              <div class="perm-card-brand">
+                <div class="perm-card-icon icon-ranking"><i class="ph ph-trophy"></i></div>
+                <div>
+                  <div class="perm-card-title">Ranking</div>
+                  <div class="perm-card-sub">Executivos · Vendido &amp; Faturado</div>
+                </div>
+              </div>
+              <label class="switch-control" title="Ativar ou desativar acesso">
+                <input type="checkbox" id="editPermRanking">
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Card Painel Executivo -->
+          <div class="app-permission-card" id="cardEditExecutivos">
+            <div class="perm-card-top" style="margin-bottom: 0;">
+              <div class="perm-card-brand">
+                <div class="perm-card-icon icon-executivos"><i class="ph ph-user-focus"></i></div>
+                <div>
+                  <div class="perm-card-title">Painel Executivo</div>
+                  <div class="perm-card-sub">Carteira, Metas &amp; Indicadores Individuais</div>
+                </div>
+              </div>
+              <label class="switch-control" title="Ativar ou desativar acesso">
+                <input type="checkbox" id="editPermExecutivos">
+                <span class="switch-slider"></span>
+              </label>
             </div>
           </div>
 
@@ -492,7 +626,7 @@
 
         <div class="form-field" style="margin-bottom: 14px;">
           <label for="ctrObservacao">Observação</label>
-          <textarea id="ctrObservacao" rows="3" style="width:100%; border-radius:8px; padding:10px; background:rgba(9,24,41,0.75); border:1px solid rgba(255,255,255,0.18); color:#fff; font:inherit; font-size:13px;" placeholder="Notas de renovação, aditivo ou pendência..."></textarea>
+          <textarea id="ctrObservacao" rows="3" placeholder="Notas de renovação, aditivo ou pendência..."></textarea>
         </div>
 
         <div class="modal-footer" style="justify-content: space-between;">

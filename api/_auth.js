@@ -7,7 +7,7 @@ const ALLOWED_MASTER_EMAILS = new Set([
   'weverson.feitosa@grupocordeiro.srv.br'
 ]);
 
-const RELATORIOS_CATALOGO_IDS = ['contratos', 'contratos-tipos', 'rmr', 'inadimplencia', 'faturamento', 'backoffice', 'executivos'];
+const RELATORIOS_CATALOGO_IDS = ['contratos', 'contratos-tipos', 'rmr', 'inadimplencia', 'faturamento', 'backoffice', 'executivos', 'resumo-semanal', 'ranking', 'orcamentos'];
 
 export function userCanWrite(user) {
   if (!user) return false;
@@ -35,7 +35,7 @@ export function parsePerfilRelatorios(raw) {
   if (perfil.toLowerCase() === 'executivo') {
     return { perfil, itens: ['executivos'] };
   }
-  return { perfil, itens: [...RELATORIOS_CATALOGO_IDS] };
+  return { perfil, itens: RELATORIOS_CATALOGO_IDS.filter(k => k !== 'orcamentos') };
 }
 
 export function isAdminMasterEmail(email) {
@@ -136,8 +136,7 @@ export async function requireAdminMaster(req, res, { allowExecutivo = false, rep
     }
 
     const hasReportAccess = !reportKey
-      || delegated.itens.includes(reportKey)
-      || (reportKey === 'contratos-tipos' && delegated.itens.includes('contratos'));
+      || delegated.itens.includes(reportKey);
 
     if (!hasReportAccess) {
       res.status(403).json({

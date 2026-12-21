@@ -116,6 +116,8 @@ async function atualizarTelaAtivaSilencioso() {
       await window.FarolBackoffice?.refresh?.();
     } else if (telaAtualKey === 'executivos') {
       await window.FarolExecutivos?.refresh?.();
+    } else if (telaAtualKey === 'resumo-semanal') {
+      await window.FarolResumoSemanal?.refresh?.();
     }
   } finally {
     autoRefreshEmCurso = false;
@@ -522,29 +524,48 @@ function showAppScreen() {
 
   document.getElementById('headerUserName').textContent = currentUser.nome;
   document.getElementById('headerUserRole').textContent = currentUser.cargo;
+  const menuUserName = document.getElementById('menuUserName');
+  const menuUserRole = document.getElementById('menuUserRole');
+  if (menuUserName) menuUserName.textContent = currentUser.nome;
+  if (menuUserRole) menuUserRole.textContent = currentUser.cargo;
 
   // Apenas Weverson Feitosa tem acesso à aba de Gestão de Perfis & Acessos
   const tabGestaoBtn = document.getElementById('tabGestaoBtn');
+  const userProfileWrap = document.getElementById('userProfileWrap');
+  const btnUserProfileMenu = document.getElementById('btnUserProfileMenu');
+  const userProfileCaret = document.getElementById('userProfileCaret');
   const navRelatoriosWrap = document.getElementById('navRelatoriosWrap');
   const tabRelatoriosBtn = document.getElementById('tabRelatoriosBtn');
   const tabRankingBtn = document.getElementById('tabRankingBtn');
   const tabExecutivosBtn = document.getElementById('tabExecutivosBtn');
+  const tabResumoSemanalBtn = document.getElementById('tabResumoSemanalBtn');
   const cardRelatorios = document.getElementById('cardRelatorios');
   const cardRanking = document.getElementById('cardRanking');
   const cardExecutivos = document.getElementById('cardExecutivos');
+  const cardResumoSemanal = document.getElementById('cardResumoSemanal');
   const badgeExec = document.getElementById('badgeStatusExecutivos');
   const podeCentral = podeAcessarCentralRelatorios(currentUser);
   const podeExec = podeAcessarPainelExecutivos(currentUser);
+  const podeResumoSemanal = podeAcessarResumoSemanal(currentUser);
+  const podeRanking = podeAcessarRanking(currentUser);
 
-  tabGestaoBtn.style.display = isMasterAdmin ? 'flex' : 'none';
+  if (tabGestaoBtn) tabGestaoBtn.style.display = isMasterAdmin ? 'flex' : 'none';
+  if (userProfileWrap) {
+    userProfileWrap.classList.toggle('has-menu', isMasterAdmin);
+    if (!isMasterAdmin) userProfileWrap.classList.remove('is-open');
+  }
+  if (userProfileCaret) userProfileCaret.style.display = isMasterAdmin ? 'inline-flex' : 'none';
+  if (btnUserProfileMenu) btnUserProfileMenu.setAttribute('aria-expanded', 'false');
   if (navRelatoriosWrap) navRelatoriosWrap.style.display = podeCentral ? 'flex' : 'none';
   if (tabRelatoriosBtn) tabRelatoriosBtn.style.display = podeCentral ? 'flex' : 'none';
   if (cardRelatorios) cardRelatorios.style.display = podeCentral ? 'flex' : 'none';
   filtrarLinksRelatoriosNavegacao();
-  if (tabRankingBtn) tabRankingBtn.style.display = isMasterAdmin ? 'flex' : 'none';
-  if (cardRanking) cardRanking.style.display = isMasterAdmin ? 'flex' : 'none';
+  if (tabRankingBtn) tabRankingBtn.style.display = podeRanking ? 'flex' : 'none';
+  if (cardRanking) cardRanking.style.display = podeRanking ? 'flex' : 'none';
   if (tabExecutivosBtn) tabExecutivosBtn.style.display = podeExec ? 'flex' : 'none';
   if (cardExecutivos) cardExecutivos.style.display = podeExec ? 'flex' : 'none';
+  if (tabResumoSemanalBtn) tabResumoSemanalBtn.style.display = podeResumoSemanal ? 'flex' : 'none';
+  if (cardResumoSemanal) cardResumoSemanal.style.display = podeResumoSemanal ? 'flex' : 'none';
   if (badgeExec) {
     badgeExec.innerHTML = isMasterAdmin
       ? '<i class="ph ph-shield-check"></i> Admin Master'
@@ -590,6 +611,29 @@ function setupEventListeners() {
 
   const isModifiedClick = e => e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0;
 
+  // Menu dropdown do perfil (Perfis & Acessos para Admin Master)
+  const userProfileWrap = document.getElementById('userProfileWrap');
+  const btnUserProfileMenu = document.getElementById('btnUserProfileMenu');
+  const closeUserProfileMenu = () => {
+    if (!userProfileWrap) return;
+    userProfileWrap.classList.remove('is-open');
+    if (btnUserProfileMenu) btnUserProfileMenu.setAttribute('aria-expanded', 'false');
+  };
+  btnUserProfileMenu?.addEventListener('click', (e) => {
+    if (!userProfileWrap?.classList.contains('has-menu')) return;
+    e.stopPropagation();
+    const isOpen = userProfileWrap.classList.toggle('is-open');
+    btnUserProfileMenu.setAttribute('aria-expanded', String(isOpen));
+  });
+  document.addEventListener('click', (e) => {
+    if (userProfileWrap?.classList.contains('is-open') && !userProfileWrap.contains(e.target)) {
+      closeUserProfileMenu();
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeUserProfileMenu();
+  });
+
   // Abas (links reais: clique simples navega em SPA, Ctrl/meio abre em nova guia)
   document.getElementById('tabLauncherBtn').addEventListener('click', e => {
     if (isModifiedClick(e)) return;
@@ -599,6 +643,7 @@ function setupEventListeners() {
   document.getElementById('tabGestaoBtn').addEventListener('click', e => {
     if (isModifiedClick(e)) return;
     e.preventDefault();
+    closeUserProfileMenu();
     if (isAdminMaster(currentUser?.email)) {
       switchTab('gestao');
     }
@@ -636,14 +681,14 @@ function setupEventListeners() {
   document.getElementById('tabRankingBtn')?.addEventListener('click', e => {
     if (isModifiedClick(e)) return;
     e.preventDefault();
-    if (isAdminMaster(currentUser?.email)) {
+    if (podeAcessarRanking(currentUser)) {
       switchTab('ranking');
     }
   });
   document.getElementById('btnOpenRanking')?.addEventListener('click', e => {
     if (isModifiedClick(e)) return;
     e.preventDefault();
-    if (isAdminMaster(currentUser?.email)) {
+    if (podeAcessarRanking(currentUser)) {
       switchTab('ranking');
     }
   });
@@ -661,12 +706,57 @@ function setupEventListeners() {
       switchTab('executivos');
     }
   });
+  document.getElementById('tabResumoSemanalBtn')?.addEventListener('click', e => {
+    if (isModifiedClick(e)) return;
+    e.preventDefault();
+    if (podeAcessarResumoSemanal(currentUser)) {
+      switchTab('resumo-semanal');
+    }
+  });
+  document.getElementById('btnOpenResumoSemanal')?.addEventListener('click', e => {
+    if (isModifiedClick(e)) return;
+    e.preventDefault();
+    if (podeAcessarResumoSemanal(currentUser)) {
+      switchTab('resumo-semanal');
+    }
+  });
   configurarControlesRelatorios();
 
   window.addEventListener('popstate', () => {
     if (currentUser) {
       aplicarRotaUrlAtual({ skipHistory: true });
     }
+  });
+
+  // PWA: Service Worker + prompt de instalação apenas em celular/tablet
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    });
+  }
+  const isMobileInstallDevice = () => (
+    window.matchMedia('(pointer: coarse)').matches
+    || /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent || '')
+  );
+  let deferredInstallPrompt = null;
+  const btnInstallPwa = document.getElementById('btnInstallPwa');
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    if (btnInstallPwa && isMobileInstallDevice()) {
+      btnInstallPwa.style.display = 'inline-flex';
+    }
+  });
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    if (btnInstallPwa) btnInstallPwa.style.display = 'none';
+  });
+  btnInstallPwa?.addEventListener('click', async () => {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    try { await deferredInstallPrompt.userChoice; } catch {}
+    deferredInstallPrompt = null;
+    if (btnInstallPwa) btnInstallPwa.style.display = 'none';
   });
 
   // Esqueci senha
@@ -692,13 +782,15 @@ function setupEventListeners() {
   // Novo usuário
   document.getElementById('btnNovoColaborador').addEventListener('click', () => {
     document.getElementById('formNovoUsuario').reset();
-    const cardNovoRel = document.getElementById('cardNovoRelatorios');
-    if (cardNovoRel) cardNovoRel.className = 'app-permission-card inativo';
+    ['cardNovoResumoSemanal', 'cardNovoRelatorios', 'cardNovoRanking', 'cardNovoExecutivos'].forEach(id => {
+      const card = document.getElementById(id);
+      if (card) card.className = 'app-permission-card inativo';
+    });
     const selNovoRel = document.getElementById('novoPerfilRelatorios');
     if (selNovoRel) selNovoRel.disabled = true;
     const chkNovoList = document.getElementById('novoRelatoriosChecklist');
     if (chkNovoList) chkNovoList.style.display = 'none';
-    setChecklistRelatorios('novoRelatorioItem', ['executivos'], false);
+    setChecklistRelatorios('novoRelatorioItem', [], false);
     abrirModal('modalNovoUsuario');
   });
   document.getElementById('btnFecharNovo').addEventListener('click', () => fecharModal('modalNovoUsuario'));
@@ -753,8 +845,7 @@ function setupModalSwitches() {
         if (inputName) {
           const current = getChecklistRelatorios(inputName);
           if (el.checked && current.length === 0) {
-            const isExec = String(sel?.value || '').toLowerCase() === 'executivo';
-            setChecklistRelatorios(inputName, isExec ? ['executivos'] : [...RELATORIOS_CATALOGO_IDS], true);
+            setChecklistRelatorios(inputName, [...RELATORIOS_CENTRAIS_IDS], true);
           } else {
             document.querySelectorAll(`input[name="${inputName}"]`).forEach(chk => {
               chk.disabled = !el.checked;
@@ -768,8 +859,14 @@ function setupModalSwitches() {
   setupSwitch('editPermMapa', 'cardEditMapa', 'editPerfilMapa');
   setupSwitch('editPermNps', 'cardEditNps', 'editPerfilNps');
   setupSwitch('editPermFunil', 'cardEditFunil', 'editPerfilFunil');
+  setupSwitch('editPermResumoSemanal', 'cardEditResumoSemanal');
   setupSwitch('editPermRelatorios', 'cardEditRelatorios', 'editPerfilRelatorios', 'editRelatoriosChecklist', 'editRelatorioItem');
+  setupSwitch('editPermRanking', 'cardEditRanking');
+  setupSwitch('editPermExecutivos', 'cardEditExecutivos');
+  setupSwitch('novoPermResumoSemanal', 'cardNovoResumoSemanal');
   setupSwitch('novoPermRelatorios', 'cardNovoRelatorios', 'novoPerfilRelatorios', 'novoRelatoriosChecklist', 'novoRelatorioItem');
+  setupSwitch('novoPermRanking', 'cardNovoRanking');
+  setupSwitch('novoPermExecutivos', 'cardNovoExecutivos');
 
   const bindPerfilPreset = (selectId, inputName, switchId) => {
     const sel = document.getElementById(selectId);
@@ -777,13 +874,9 @@ function setupModalSwitches() {
     sel.addEventListener('change', () => {
       const sw = document.getElementById(switchId);
       if (sw && !sw.checked) return;
-      if (String(sel.value).toLowerCase() === 'executivo') {
-        setChecklistRelatorios(inputName, ['executivos'], true);
-      } else {
-        const atual = getChecklistRelatorios(inputName);
-        if (atual.length <= 1 && (atual.length === 0 || atual[0] === 'executivos')) {
-          setChecklistRelatorios(inputName, [...RELATORIOS_CATALOGO_IDS], true);
-        }
+      const atual = getChecklistRelatorios(inputName);
+      if (atual.length === 0) {
+        setChecklistRelatorios(inputName, [...RELATORIOS_CENTRAIS_IDS], true);
       }
     });
   };
@@ -824,28 +917,8 @@ async function handleLogin(e) {
     return;
   }
 
-  // Tenta recarregar a versão mais atual do Supabase antes de validar
-  await initStorage();
-
-  const user = usersList.find(u => u.email.toLowerCase() === email);
-
-  if (!user) {
-    erroBox.textContent = 'E-mail corporativo não cadastrado. Solicite liberação ao Weverson Feitosa.';
-    erroBox.style.display = 'flex';
-    return;
-  }
-
-  if (user.status !== 'ativo') {
-    erroBox.textContent = 'Este perfil de acesso está suspenso em todas as plataformas.';
-    erroBox.style.display = 'flex';
-    return;
-  }
-
-  // Validação de senha + sessão Supabase Auth
-  const isMaster = isAdminMaster(email);
-  const senhaCadastrada = user.senha || '';
+  // 1. Autentica primeiro no Supabase Auth para obter sessão `authenticated` (anon não lê usuarios_nps)
   let authSessaoValida = false;
-
   if (sbClient && sbClient.auth) {
     try {
       const { data: authData, error: authErr } = await sbClient.auth.signInWithPassword({ email, password: senha });
@@ -861,20 +934,47 @@ async function handleLogin(e) {
     }
   }
 
+  // 2. Carrega a tabela usuarios_nps (agora autenticado quando o Auth validou a senha)
+  await initStorage();
+
+  let user = usersList.find(u => u.email.toLowerCase() === email);
+
+  // 3. Fallback: se ainda não autenticou no Auth (ex.: usuário pendente de confirmação/sync), tenta sincronizar no backend
+  if (!authSessaoValida && sbClient && sbClient.auth && (!user || (user.senha && user.senha === senha))) {
+    const syncedToken = await sincronizarSessaoSupabaseAuth(email, senha);
+    if (syncedToken) {
+      authSessaoValida = true;
+      lastSupabaseAuthError = '';
+      await initStorage();
+      user = usersList.find(u => u.email.toLowerCase() === email);
+    }
+  }
+
+  if (!user) {
+    if (authSessaoValida && sbClient?.auth) {
+      try { await sbClient.auth.signOut(); } catch (_) {}
+    }
+    erroBox.textContent = 'E-mail corporativo não cadastrado. Solicite liberação ao Weverson Feitosa.';
+    erroBox.style.display = 'flex';
+    return;
+  }
+
+  if (user.status !== 'ativo') {
+    if (authSessaoValida && sbClient?.auth) {
+      try { await sbClient.auth.signOut(); } catch (_) {}
+    }
+    erroBox.textContent = 'Este perfil de acesso está suspenso em todas as plataformas.';
+    erroBox.style.display = 'flex';
+    return;
+  }
+
+  const isMaster = isAdminMaster(email);
+  const senhaCadastrada = user.senha || '';
   const senhaTabelaValida = Boolean(senhaCadastrada) && senha === senhaCadastrada;
   if (!senhaTabelaValida && !authSessaoValida) {
     erroBox.textContent = 'Senha incorreta. Verifique os dados digitados ou utilize "Esqueci minha senha".';
     erroBox.style.display = 'flex';
     return;
-  }
-
-  // Se o usuário existe na tabela usuarios_nps (legado ou senha resetada), sincroniza automaticamente no Supabase Auth
-  if (senhaTabelaValida && !authSessaoValida && sbClient && sbClient.auth) {
-    const syncedToken = await sincronizarSessaoSupabaseAuth(email, senha);
-    if (syncedToken) {
-      authSessaoValida = true;
-      lastSupabaseAuthError = '';
-    }
   }
 
   currentUser = user;
@@ -962,12 +1062,16 @@ function aplicarRotaUrlAtual(options = {}) {
     switchTab('gestao', options);
     return;
   }
-  if (path === '/ranking' && isAdminMaster(currentUser?.email)) {
+  if (path === '/ranking' && podeAcessarRanking(currentUser)) {
     switchTab('ranking', options);
     return;
   }
   if ((path === '/painel-executivo' || path === '/painel-executivos' || path === '/executivos') && podeAcessarPainelExecutivos(currentUser)) {
     switchTab('executivos', options);
+    return;
+  }
+  if ((path === '/resumo-semanal' || path === '/relatorios/resumo-semanal') && podeAcessarResumoSemanal(currentUser)) {
+    switchTab('resumo-semanal', options);
     return;
   }
   const relatorioDaRota = ROTA_PARA_RELATORIO[path];
@@ -992,7 +1096,8 @@ function aplicarRotaUrlAtual(options = {}) {
 }
 
 function switchTab(tab, options = {}) {
-  document.querySelectorAll('.nav-tab-btn').forEach(btn => btn.classList.remove('active'));
+  document.querySelectorAll('.nav-tab-btn, .user-profile-menu-item').forEach(btn => btn.classList.remove('active'));
+  document.getElementById('btnUserProfileMenu')?.classList.remove('active');
   document.querySelectorAll('.tab-view').forEach(view => view.classList.remove('active'));
 
   if (tab === 'launcher') {
@@ -1005,6 +1110,7 @@ function switchTab(tab, options = {}) {
   } else if (tab === 'gestao' && isAdminMaster(currentUser?.email)) {
     telaAtualKey = 'gestao';
     document.getElementById('tabGestaoBtn').classList.add('active');
+    document.getElementById('btnUserProfileMenu')?.classList.add('active');
     document.getElementById('viewGestao').classList.add('active');
     document.title = 'Gestão de Perfis & Acessos · Farol Cordeiro';
     renderTabelaUsuarios();
@@ -1014,7 +1120,7 @@ function switchTab(tab, options = {}) {
     document.getElementById('tabRelatoriosBtn')?.classList.add('active');
     document.getElementById('viewRelatorios').classList.add('active');
     abrirRelatorio(relatorioAtivo, options);
-  } else if (tab === 'ranking' && isAdminMaster(currentUser?.email)) {
+  } else if (tab === 'ranking' && podeAcessarRanking(currentUser)) {
     telaAtualKey = 'ranking';
     document.getElementById('tabRankingBtn')?.classList.add('active');
     document.getElementById('viewRanking')?.classList.add('active');
@@ -1030,6 +1136,14 @@ function switchTab(tab, options = {}) {
     renderizarRodapeSync();
     sincronizarUrlNavegador('/painel-executivo', options);
     window.FarolExecutivos?.open?.();
+  } else if (tab === 'resumo-semanal' && podeAcessarResumoSemanal(currentUser)) {
+    telaAtualKey = 'resumo-semanal';
+    document.getElementById('tabResumoSemanalBtn')?.classList.add('active');
+    document.getElementById('viewResumoSemanal')?.classList.add('active');
+    document.title = 'Resumo Semanal · Farol Cordeiro';
+    renderizarRodapeSync();
+    sincronizarUrlNavegador('/resumo-semanal', options);
+    window.FarolResumoSemanal?.open?.();
   } else {
     telaAtualKey = 'launcher';
     document.getElementById('tabLauncherBtn').classList.add('active');
@@ -1776,10 +1890,10 @@ async function carregarRelatorios(forcar = false) {
 function renderLauncher() {
   const p = currentUser.permissoes || {};
 
-  // 0. Orçamentos de Locação (visível somente para Weverson durante testes iniciais)
-  const orcEmail = String(currentUser.email || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  const orcNome = String(currentUser.nome || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  const orcPermitido = /weverson/.test(`${orcEmail} ${orcNome}`);
+  // 0. Orçamentos de Locação (controlado por Gestão de Perfis & Acessos)
+  const orcPermitido = typeof podeAcessarOrcamentos === 'function'
+    ? podeAcessarOrcamentos(currentUser)
+    : Boolean(currentUser.is_admin_master);
   const orcCard = document.getElementById('cardOrcamentos');
   const orcBadge = document.getElementById('badgeStatusOrcamentos');
   const orcBtn = document.getElementById('btnLaunchOrcamentos');
@@ -1803,10 +1917,12 @@ function renderLauncher() {
   }
 
   // 1. Mapa de Ocupação
-  const mapaPerm = p.mapa && p.mapa.liberado;
+  const mapaPerm = Boolean(p.mapa && p.mapa.liberado);
+  const mapaCard = document.getElementById('cardMapa') || document.querySelector('.card-mapa');
   const mapaBadge = document.getElementById('badgeStatusMapa');
   const mapaBtn = document.getElementById('btnLaunchMapa');
-  if (mapaPerm) {
+  if (mapaCard) mapaCard.style.display = mapaPerm ? 'flex' : 'none';
+  if (mapaPerm && mapaBadge && mapaBtn) {
     mapaBadge.className = 'badge-status-app liberado';
     mapaBadge.innerHTML = `<i class="ph ph-check-circle"></i> Liberado (${p.mapa.perfil})`;
     mapaBtn.className = 'btn-launch-app btn-primary-launch';
@@ -1818,55 +1934,78 @@ function renderLauncher() {
       const child = window.open(URLS_SISTEMAS.mapa, 'farol-mapa');
       if (child) farolChildren.set('mapa', child);
     };
-  } else {
-    mapaBadge.className = 'badge-status-app bloqueado';
-    mapaBadge.innerHTML = '<i class="ph ph-lock-key"></i> Sem Acesso';
-    mapaBtn.className = 'btn-launch-app btn-disabled-launch';
+  } else if (mapaBtn) {
     mapaBtn.removeAttribute('href');
     mapaBtn.removeAttribute('target');
     mapaBtn.onclick = null;
-    mapaBtn.innerHTML = '<span>Acesso Bloqueado</span> <i class="ph ph-lock"></i>';
   }
 
   // 2. Pesquisa NPS
-  const npsPerm = p.nps && p.nps.liberado;
+  const npsPerm = Boolean(p.nps && p.nps.liberado);
+  const npsCard = document.getElementById('cardNps') || document.querySelector('.card-nps');
   const npsBadge = document.getElementById('badgeStatusNps');
   const npsBtn = document.getElementById('btnLaunchNps');
-  if (npsPerm) {
+  if (npsCard) npsCard.style.display = npsPerm ? 'flex' : 'none';
+  if (npsPerm && npsBadge && npsBtn) {
     npsBadge.className = 'badge-status-app liberado';
     npsBadge.innerHTML = `<i class="ph ph-check-circle"></i> Liberado (${p.nps.perfil})`;
     npsBtn.className = 'btn-launch-app btn-primary-launch';
     npsBtn.href = getSSORedirectUrl('nps');
     npsBtn.target = '_blank';
     npsBtn.innerHTML = '<span>Acessar Painel NPS</span> <i class="ph ph-arrow-square-out"></i>';
-  } else {
-    npsBadge.className = 'badge-status-app bloqueado';
-    npsBadge.innerHTML = '<i class="ph ph-lock-key"></i> Sem Acesso';
-    npsBtn.className = 'btn-launch-app btn-disabled-launch';
+  } else if (npsBtn) {
     npsBtn.removeAttribute('href');
     npsBtn.removeAttribute('target');
-    npsBtn.innerHTML = '<span>Acesso Bloqueado</span> <i class="ph ph-lock"></i>';
   }
 
   // 3. Funil de Vendas
-  const funilPerm = p.funil && p.funil.liberado;
+  const funilPerm = Boolean(p.funil && p.funil.liberado);
+  const funilCard = document.getElementById('cardFunil') || document.querySelector('.card-funil');
   const funilBadge = document.getElementById('badgeStatusFunil');
   const funilBtn = document.getElementById('btnLaunchFunil');
-  if (funilPerm) {
+  if (funilCard) funilCard.style.display = funilPerm ? 'flex' : 'none';
+  if (funilPerm && funilBadge && funilBtn) {
     funilBadge.className = 'badge-status-app liberado';
     funilBadge.innerHTML = `<i class="ph ph-check-circle"></i> Liberado (${p.funil.perfil})`;
     funilBtn.className = 'btn-launch-app btn-primary-launch';
     funilBtn.href = getSSORedirectUrl('funil');
     funilBtn.target = '_blank';
     funilBtn.innerHTML = '<span>Acessar Funil de Vendas</span> <i class="ph ph-arrow-square-out"></i>';
-  } else {
-    funilBadge.className = 'badge-status-app bloqueado';
-    funilBadge.innerHTML = '<i class="ph ph-lock-key"></i> Sem Acesso';
-    funilBtn.className = 'btn-launch-app btn-disabled-launch';
+  } else if (funilBtn) {
     funilBtn.removeAttribute('href');
     funilBtn.removeAttribute('target');
-    funilBtn.innerHTML = '<span>Acesso Bloqueado</span> <i class="ph ph-lock"></i>';
   }
+
+  // 4. Resumo Semanal
+  const rsCard = document.getElementById('cardResumoSemanal');
+  const rsBadge = document.getElementById('badgeStatusResumoSemanal');
+  const rsBtn = document.getElementById('btnOpenResumoSemanal');
+  const rsIcon = rsCard?.querySelector('.app-icon-box');
+  const rsPermitido = podeAcessarResumoSemanal(currentUser);
+  if (rsCard) rsCard.style.display = rsPermitido ? 'flex' : 'none';
+  if (rsPermitido && rsCard && rsBadge && rsBtn) {
+    rsCard.classList.add('is-em-construcao');
+    rsCard.classList.remove('is-locked');
+    if (rsIcon) rsIcon.innerHTML = '<i class="ph ph-wrench"></i>';
+    rsBadge.className = 'badge-status-app em-construcao';
+    rsBadge.innerHTML = '<i class="ph ph-wrench"></i> Em construção';
+    rsBtn.className = 'btn-launch-app btn-primary-launch';
+    rsBtn.href = '/resumo-semanal';
+    rsBtn.removeAttribute('aria-disabled');
+    rsBtn.innerHTML = '<span>Abrir Resumo Semanal</span> <i class="ph ph-arrow-right"></i>';
+  }
+
+  const algumCardVisivel = [
+    mapaPerm,
+    npsPerm,
+    funilPerm,
+    rsPermitido,
+    podeAcessarCentralRelatorios(currentUser),
+    podeAcessarRanking(currentUser),
+    podeAcessarPainelExecutivos(currentUser)
+  ].some(Boolean);
+  const emptyState = document.getElementById('launcherEmptyState');
+  if (emptyState) emptyState.style.display = algumCardVisivel ? 'none' : 'block';
 
   registrarAtualizacaoTela('launcher', {
     updatedAt: Date.now(),

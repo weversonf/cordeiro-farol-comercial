@@ -1,0 +1,209 @@
+      <section id="viewResumoSemanal" class="tab-view">
+        <div class="section-header reports-header">
+          <div>
+            <span class="section-eyebrow"><i class="ph ph-calendar-check"></i> Comercial · Inteligência de Perdas</span>
+            <h1 class="section-title">Resumo Semanal · Oportunidades Perdidas</h1>
+            <p class="section-desc">Estratificação das perdas reais (Bitrix24) por executivo, unidade e motivos — cancelamentos pelo cliente, orientativos, licitações e limpeza CRM excluídos.</p>
+          </div>
+          <div id="acoesResumoSemanal" class="reports-actions">
+            <div class="rs-period-group" title="Intervalo de meses considerados (fechamento/movimentação)">
+              <label class="rmr-bl-field rs-month-field">
+                <span>De</span>
+                <input type="month" id="rsInicioInput" value="2026-06" min="2025-01" max="2027-12" aria-label="Mês inicial">
+              </label>
+              <label class="rmr-bl-field rs-month-field">
+                <span>Até</span>
+                <input type="month" id="rsFimInput" value="2026-12" min="2025-01" max="2027-12" aria-label="Mês final">
+              </label>
+              <button type="button" id="btnRsPresetJunDez" class="btn-secondary-reports rs-btn-preset" title="Restaurar período Junho a Dezembro/2026">Jun–Dez/26</button>
+            </div>
+            <button type="button" id="btnExportarResumoSemanalXlsx" class="btn-secondary-reports"><i class="ph ph-microsoft-excel-logo"></i> Exportar Excel</button>
+            <button type="button" id="btnAtualizarResumoSemanal" class="btn-refresh-reports"><i class="ph ph-arrows-clockwise"></i> Atualizar</button>
+          </div>
+        </div>
+
+        <div id="rsLoading" class="reports-loading-state" style="display: none;">
+          <i class="ph ph-spinner-gap animate-spin"></i>
+          <span>Consolidando oportunidades perdidas reais no Bitrix24 (DW)...</span>
+        </div>
+
+        <div id="rsErro" class="reports-error-state" style="display: none;"></div>
+
+        <div id="rsConteudo" style="display: none;">
+          <div class="reports-source-bar">
+            <span><i class="ph ph-funnel-x"></i> Bitrix24 · C4:LOSE (Perdas Reais)</span>
+            <span><i class="ph ph-shield-check"></i> Regra oficial DW · Sem cancelados pelo cliente</span>
+            <button type="button" id="rsExcluidosBtn" class="rs-excluded-pill" title="Ver resumo dos cancelamentos deixados de fora">
+              <i class="ph ph-eye-slash"></i>
+              <span id="rsExcluidosText">—</span>
+            </button>
+            <span id="rsAtualizadoEm" class="reports-updated-at"></span>
+          </div>
+
+          <div id="rsExcluidosDrawer" class="rs-excluded-drawer" style="display: none;"></div>
+
+          <!-- KPIs reativos ao recorte -->
+          <div class="report-kpi-grid is-3cols rs-kpi-grid">
+            <article class="report-kpi-card rs-kpi-card is-accent-red">
+              <div class="rs-kpi-top">
+                <span>Oportunidades Perdidas (Reais)</span>
+                <i class="ph ph-trend-down"></i>
+              </div>
+              <div class="rs-kpi-dual">
+                <strong id="rsKpiValor">—</strong>
+                <span id="rsKpiQtdPill" class="rs-kpi-qtd-pill">—</span>
+              </div>
+              <small id="rsKpiPerdasSub">—</small>
+            </article>
+            <article class="report-kpi-card rs-kpi-card is-accent-amber">
+              <div class="rs-kpi-top">
+                <span>Principal Motivo</span>
+                <i class="ph ph-warning-circle"></i>
+              </div>
+              <strong id="rsKpiMotivo" class="rs-kpi-text-strong">—</strong>
+              <small id="rsKpiMotivoSub">—</small>
+            </article>
+            <article class="report-kpi-card rs-kpi-card is-accent-teal">
+              <div class="rs-kpi-top">
+                <span>Maior Concentração</span>
+                <i class="ph ph-crosshair"></i>
+              </div>
+              <strong id="rsKpiFoco" class="rs-kpi-text-strong">—</strong>
+              <small id="rsKpiFocoSub">—</small>
+            </article>
+          </div>
+
+          <!-- QUADRO ÚNICO INTERATIVO -->
+          <article id="rsQuadroUnico" class="report-panel wide rs-board">
+            <div class="rs-board-header">
+              <div class="rs-board-head-left">
+                <h2 class="rs-board-title">Quadro Único</h2>
+                <div class="rs-view-tabs" id="rsViewTabs" role="tablist" aria-label="Estratificação do quadro">
+                  <button type="button" class="rs-view-tab is-matrix-tab active" data-view="matriz_exec_motivo" role="tab" aria-selected="true">
+                    <i class="ph ph-grid-four"></i><span>Exec × Motivo</span>
+                  </button>
+                  <button type="button" class="rs-view-tab is-matrix-tab" data-view="matriz_unid_motivo" role="tab" aria-selected="false">
+                    <i class="ph ph-table"></i><span>Unid × Motivo</span>
+                  </button>
+                  <button type="button" class="rs-view-tab" data-view="executivo" role="tab" aria-selected="false">
+                    <i class="ph ph-user-circle"></i><span>Executivo</span>
+                  </button>
+                  <button type="button" class="rs-view-tab" data-view="unidade" role="tab" aria-selected="false">
+                    <i class="ph ph-buildings"></i><span>Unidade</span>
+                  </button>
+                  <button type="button" class="rs-view-tab" data-view="motivo" role="tab" aria-selected="false">
+                    <i class="ph ph-list-magnifying-glass"></i><span>Motivo</span>
+                  </button>
+                  <button type="button" class="rs-view-tab" data-view="mes" role="tab" aria-selected="false">
+                    <i class="ph ph-calendar"></i><span>Mensal</span>
+                  </button>
+                </div>
+              </div>
+              <div class="rs-board-head-actions">
+                <button type="button" id="rsBtnFullscreen" class="rs-btn-fullscreen" title="Expandir matriz para tela inteira" aria-label="Expandir para tela inteira">
+                  <i class="ph ph-arrows-out-simple"></i>
+                </button>
+                <button type="button" id="rsBtnAbrirListaRecorte" class="rs-btn-open-drawer" title="Abrir todos os negócios do recorte atual na gaveta">
+                  <i class="ph ph-cards"></i>
+                  <span id="rsBtnAbrirListaTexto">Ver negócios (0)</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Linha Única Minimalista de Filtros & Opções -->
+            <div class="rs-filters-bar">
+              <div id="rsMobileSelectsWrap" class="rs-mobile-selects-wrap">
+                <select id="rsFiltroExecutivo" aria-label="Filtrar por executivo"><option value="ALL">Executivo: Todos</option></select>
+                <select id="rsFiltroUnidade" aria-label="Filtrar por unidade"><option value="ALL">Unidade: Todas</option></select>
+                <select id="rsFiltroMotivo" aria-label="Filtrar por motivo"><option value="ALL">Motivo: Todos</option></select>
+                <select id="rsFiltroMes" aria-label="Filtrar por mês"><option value="ALL">Mês: Todos</option></select>
+              </div>
+              <div class="rs-mobile-search-row">
+                <div class="rs-search-wrap">
+                  <i class="ph ph-magnifying-glass"></i>
+                  <input type="search" id="rsFiltroBusca" aria-label="Buscar cliente, negócio ou justificativa" placeholder="Buscar cliente, negócio...">
+                </div>
+                <button type="button" id="rsBtnMobileFilters" class="rs-mobile-filter-toggle" aria-expanded="false" aria-controls="rsMobileSelectsWrap">
+                  <i class="ph ph-sliders-horizontal"></i>
+                  <span>Filtros</span>
+                  <span id="rsMobileFilterBadge" class="rs-mobile-filter-badge" style="display: none;">0</span>
+                </button>
+              </div>
+              <div class="rs-toolbar-right">
+                <div class="rs-seg" id="rsMetricaTabs" role="group" aria-label="Ordenação e foco métrico">
+                  <button type="button" class="rs-seg-btn active" data-metrica="valor" title="Ordenar e destacar participação por Valor (R$)">R$</button>
+                  <button type="button" class="rs-seg-btn" data-metrica="qtd" title="Ordenar e destacar participação por Quantidade">Qtd</button>
+                </div>
+                <div class="rs-seg" id="rsNivelMotivoTabs" role="group" aria-label="Granularidade dos motivos">
+                  <button type="button" class="rs-seg-btn active" data-nivel-motivo="oficial" title="Motivos detalhados do DW (11 categorias)">Detalhado</button>
+                  <button type="button" class="rs-seg-btn" data-nivel-motivo="macro" title="Motivos resumidos em 4 grupos">Resumido</button>
+                </div>
+                <div class="rs-seg rs-mobile-mode-seg" id="rsMobileModeTabs" role="group" aria-label="Visualização no celular">
+                  <button type="button" class="rs-seg-btn active" data-mobile-mode="cards"><i class="ph ph-squares-four"></i> Cards</button>
+                  <button type="button" class="rs-seg-btn" data-mobile-mode="table"><i class="ph ph-table"></i> Matriz</button>
+                </div>
+                <button type="button" id="rsBtnLimparFiltros" class="rs-btn-clear-icon" style="display: none;" title="Limpar filtros ativos" aria-label="Limpar filtros">
+                  <i class="ph ph-x"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Chips de Seleção Ativa -->
+            <div id="rsActiveChips" class="rs-active-chips" style="display: none;"></div>
+
+            <!-- Quadro Consolidado / Matriz -->
+            <div id="rsQuadroWrap" class="rs-quadro-wrap table-responsive"></div>
+
+            <!-- Rodapé discreto da Matriz -->
+            <div id="rsMatrixLegend" class="rs-matrix-legend" style="display: none;">
+              <span class="rs-legend-hint"><i class="ph ph-hand-pointing"></i> Clique em qualquer célula, linha ou coluna para detalhar os negócios.</span>
+              <div class="rs-legend-scale">
+                <span>Menor</span>
+                <span class="rs-scale-swatch s1"></span>
+                <span class="rs-scale-swatch s2"></span>
+                <span class="rs-scale-swatch s3"></span>
+                <span class="rs-scale-swatch s4"></span>
+                <span class="rs-scale-swatch s5"></span>
+                <span>Maior</span>
+              </div>
+            </div>
+
+            <!-- GAVETA LATERAL PREMIUM DE DETALHAMENTO (SLIDE-OVER) -->
+            <div id="rsDrawerBackdrop" class="rs-drawer-backdrop" aria-hidden="true">
+              <aside id="rsDrawerPanel" class="rs-drawer-panel" role="dialog" aria-modal="true" aria-labelledby="rsDrawerTitulo">
+                <div class="rs-drawer-header">
+                  <div class="rs-drawer-header-top">
+                    <span class="rs-drawer-eyebrow"><i class="ph ph-cards"></i> Detalhamento do Recorte</span>
+                    <button type="button" id="rsBtnFecharDrawer" class="rs-drawer-close" title="Fechar (ESC)" aria-label="Fechar detalhamento">
+                      <i class="ph ph-x"></i>
+                    </button>
+                  </div>
+                  <h2 id="rsDrawerTitulo">Negócios Perdidos</h2>
+                  <div id="rsDrawerStats" class="rs-drawer-stats"></div>
+                </div>
+
+                <div class="rs-drawer-toolbar">
+                  <label class="rs-drawer-search">
+                    <i class="ph ph-magnifying-glass"></i>
+                    <input type="search" id="rsDrawerSearch" placeholder="Filtrar dentro deste recorte...">
+                  </label>
+                  <label class="rs-sort-label">
+                    <span>Ordenar:</span>
+                    <select id="rsDetalheSort">
+                      <option value="valor_desc">Maior valor (R$)</option>
+                      <option value="data_desc">Mais recente</option>
+                      <option value="cliente_asc">Cliente (A–Z)</option>
+                      <option value="executivo_asc">Executivo (A–Z)</option>
+                    </select>
+                  </label>
+                  <button type="button" id="rsBtnExportarRecorte" class="btn-secondary-reports rs-btn-export-slice" title="Exportar apenas este recorte em Excel">
+                    <i class="ph ph-download-simple"></i> Excel
+                  </button>
+                </div>
+
+                <div id="rsDrawerList" class="rs-drawer-list"></div>
+              </aside>
+            </div>
+          </article>
+        </div>
+      </section>
