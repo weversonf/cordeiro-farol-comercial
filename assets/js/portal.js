@@ -1776,6 +1776,32 @@ async function carregarRelatorios(forcar = false) {
 function renderLauncher() {
   const p = currentUser.permissoes || {};
 
+  // 0. Orçamentos de Locação (visível somente para Weverson durante testes iniciais)
+  const orcEmail = String(currentUser.email || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const orcNome = String(currentUser.nome || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const orcPermitido = /weverson/.test(`${orcEmail} ${orcNome}`);
+  const orcCard = document.getElementById('cardOrcamentos');
+  const orcBadge = document.getElementById('badgeStatusOrcamentos');
+  const orcBtn = document.getElementById('btnLaunchOrcamentos');
+  if (orcCard) orcCard.style.display = orcPermitido ? 'flex' : 'none';
+  if (orcPermitido && orcBadge && orcBtn) {
+    orcBadge.className = 'badge-status-app liberado';
+    orcBadge.innerHTML = '<i class="ph ph-check-circle"></i> Validação interna';
+    orcBtn.className = 'btn-launch-app btn-primary-launch';
+    orcBtn.href = '/orcamentos';
+    orcBtn.target = '_blank';
+    orcBtn.innerHTML = '<span>Acessar Orçamentos</span> <i class="ph ph-arrow-square-out"></i>';
+    orcBtn.onclick = (e) => {
+      e.preventDefault();
+      const child = window.open('/orcamentos', 'farol-orcamentos');
+      if (child) farolChildren.set('orcamentos', child);
+    };
+  } else if (orcBtn) {
+    orcBtn.removeAttribute('href');
+    orcBtn.removeAttribute('target');
+    orcBtn.onclick = null;
+  }
+
   // 1. Mapa de Ocupação
   const mapaPerm = p.mapa && p.mapa.liberado;
   const mapaBadge = document.getElementById('badgeStatusMapa');

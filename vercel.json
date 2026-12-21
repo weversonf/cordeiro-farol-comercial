@@ -7,7 +7,9 @@
     { "source": "/ranking", "destination": "/index.html" },
     { "source": "/painel-executivo", "destination": "/index.html" },
     { "source": "/painel-executivos", "destination": "/index.html" },
-    { "source": "/executivos", "destination": "/index.html" }
+    { "source": "/executivos", "destination": "/index.html" },
+    { "source": "/orcamentos", "destination": "/orcamentos/index.html" },
+    { "source": "/orcamentos/", "destination": "/orcamentos/index.html" }
   ],
   "crons": [
     { "path": "/api/inadimplencia-fechamento?modo=cron", "schedule": "55 2 * * *" }

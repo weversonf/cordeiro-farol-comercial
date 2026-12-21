@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#18306A">
+  <base href="/orcamentos/">
+  <title>Orçamentos de Locação – Grupo Cordeiro</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/theme-v02.css">
+</head>
+<body>
+<div id="carregando" class="carregando"><div><strong>Carregando painel…</strong><span>Aguarde um instante</span></div></div>
+<a class="skip" href="#main">Pular para o conteúdo</a>
+
+<header class="topbar">
+  <div class="brand">
+    <img id="logo-top" alt="Grupo Cordeiro — Somos a solução!" src="assets/img/logo-cordeiro-branca.png">
+    <span class="brand-sep" aria-hidden="true"></span>
+    <div class="brand-text"><div class="brand-title-row"><strong>Orçamentos de Locação</strong><span class="hero-badge-v2">COMERCIAL · GRUPO CORDEIRO</span></div><span>Simulador de precificação, premissas e propostas comerciais</span></div>
+  </div>
+  <div class="top-meta">
+    <div class="chip-top sync-chip online" id="chip-sync" title="Status de conexão e sincronização offline-first"><span class="sync-dot" aria-hidden="true"></span><span id="sync-label">Online</span></div>
+    <button type="button" class="btn-top" id="btn-imposto" aria-pressed="false" title="Alternar exibição entre Bruto (com impostos) e Líquido (sem impostos)">Bruto</button>
+    <div class="chip-top" id="chip-tabela" hidden><span></span></div>
+    <select id="sel-perfil-local" class="btn-top sel-perfil" aria-label="Perfil de acesso local" title="Alternar visão Executivo vs Controladoria/Diretoria (ambiente local)">
+      <option value="executivo">Perfil: Executivo</option>
+      <option value="controladoria">Perfil: Controladoria</option>
+    </select>
+    <button type="button" class="btn-top" id="btn-ajuda" aria-haspopup="dialog" title="Abrir o manual do painel">Ajuda</button>
+    <button type="button" class="btn-top js-recarregar" title="Carregar novamente a base de preços">Recarregar</button>
+    <div class="usuario" id="usuario" hidden><span class="usuario-nome" id="usuario-nome"></span><button type="button" class="btn-top" id="btn-sair" title="Sair da conta Microsoft neste navegador">Sair</button></div>
+  </div>
+</header>
+
+<div id="banners"></div>
+<div class="wrap-kpi"><div class="statstrip" id="kpi-strip" aria-label="Resumo do orçamento"></div></div>
+<div class="trilho">
+  <nav class="tabs" role="tablist" aria-label="Seções do painel" id="tabs"></nav>
+  <div class="orc-atual" id="orc-atual" role="group" aria-label="Orçamento atual" hidden><span class="rot">Orçamento atual</span><span class="cli" id="orc-cli"></span><span class="it" id="orc-it"></span><span class="tot"><small>mensal</small><b id="orc-tot">—</b></span></div>
+</div>
+
+<main id="main" class="wrap">
+
+<!-- ============ SIMULADOR ============ -->
+<section id="p-sim" role="tabpanel" aria-labelledby="t-sim">
+  <div class="layout">
+    <aside class="panel filtros" aria-label="Parâmetros do item">
+      <p class="eyebrow">Parâmetros</p>
+      <h2>Montar item</h2>
+      <p class="sub" style="margin-bottom:16px">Escolha o equipamento, defina as condições e adicione ao orçamento.</p>
+
+      <div class="estacoes">
+      <div class="estacao">
+      <div class="field">
+        <div class="eq-head"><label for="f-busca">Equipamento ou item</label><span class="eq-count" id="eq-count"></span></div>
+        <div class="eq-filtros">
+          <select id="sel-grupo" aria-label="Filtrar por categoria"></select>
+          <input type="search" id="f-busca" placeholder="Buscar: guindaste 100t, gerador…" autocomplete="off">
+        </div>
+        <div class="eq-lista" id="eq-lista" role="listbox" aria-label="Lista de equipamentos"></div>
+        <select id="f-equip" hidden aria-hidden="true"></select>
+      </div>
+      <div class="field suporte" id="outro-wrap" hidden>
+        <label for="f-manual-nome">Nome do item de suporte</label>
+        <input type="text" id="f-manual-nome" maxlength="60" autocomplete="off">
+        <p class="hint">Item que não está na lista. O nome aparece no orçamento, na proposta e no PDF.</p>
+      </div>
+      <div class="field suporte" id="manual-wrap" hidden>
+        <label for="f-manual">Valor mensal por unidade (R$)</label>
+        <input type="number" id="f-manual" min="0" step="0.01" value="0">
+        <p class="hint">Item fora da tabela padrão: o preço é informado manualmente e fica marcado no orçamento.</p>
+      </div>
+      </div>
+
+      <div class="estacao">
+      <div class="field">
+        <span class="lab" id="lab-tipo">Tipo de contratação</span>
+        <div class="seg" role="group" aria-labelledby="lab-tipo" id="seg-tipo"></div>
+        <p class="hint" id="hint-tipo" hidden></p>
+      </div>
+      <div class="grid2">
+        <div class="field"><label for="f-uf">Estado</label><select id="f-uf"></select></div>
+        <div class="field"><label for="f-horas">Horas/mês</label><select id="f-horas"></select></div>
+      </div>
+      <div class="field">
+        <span class="lab" id="lab-hprev">Horas previstas do cliente</span>
+        <div class="hprev" role="status" aria-labelledby="lab-hprev"><strong id="hprev-v">—</strong><span class="pill neutral" id="hprev-reg" hidden></span></div>
+        <p class="hint" id="hprev-calc" style="margin-top:2px"></p>
+      </div>
+      <div class="field">
+        <span class="lab" id="lab-margem">Margem</span>
+        <div class="margens" id="f-margem" role="group" aria-labelledby="lab-margem"></div>
+        <div class="margem-custom" id="margem-custom-wrap">
+          <div class="seg seg-sm" role="group" aria-label="Modo de margem" id="seg-margem-modo">
+            <button type="button" data-mm="padrao" aria-pressed="true">Padrão</button>
+            <button type="button" data-mm="pct" aria-pressed="false">% livre</button>
+            <button type="button" data-mm="valor" aria-pressed="false">Negociado</button>
+          </div>
+          <div class="mc-inputs" id="mc-pct-wrap" hidden>
+            <label for="f-margem-pct">Margem personalizada (%)</label>
+            <input type="number" id="f-margem-pct" step="0.1" min="-50" max="90" placeholder="Ex.: 12.5">
+          </div>
+          <div class="mc-inputs" id="mc-val-wrap" hidden>
+            <div class="grid2">
+              <div><label for="f-valor-neg">Valor negociado (R$)</label><input type="number" id="f-valor-neg" step="0.01" min="0" placeholder="Ex.: 410,00"></div>
+              <div><label for="f-valor-neg-tipo">Base do valor</label><select id="f-valor-neg-tipo"><option value="vh">Por hora (R$/h)</option><option value="mensal">Mensal unit. (R$)</option></select></div>
+            </div>
+          </div>
+          <p class="hint mc-impacto" id="mc-impacto" hidden></p>
+        </div>
+      </div>
+      </div>
+
+      <div class="estacao">
+      <div class="field qprazo" id="qtd-prazo">
+        <span class="lab" id="lab-qp">Quantidade e prazo do equipamento</span>
+        <div class="contador" role="group" aria-labelledby="lab-qp">
+          <div class="ct-linha">
+            <label for="f-qtd">Quantidade</label>
+            <div class="ct-ctrl"><button type="button" class="ct-btn" data-alvo="f-qtd" data-passo="-1" aria-label="Diminuir quantidade" aria-controls="f-qtd">−</button><input type="number" id="f-qtd" min="1" max="999" step="1" value="1" inputmode="numeric"><button type="button" class="ct-btn" data-alvo="f-qtd" data-passo="1" aria-label="Aumentar quantidade" aria-controls="f-qtd">+</button></div>
+          </div>
+          <div class="ct-linha">
+            <label for="f-prazo">Prazo</label>
+            <div class="ct-ctrl"><button type="button" class="ct-btn" data-alvo="f-prazo" data-passo="-1" aria-label="Diminuir prazo" aria-controls="f-prazo">−</button><input type="number" id="f-prazo" min="1" max="3650" step="1" value="12" inputmode="numeric"><button type="button" class="ct-btn" data-alvo="f-prazo" data-passo="1" aria-label="Aumentar prazo" aria-controls="f-prazo">+</button></div>
+            <div class="seg ct-un" role="group" aria-label="Unidade do prazo" id="seg-prazo-un"><button type="button" data-v="meses" aria-pressed="true">meses</button><button type="button" data-v="dias" aria-pressed="false">dias</button></div>
+          </div>
+        </div>
+        <p class="hint" id="prazo-conv" hidden></p>
+      </div>
+      <details class="cond" open>
+        <summary>Condições de preço</summary>
+        <label class="check"><input type="checkbox" id="f-fuel" checked> Incluir combustível</label>
+        <label class="check"><input type="checkbox" id="f-mdo" checked> Incluir mão de obra</label>
+      </details>
+
+      <details class="cond" id="mob-wrap">
+        <summary>Mobilização e Desmobilização</summary>
+        <div class="grid2" style="margin-top:8px">
+          <div><label for="f-mob-val">Mobilização (R$)</label><input type="number" id="f-mob-val" min="0" step="0.01" value="0"></div>
+          <div><label for="f-desmob-val">Desmobilização (R$)</label><input type="number" id="f-desmob-val" min="0" step="0.01" value="0"></div>
+        </div>
+        <div class="grid2" style="margin-top:4px">
+          <label class="check"><input type="checkbox" id="f-mob-isentar"> Isentar Mob.</label>
+          <label class="check"><input type="checkbox" id="f-desmob-isentar"> Isentar Desmob.</label>
+        </div>
+      </details>
+
+      <details class="cond" id="he-wrap">
+        <summary>Horas Extras (Sáb / Dom / Feriado)</summary>
+        <div class="he-grid">
+          <div class="he-row"><span>Sábado</span><input type="number" id="f-he-sab-pct" min="0" max="300" step="5" value="50" title="% adicional"><small>%</small><input type="number" id="f-he-sab-h" min="0" step="1" value="0" title="Horas/mês"><small>h</small><b id="he-sab-vh">—</b></div>
+          <div class="he-row"><span>Domingo</span><input type="number" id="f-he-dom-pct" min="0" max="300" step="5" value="100" title="% adicional"><small>%</small><input type="number" id="f-he-dom-h" min="0" step="1" value="0" title="Horas/mês"><small>h</small><b id="he-dom-vh">—</b></div>
+          <div class="he-row"><span>Feriado</span><input type="number" id="f-he-fer-pct" min="0" max="300" step="5" value="100" title="% adicional"><small>%</small><input type="number" id="f-he-fer-h" min="0" step="1" value="0" title="Horas/mês"><small>h</small><b id="he-fer-vh">—</b></div>
+        </div>
+      </details>
+
+      <details class="cond" id="inclusos-wrap">
+        <summary>Itens inclusos na operação</summary>
+        <div id="inclusos-lista" class="inclusos-lista"></div>
+      </details>
+
+      <div class="aux" id="aux-mdo" hidden>
+        <details class="aux-det" id="aux-det">
+          <summary id="lab-aux">Valores auxiliares de mão de obra (R$/h)</summary>
+          <p class="ref" id="aux-ref"></p>
+          <table id="aux-tab" aria-labelledby="lab-aux"></table>
+        </details>
+        <label class="check"><input type="checkbox" id="f-aux-prop"> Mostrar estes valores na proposta</label>
+      </div>
+
+      <div class="field mdo-ad" id="mdo-ad-wrap">
+        <span class="lab" id="lab-mdo-ad">Precisa de mão de obra adicional?</span>
+        <div class="seg" role="group" aria-labelledby="lab-mdo-ad" id="seg-mdo-ad"><button type="button" data-v="nao" aria-pressed="true">Não</button><button type="button" data-v="sim" aria-pressed="false" aria-haspopup="dialog">Sim</button></div>
+        <div class="mdo-resumo" id="mdo-ad-resumo" hidden><ul id="mdo-ad-itens"></ul><button type="button" class="btn small" id="btn-mdo-editar" aria-haspopup="dialog">Editar mão de obra adicional</button></div>
+      </div>
+      </div>
+
+      <div class="estacao">
+      <div class="preview contrato" id="preview" aria-live="polite">
+        <div class="row main"><span>Subtotal mensal <small id="pv-imp-tag"></small></span><span class="big" id="pv-mes">—</span></div>
+        <div class="row"><span>Valor/hora</span><span class="big" id="pv-vh">—</span></div>
+        <div class="row"><span>Total do contrato</span><span class="big" id="pv-ctr">—</span></div>
+        <div class="row" id="pv-imp-row" hidden><span>Impostos (<span id="pv-imp-pct">16,33</span>%)</span><span class="big" id="pv-imp-val">R$&nbsp;0,00</span></div>
+        <div class="row" id="pv-liq-row" hidden><span id="pv-liq-lab">Líquido (s/ imp.)</span><span class="big" id="pv-liq-val">R$&nbsp;0,00</span></div>
+        <div class="row" id="pv-mob-row" hidden><span>Mob / Desmob (contrato)</span><span class="big" id="pv-mob">R$&nbsp;0,00</span></div>
+        <div class="row" id="pv-mdo-row" hidden><span>Mão de obra adicional por mês</span><span class="big" id="pv-mdo">R$&nbsp;0,00</span></div>
+        <div class="row" id="pv-tot-row" hidden><span>Total mensal do conjunto</span><span class="big" id="pv-tot">R$&nbsp;0,00</span></div>
+      </div>
+      <button type="button" class="btn primary block" id="btn-add" aria-describedby="pv-aviso" disabled>+ Adicionar ao orçamento</button>
+      <button type="button" class="btn block" id="btn-cancel-edit" style="margin-top:8px" hidden>Cancelar edição</button>
+      <p class="motivo-add" id="pv-aviso" aria-live="polite">Escolha o equipamento ou item.</p>
+      <p class="hint" id="btn-add-info" hidden></p>
+      <button type="button" class="btn block" id="btn-add-mdo" style="margin-top:8px" hidden>Adicionar só a mão de obra</button>
+
+      <details class="faixas" style="margin-top:12px">
+        <summary>Comparar faixas de horas</summary>
+        <div class="table-wrap" id="faixas"></div>
+      </details>
+      </div>
+      </div>
+    </aside>
+
+    <div class="panel" aria-label="Orçamento" id="painel-orc">
+      <div class="q-head">
+        <div><h3 id="orc-titulo" tabindex="-1">Orçamento</h3><div class="count" id="q-count"></div></div>
+        <div class="q-actions">
+          <button type="button" class="btn small" id="btn-scen" aria-expanded="false">Comparar margens</button>
+          <button type="button" class="btn small" id="btn-new">Novo orçamento</button>
+          <button type="button" class="btn small danger" id="btn-clear">Limpar itens</button>
+        </div>
+      </div>
+      <div id="q-body"></div>
+      <div id="q-scen" class="scen" hidden></div>
+      <p class="note">Valores calculados com a base de preços vigente e a margem/premissas escolhidas.</p>
+    </div>
+    <section class="panel mg" id="q-margens" aria-labelledby="mg-titulo" hidden></section>
+  </div>
+</section>
+
+<!-- ============ TABELA PADRÃO ============ -->
+<section id="p-tab" role="tabpanel" aria-labelledby="t-tab" hidden>
+  <div class="panel panel-pad">
+    <p class="eyebrow">Consulta</p>
+    <h2>Tabela padrão</h2>
+    <p class="sub">Valor/hora (R$) por faixa de horas mensais. Escolha um valor para levar o equipamento ao Simulador.</p>
+    <div class="toolbar">
+      <div class="field" style="margin:0"><label for="s-tipo">Tipo</label><select id="s-tipo"></select></div>
+      <div class="field" style="margin:0"><label for="s-uf">Estado</label><select id="s-uf"></select></div>
+      <div class="field" style="margin:0"><label for="s-margem">Margem</label><select id="s-margem"></select></div>
+      <div class="field" style="margin:0"><label for="s-busca">Buscar</label><input type="search" id="s-busca" placeholder="Equipamento…"></div>
+    </div>
+    <div class="table-wrap"><table class="std" id="std-table"></table></div>
+  </div>
+</section>
+
+<!-- ============ PREMISSAS & AUDITORIA ============ -->
+<section id="p-premissas" role="tabpanel" aria-labelledby="t-premissas" hidden>
+  <div class="prem-layout">
+    <div class="panel panel-pad">
+      <p class="eyebrow">Negociação &amp; Custos</p>
+      <h2>Premissas personalizáveis por item</h2>
+      <p class="sub">Ajuste combustível, alimentação, operador, MDO e impostos sem alterar a tabela-base original.</p>
+      <div class="field" style="margin-top:14px">
+        <label for="pr-alvo">Item para personalizar</label>
+        <select id="pr-alvo"><option value="sim">Item atual no Simulador</option></select>
+      </div>
+      <div class="grid2">
+        <div class="field"><label for="pr-fuel">Ajuste Combustível (%)</label><input type="number" id="pr-fuel" step="1" min="-100" max="200" value="0"></div>
+        <div class="field"><label for="pr-alim">Alimentação (R$/mês)</label><input type="number" id="pr-alim" step="10" value="0"></div>
+        <div class="field"><label for="pr-oper">Ajuste Operador (R$/mês)</label><input type="number" id="pr-oper" step="10" value="0"></div>
+        <div class="field"><label for="pr-mdo">Ajuste MDO geral (R$/mês)</label><input type="number" id="pr-mdo" step="10" value="0"></div>
+        <div class="field"><label for="pr-imp">Alíquota Impostos (%)</label><input type="number" id="pr-imp" step="0.01" min="0" max="60" value="16.33"></div>
+      </div>
+      <div class="prem-impacto" id="pr-impacto"></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px">
+        <button type="button" class="btn primary" id="btn-pr-aplicar">Aplicar e registrar no histórico</button>
+        <button type="button" class="btn" id="btn-pr-reset">Restaurar padrão</button>
+      </div>
+    </div>
+
+    <div class="panel panel-pad" id="panel-auditoria">
+      <div class="q-head" style="padding:0 0 12px;border-bottom:1px solid var(--line-soft);margin-bottom:12px">
+        <div>
+          <p class="eyebrow">Auditoria Offline-First</p>
+          <h2 style="margin-top:2px">Histórico de alterações e descontos</h2>
+        </div>
+        <button type="button" class="btn small" id="btn-sync-now">Sincronizar agora</button>
+      </div>
+      <div id="auditoria-resumo" class="prem-impacto" style="margin-bottom:12px"></div>
+      <div id="auditoria-lista" class="table-wrap"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PROPOSTA ============ -->
+<section id="p-prop" role="tabpanel" aria-labelledby="t-prop" hidden>
+  <div class="prop-layout">
+    <div class="panel panel-pad">
+      <p class="eyebrow">Proposta comercial</p>
+      <h2>Dados da proposta</h2>
+      <div class="field" style="margin-top:16px">
+        <label for="p-modelo">Modelo oficial (Bitrix24)</label>
+        <div style="display:flex;gap:8px;align-items:center">
+          <select id="p-modelo"></select>
+          <button type="button" class="btn small" id="btn-aplicar-modelo" title="Preencher condições comerciais padrão deste modelo">Aplicar cláusulas</button>
+        </div>
+      </div>
+      <div class="field"><label for="p-cliente">Cliente</label><input type="text" id="p-cliente" autocomplete="off"></div>
+      <div class="field"><label for="p-crm">Nº do card no Bitrix24 / CRM</label>
+        <div style="display:flex;gap:8px;align-items:center">
+          <input type="text" id="p-crm" maxlength="30" autocomplete="off" spellcheck="false" placeholder="Ex.: 4821">
+          <button type="button" class="btn small" id="btn-buscar-crm" title="Puxar Cliente, Executivo e E-mail do card no Bitrix24">Buscar card</button>
+        </div>
+      </div>
+      <div class="field"><label for="p-validade">Validade (dias)</label><input type="number" id="p-validade" min="1" max="90" step="1"></div>
+      <div class="field"><label for="p-exec">Executivo responsável</label><input type="text" id="p-exec" autocomplete="off"></div>
+      <div class="field"><label for="p-email">E-mail do executivo</label><input type="email" id="p-email" maxlength="120" autocomplete="off" spellcheck="false"></div>
+      <div class="field"><label for="p-obs">Escopo e observações</label><textarea id="p-obs"></textarea></div>
+      <div class="field"><label for="p-termos">Condições comerciais</label><textarea id="p-termos" style="min-height:110px"></textarea></div>
+      <label class="check" style="margin-bottom:10px"><input type="checkbox" id="p-ocultar-detalhes"> Ocultar valores detalhados (Vr Equip., Vr MDO, Mob/Desmob) no PDF</label>
+      <div id="p-block"></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
+        <button type="button" class="btn primary" id="btn-pdf">Baixar PDF</button>
+        <button type="button" class="btn" id="btn-copy">Copiar resumo</button>
+      </div>
+      <p class="hint">Margens e custos internos nunca aparecem na proposta.</p>
+    </div>
+    <div class="paper-scroll"><div id="sheet-host"></div></div>
+  </div>
+</section>
+
+<!-- ============ CUSTOS (Controladoria) ============ -->
+<section id="p-custos" role="tabpanel" aria-labelledby="t-custos" hidden>
+  <div class="panel panel-pad">
+    <p class="eyebrow">Controladoria</p>
+    <div class="custos-cab"><h2>Custos por equipamento</h2><span class="restrito" id="custos-restrito">Visível só para a Controladoria</span></div>
+    <p class="sub">Custos mensais de cada equipamento, copiados da Composição de Custos, inclusive os subtotais.</p>
+    <div id="custos-corpo"></div>
+  </div>
+</section>
+
+</main>
+
+<footer class="pf">
+  <span><strong>Grupo Cordeiro</strong> Somos a solução!</span>
+</footer>
+
+<div class="barra-preco bloq" id="barra-preco" role="group" aria-label="Preço do item">
+  <div class="bp-valor"><span class="bp-rot" id="bp-rot">Para adicionar</span><strong id="bp-num">Escolha o equipamento ou item.</strong></div>
+  <button type="button" class="btn primary" id="bp-add" disabled>Adicionar</button>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<dialog id="dlg"><p id="dlg-msg"></p><div class="acts"><button type="button" class="btn" id="dlg-no">Cancelar</button><button type="button" class="btn primary" id="dlg-yes">Confirmar</button></div></dialog>
+<dialog id="dlg-base" role="alertdialog" aria-labelledby="dlg-base-t" aria-describedby="dlg-base-msg"><p class="eyebrow">Base de preços</p><h3 id="dlg-base-t">Base de preços não carregada</h3><div id="dlg-base-msg"></div><div class="motivo" id="dlg-base-motivo"></div><div class="acts"><button type="button" class="btn" id="dlg-base-fechar">Fechar</button><button type="button" class="btn primary" id="dlg-base-recarregar">Recarregar base</button></div></dialog>
+<dialog id="dlg-ajuda" aria-labelledby="dlg-ajuda-t">
+  <div class="aj-cab"><h3 id="dlg-ajuda-t">Ajuda</h3>
+    <div class="seg aj-seg" id="aj-seg" role="group" aria-label="Manual" hidden><button type="button" data-manual="consultor" aria-pressed="true">Consultor de vendas</button><button type="button" data-manual="planilha" aria-pressed="false">Planilha de preços</button></div>
+    <button type="button" class="btn small" id="aj-fechar">Fechar</button></div>
+  <div class="aj-corpo" id="aj-corpo" tabindex="-1"></div>
+</dialog>
+<dialog id="dlg-mdo" aria-labelledby="dlg-mdo-t">
+  <h3 id="dlg-mdo-t">Mão de obra adicional</h3>
+  <p class="hint" id="mdo-ad-ref"></p>
+  <div class="table-wrap mdo-quadro" id="mdo-quadro"><table class="mdo-tab"><thead><tr><th scope="col">Função</th><th scope="col" class="r">Valor/hora</th><th scope="col" class="r">Pessoas</th><th scope="col" class="r">Prazo</th><th scope="col">Unidade</th><th scope="col" class="r">Subtotal mensal</th></tr></thead><tbody id="mdo-tab-corpo"></tbody></table></div>
+  <p class="hint" id="mdo-vazio" hidden>Sem mão de obra adicional para esta combinação.</p>
+  <div class="mdo-rodape"><div class="mdo-total"><span id="mdo-dlg-qtd">Nenhuma função selecionada</span><strong id="mdo-dlg-tot">—</strong></div><div class="acts"><button type="button" class="btn" id="mdo-cancelar">Cancelar</button><button type="button" class="btn primary" id="mdo-confirmar">Confirmar</button></div></div>
+</dialog>
+
+<script src="js/assets.js"></script>
+<script src="js/offline-db.js"></script>
+<script src="js/premissas.js"></script>
+<script src="js/modelos-proposta.js"></script>
+<script src="js/app.js"></script>
+<script src="js/animacoes.js"></script>
+</body>
+</html>

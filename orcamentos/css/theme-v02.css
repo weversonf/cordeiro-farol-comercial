@@ -1,0 +1,373 @@
+/* ============ Design System v02 — Padrão Grupo Cordeiro (Mapa de Ocupação) ============ */
+:root {
+  --ink: #0f172a;
+  --ink-secondary: #334155;
+  --muted: #64748b;
+  --muted-light: #94a3b8;
+  --line: #e2e8f0;
+  --line-light: #f1f5f9;
+  --line-strong: #cbd5e1;
+  --paper: #f8fafc;
+  --surface: #ffffff;
+  --navy: #0f2a44;
+  --navy-deep: #091829;
+  --navy-light: #163b5f;
+  --blue: #0052cc;
+  --blue-soft: #eff6ff;
+  --green: #0dcd3a;
+  --green-cta: #10b981;
+  --green-cta-hover: #059669;
+
+  /* Mapeia tokens antigos para o Design System v2 */
+  --bg: var(--paper);
+  --panel: var(--surface);
+  --panel-2: var(--surface);
+  --panel-3: var(--paper);
+  --brand: var(--navy);
+  --accent: var(--blue);
+  --accent-hover: #0040a8;
+  --accent-soft: var(--blue-soft);
+  --btn: var(--navy);
+  --btn-hover: var(--navy-light);
+  --text: var(--ink);
+  --text-dim: var(--ink-secondary);
+  --text-faint: var(--muted);
+  --field: var(--line-strong);
+  --font-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-cond: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --cond-wdth: 100%;
+  --r: 8px;
+  --r-lg: 14px;
+  --shadow: 0 2px 8px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+body {
+  background: var(--paper) !important;
+  color: var(--ink);
+  font-family: var(--font-body) !important;
+  font-size: 14px;
+  line-height: 1.5;
+  font-stretch: normal !important;
+}
+
+/* Padrão tipográfico Mapa de Ocupação:
+   Títulos, KPIs e valores de destaque em Plus Jakarta Sans; corpo, rótulos, controles e tabelas em Inter */
+h1, h2, h3, h4, .stat-v, .brand-text strong, .preview .row.main .big, .margens .letter {
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  font-stretch: normal !important;
+  letter-spacing: -0.02em;
+}
+button, input, select, textarea, label, .lab, th, td, .tab, .btn, .btn-top, .chip-top,
+.seg button, .margens .pct, .pill, .eyebrow, .eq-grp-t, .eq-opt, .preview .row span:first-child,
+.preview .big, table.cards-m tfoot tr.total td {
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  font-stretch: normal !important;
+}
+.preview .row.main .big, table.cards-m tfoot tr.total .big {
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+}
+
+/* ---- Hero Topbar (igual Mapa de Ocupação) ---- */
+.topbar {
+  background:
+    radial-gradient(900px 320px at 85% -60px, rgba(13, 205, 58, 0.22), transparent),
+    radial-gradient(600px 260px at 15% 120%, rgba(0, 82, 204, 0.18), transparent),
+    linear-gradient(130deg, var(--navy-deep) 0%, var(--navy) 60%, var(--navy-light) 100%) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  box-shadow: 0 4px 20px rgba(9, 24, 41, 0.12) !important;
+  padding: 12px max(16px, calc((100% - 1440px)/2 + 24px)) !important;
+  gap: 12px 20px !important;
+}
+.topbar::after { display: none !important; }
+
+/* Remove o selo branco pendurado da v01 e usa logo limpa com divisor */
+.brand {
+  gap: 16px !important;
+  align-items: center !important;
+}
+.brand::before { display: none !important; }
+.brand img {
+  height: 38px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  animation: none !important;
+  transition: transform 0.15s ease !important;
+}
+.brand img:hover { translate: none !important; rotate: none !important; transform: scale(1.02); }
+.brand-sep {
+  display: block !important;
+  width: 1px;
+  height: 34px;
+  background: rgba(255, 255, 255, 0.18);
+}
+.brand-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.brand-text strong {
+  font-size: 20px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.025em;
+}
+.hero-badge-v2 {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: rgba(13, 205, 58, 0.16);
+  color: #38ef7d;
+  border: 1px solid rgba(13, 205, 58, 0.35);
+  border-radius: 999px;
+  padding: 2px 9px;
+}
+.brand-text span {
+  font-size: 12px !important;
+  color: rgba(255, 255, 255, 0.78) !important;
+}
+
+/* Chips & Botões glassmórficos no Hero */
+.chip-top, .btn-top {
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  backdrop-filter: blur(8px);
+  font-family: var(--font-body) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  padding: 6px 12px !important;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn-top:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.16) !important;
+  border-color: rgba(255, 255, 255, 0.38) !important;
+}
+.sel-perfil {
+  background: rgba(9, 24, 41, 0.65) !important;
+  padding: 4px 12px !important;
+  height: 32px !important;
+}
+.sync-dot {
+  box-shadow: 0 0 0 3px rgba(13, 205, 58, 0.25);
+}
+
+/* ---- Shell & Statstrip KPIs ---- */
+.wrap-kpi {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 14px 24px 0;
+}
+.wrap {
+  max-width: 1440px !important;
+  padding: 12px 24px 56px !important;
+}
+.statstrip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow-sm);
+  margin: 0;
+  overflow: hidden;
+}
+.stat {
+  padding: 12px 16px;
+  border-left: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.stat:first-child { border-left: 0; }
+.stat-k {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+.stat-v {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--navy);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+.stat-v.good { color: #12805c; }
+.stat-v.accent { color: var(--blue); }
+.stat-sub {
+  font-size: 11.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Pill Tabs (igual Mapa de Ocupação) ---- */
+.banner, .trilho {
+  padding-left: max(16px, calc((100% - 1440px)/2 + 24px)) !important;
+  padding-right: max(16px, calc((100% - 1440px)/2 + 24px)) !important;
+}
+.trilho {
+  background: transparent !important;
+  border-bottom: 0 !important;
+  box-shadow: none !important;
+  padding-top: 14px !important;
+  padding-bottom: 4px !important;
+  gap: 12px !important;
+}
+.tabs {
+  gap: 8px !important;
+  overflow: visible !important;
+}
+.tabs.ind::after { display: none !important; }
+.tab {
+  order: 0 !important;
+  margin: 0 !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 10px !important;
+  background: var(--surface) !important;
+  color: var(--ink-secondary) !important;
+  font-family: var(--font-body) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  padding: 8px 14px !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition: all 0.15s ease !important;
+}
+.tab[data-t] {
+  order: 0 !important;
+  margin: 0 !important;
+  padding: 8px 14px !important;
+}
+.tab::before, .tab::after { display: none !important; }
+.tab:hover {
+  border-color: var(--line-strong) !important;
+  background: #f1f5f9 !important;
+}
+.tab[aria-selected="true"] {
+  background: var(--navy) !important;
+  border-color: var(--navy) !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 6px rgba(15, 42, 68, 0.18);
+}
+/* Oculta o chip duplicado orc-atual na v02 (o #kpi-strip ja exibe todos os totais) */
+#orc-atual, .orc-atual {
+  display: none !important;
+}
+
+/* ---- Panels, Cards, Buttons (cantos suaves 14px, sem chanfro bevel da v01) ---- */
+.panel, dialog {
+  background: var(--surface) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 14px !important;
+  corner-shape: round !important;
+  box-shadow: var(--shadow) !important;
+  clip-path: none !important;
+}
+#painel-orc {
+  overflow: hidden;
+}
+.panel::before { display: none !important; }
+.eyebrow {
+  color: var(--blue) !important;
+  font-family: var(--font-body) !important;
+  font-weight: 700 !important;
+  font-size: 11px !important;
+  letter-spacing: 0.06em !important;
+}
+
+.btn {
+  border-radius: 8px !important;
+  font-family: var(--font-body) !important;
+  font-weight: 600 !important;
+  font-size: 13.5px !important;
+}
+.btn.primary, #btn-add {
+  background: var(--green-cta) !important;
+  border-color: var(--green-cta) !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 6px rgba(16, 185, 129, 0.25) !important;
+}
+.btn.primary:hover:not(:disabled), #btn-add:hover:not(:disabled) {
+  background: var(--green-cta-hover) !important;
+  border-color: var(--green-cta-hover) !important;
+}
+.btn.primary:disabled, #btn-add:disabled {
+  background: #94a3b8 !important;
+  border-color: #94a3b8 !important;
+  box-shadow: none !important;
+}
+
+/* Mostrador v2 (limpo, sem régua de guindaste nem chanfro bevel) */
+.preview {
+  background: linear-gradient(145deg, var(--navy-deep) 0%, var(--navy) 100%) !important;
+  border-radius: 12px !important;
+  corner-shape: round !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-top: 3px solid var(--green-cta) !important;
+  padding: 16px !important;
+  box-shadow: 0 8px 20px rgba(9, 24, 41, 0.16) !important;
+}
+.preview.spot {
+  border-top-color: #f59e0b !important;
+}
+.preview::before, .preview::after {
+  display: none !important;
+}
+.faixas {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  background: var(--paper);
+}
+#faixas {
+  overflow-x: visible !important;
+}
+#faixas table {
+  width: 100%;
+  border-collapse: collapse;
+}
+#faixas th, #faixas td {
+  padding: 6px 4px !important;
+  font-size: 12px !important;
+  white-space: nowrap;
+}
+#faixas th {
+  font-size: 10.5px !important;
+  background: transparent !important;
+}
+
+/* Tabelas limpas */
+th {
+  background: var(--paper) !important;
+  color: var(--muted) !important;
+  font-family: var(--font-body) !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+table.cards-m tfoot tr.total td {
+  background: var(--navy) !important;
+}
+table.cards-m tfoot tr.total:not(.contract) td {
+  box-shadow: inset 0 3px 0 var(--green-cta) !important;
+}
+table.cards-m tfoot tr.total.contract td {
+  background: var(--paper) !important;
+  color: var(--ink) !important;
+}
+
+@media (max-width: 720px) {
+  .wrap { padding: 12px 12px 76px !important; }
+  .trilho { flex-wrap: wrap; }
+  .tabs { overflow-x: auto !important; width: 100%; }
+  .statstrip { grid-template-columns: repeat(2, 1fr); }
+  .stat { border-bottom: 1px solid var(--line); }
+}

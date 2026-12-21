@@ -1,0 +1,10 @@
+{
+  "name": "Orçamentos de Locação – Grupo Cordeiro",
+  "short_name": "GC Orçamentos",
+  "description": "Simulador de precificação, premissas e propostas comerciais – Grupo Cordeiro",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#C6D0DD",
+  "theme_color": "#18306A",
+  "lang": "pt-BR"
+}
