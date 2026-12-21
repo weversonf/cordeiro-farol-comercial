@@ -1,4 +1,4 @@
-const CACHE_NAME = 'farol-cordeiro-shell-v20261217h';
+const CACHE_NAME = 'farol-cordeiro-shell-v20261221a';
 const SHELL_ASSETS = [
   '/',
   '/manifest.webmanifest',
