@@ -16,7 +16,7 @@ function loadRmrBaseOficial() {
 }
 
 const EXECUTIVOS_RANKING = [
-  { cod: '059', nome: 'Marcio Funghi', cor: '#A855F7', match: ['MARCIO', 'MÁRCIO'] },
+  { cod: '059', nome: 'Marcio Funghi', cor: '#3B82F6', match: ['MARCIO', 'MÁRCIO'] },
   { cod: '0050', nome: 'Cristiane Lucio Lima', cor: '#EC4899', match: ['CRISTIANE'] },
   { cod: '000056', nome: 'Cristiano Assis', cor: '#38BDF8', match: ['CRISTIANO'] },
   { cod: '000036', nome: 'Bruno Pessoa', cor: '#2563EB', match: ['BRUNO'] },
